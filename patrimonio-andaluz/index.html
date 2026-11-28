@@ -208,6 +208,7 @@ body.nuevo #sheet{box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 .hc b{font:600 20px/1.15 'Space Grotesk',sans-serif}
 .hc em{font:14px/1.35 Manrope,sans-serif;font-style:normal;opacity:.9}
 .tile.st .sti{position:absolute;left:0;right:0;bottom:0;padding:40px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;display:grid;gap:3px;text-align:left}
+.tile.st .sti b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tile.st b{font:600 16px/1.2 'Space Grotesk',sans-serif}
 #hist{position:fixed;inset:0;z-index:3000;background:#000;color:#fff}
 #hist .h-scroll{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;outline:0}
@@ -550,14 +551,24 @@ let saveT = 0;
 const learn = (p, img) => { if (p.r || !img.naturalWidth) return; p.r = +(img.naturalHeight / img.naturalWidth).toFixed(3); clearTimeout(saveT); saveT = setTimeout(saveCache, 3000); };
 function setWallM() {
   W.list = visible().filter(p => p.img).sort((a, b) => hash(a.id) - hash(b.id));
-  // Entre las fotos, de vez en cuando, una historia: una puerta a un recorrido que se encuentra mirando
-  const hs = state.filter ? [] : H.list.filter(h => h._cover).map(h => ({ id: 'historia:' + h.id, name: h.titulo, img: h._cover.url, story: h.id, forma: h.forma, r: 1.3 }));
-  if (hs.length && W.list.length > 6) for (let k = 5, i = 0; k < W.list.length; k += 23, i++) W.list.splice(k, 0, hs[i % hs.length]);
-  const n = W.list.length, w = muro.clientWidth || innerWidth, G = w < 600 ? 8 : 12;
+  const n = W.list.length, w = muro.clientWidth || innerWidth, h = muro.clientHeight || innerHeight, G = w < 600 ? 8 : 12;
   const CW = w < 600 ? Math.floor((w - G * 3) / 2) : 220, NC = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.2))));
   const cols = Array.from({ length: NC }, () => ({ items: [], H: 0 }));
-  W.list.forEach((p, k) => { const c = cols[k % NC], h = Math.round(CW * ratio(p)); c.items.push({ p, h, top: c.H }); c.H += h + G; });
-  cols.forEach((c, k) => c.off = Math.round((hash('col' + k) % 1000) / 1000 * c.H));
+  const put = (c, p, j = c.items.length) => { c.items.splice(j, 0, { p, h: Math.round(CW * ratio(p)) }); };
+  W.list.forEach((p, k) => put(cols[k % NC], p));
+  // Entre las fotos, una historia en una columna de cada dos, empezando por la segunda: así la primera se ve nada más
+  // entrar, arriba a la derecha en el móvil, y las demás aparecen al arrastrar hacia los lados o hacia abajo
+  const hs = state.filter || n < 7 ? [] : H.list.filter(h => h._cover).map(h => ({ id: 'historia:' + h.id, name: h.titulo, img: h._cover.url, story: h.id, forma: h.forma, r: 1.3 }));
+  const conHistoria = new Map();
+  if (hs.length) for (let k = NC > 1 ? 1 : 0, i = 0; k < NC; k += 2, i++) { put(cols[k], hs[i % hs.length], Math.min(2, cols[k].items.length)); conHistoria.set(k, Math.min(2, cols[k].items.length - 1)); }
+  cols.forEach(c => { c.H = 0; c.items.forEach(it => { it.top = c.H; c.H += it.h + G; }); });
+  // Cada columna empieza a su altura; las que llevan historia se colocan para que la historia caiga en la primera pantalla
+  cols.forEach((c, k) => {
+    const j = conHistoria.get(k);
+    if (j == null) { c.off = Math.round((hash('col' + k) % 1000) / 1000 * c.H); return; }
+    const objetivo = Math.round(h * (k % 4 === 1 ? .12 : .4));
+    c.off = mod(c.items[j].top + G - objetivo, c.H);
+  });
   Object.assign(W, { cols, CW, G, NC, w0: w });
   tilesEl.innerHTML = ''; W.nodes.clear();
   drawWall();
