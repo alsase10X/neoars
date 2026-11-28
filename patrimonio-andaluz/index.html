@@ -267,6 +267,12 @@ body.nuevo #sheet{box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 #hist .tp-in .hcards{margin-top:14px}
 #hist .tch{border:0;border-radius:999px;min-height:36px;padding:0 14px;background:rgba(255,255,255,.16);color:#fff;font:500 14px 'Roboto Flex',sans-serif}
 @media(min-width:900px){#hist .tp-in .t{font-size:19px}#hist .tpc .t{font-size:15px}#hist .tp-top .tx{padding-left:max(22px,calc(50vw - 360px))}}
+/* Historias que nacen de una pieza: el botón en su tarjeta y lo que se está escribiendo */
+.nace{grid-column:1/-1;justify-self:start;margin-top:2px;border:0;border-radius:999px;min-height:38px;padding:0 16px;background:rgba(255,255,255,.12);color:var(--ink);font:500 14px 'Roboto Flex',sans-serif}
+#sheet.inmersiva .nace{justify-self:center}
+#hist .escr{opacity:.55;animation:latir 1.4s ease-in-out infinite}
+@keyframes latir{50%{opacity:.25}}
+#hist .ia-nota{font:12px/1.45 'Roboto Flex',sans-serif;opacity:.7;margin:14px 0 0}
 .rnum{background:none;border:0}
 body.con-ruta .mav:not(.sel){opacity:.35}
 .rnum b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lime);color:#111c18;font:600 14px 'Roboto Flex',sans-serif;box-shadow:0 0 0 2px #111c18,0 3px 10px rgba(0,0,0,.5)}
@@ -366,7 +372,7 @@ function themeOf(p) {
 
 const state = { prov: null, places: [], byId: new Map(), sel: null, filter: null, view: 'muro', speaker: null, chats: { guia: [] }, busy: false, articles: new Map(), run: 0 };
 // Historias de la provincia: la lista, las imágenes pedidas a Commons y la que está dibujada en el mapa
-const H = { list: [], temas: [], img: new Map(), route: null, cur: null, pila: [] };
+const H = { list: [], temas: [], gen: new Map(), img: new Map(), route: null, cur: null, pila: [] };
 
 /* ---------- Fuentes abiertas ---------- */
 async function getJSON(url, opt = {}, ms = 30000) {
@@ -898,7 +904,8 @@ function renderCard(p) {
   $('#card').innerHTML = `<div class="card">${avatar(p, 'xl', 500)}
     <div><h2>${esc(p.name)}</h2><div class="meta">${esc(metaLine(p))}</div>${p.her[0] ? `<span class="her">${esc(cap(p.her[0]))}</span>` : ''}</div>
     <button type="button" class="x" id="bajar" aria-label="Bajar la conversación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
-    <button type="button" class="x" id="toGuide">Guía</button></div>`;
+    <button type="button" class="x" id="toGuide">Guía</button>
+    <button type="button" class="nace" id="nace">✦ Una historia que empieza aquí</button></div>`;
   $('#fondo').innerHTML = p.img ? `<img src="${esc(thumb(p, 500))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
 }
 async function openPlace(id) {
@@ -1073,7 +1080,8 @@ async function loadStories() {
 function piezaDe(a) {
   if (!a) return null;
   const mun = a.mun, re = a.nombre ? new RegExp(a.nombre) : null, iaph = a.iaph && fold(a.iaph);
-  return (a.articulo && state.places.find(p => p.article === a.articulo))
+  return (a.id && state.byId.get(a.id))
+    || (a.articulo && state.places.find(p => p.article === a.articulo))
     || (iaph && (state.places.find(p => p.src === 'iaph' && fold(p.name).includes(iaph) && (!mun || p.mun === mun)) || state.places.find(p => p.src === 'iaph' && fold(p.name).includes(iaph))))
     || (re && state.places.filter(p => p.src !== 'iaph' && re.test(fold(p.name)) && (!mun || p.mun === mun)).sort((x, y) => y.imp - x.imp)[0])
     || null;
@@ -1092,19 +1100,21 @@ function paradasDe(h) {
 }
 const fondo = (img, alt = '') => img ? `<img src="${esc(img.url)}" alt="${esc(alt)}" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
 function slidesHTML(h) {
+  if (!h.paradas.length) return `<section class="sl cover"><div class="bg">${fondo(h._cover)}</div><div class="tx"><p class="k">${esc(h.forma || '')}${h.lugar ? ' · ' + esc(h.lugar) : ''}</p><h2>${esc(h.titulo)}</h2><p class="t"><span class="escr">${esc(h.subtitulo || '')}</span></p></div></section>`;
   const stops = paradasDe(h), una = stops.length <= 1, otra = h.sigue && H.list.find(x => x.id === h.sigue);
   return `<section class="sl cover"><div class="bg">${fondo(h._cover)}</div><div class="tx"><p class="k">${esc(h.forma || '')} · ${esc(h.lugar || '')}</p><h2>${esc(h.titulo)}</h2><p class="t">${esc(h.subtitulo || '')}</p>
       <p class="k" style="margin-top:14px">${h.paradas.length} diapositivas${una ? '' : ' · ' + stops.length + ' paradas'}</p><button type="button" class="baja" data-act="bajar" aria-label="Empezar">↓</button></div></section>`
     + h.paradas.map((p, i) => `<section class="sl" data-i="${i}"><div class="bg"></div><div class="tx">
-      <p class="k">${!una && p._n ? p._n + ' · ' : ''}${esc(p._lugar)}</p><h2>${esc(p.titulo)}</h2><p class="t">${esc(p.texto)}</p>
+      <p class="k">${!una && p._n ? p._n + ' · ' : ''}${esc(p._lugar)}</p><h2>${esc(p.titulo)}</h2><p class="t">${p.texto ? esc(p.texto) : '<span class="escr">Escribiendo…</span>'}</p>
       <div class="acts">${p._pz ? `<button type="button" class="ask" data-ask="${esc(p._pz.id)}">Pregúntale</button>` : ''}<button type="button" class="ib" data-act="cr" aria-label="De dónde salen la foto y el texto">i</button>${temaChip(p.tema)}</div>
       <p class="cr" hidden></p></div></section>`).join('')
     + `<section class="sl fin"><div class="bg">${fondo(h._cover)}</div><div class="tx"><p class="k">Fin</p><h2>${una ? 'Búscala en el mapa' : 'Recórrela: ' + stops.length + ' paradas'}</h2>
-      <div class="acts"><button type="button" class="big" data-act="mapa">Ver ${una ? 'dónde está' : 'el recorrido'} en el mapa</button>${otra ? `<button type="button" class="big sec" data-story="${esc(otra.id)}">Sigue con «${esc(otra.titulo)}» →</button>` : ''}</div>
+      <div class="acts"><button type="button" class="big" data-act="mapa">Ver ${una ? 'dónde está' : 'el recorrido'} en el mapa</button>${otra ? `<button type="button" class="big sec" data-story="${esc(otra.id)}">Sigue con «${esc(otra.titulo)}» →</button>` : ''}${h.gen ? `<button type="button" class="big sec" data-act="otra">Escribir otra historia</button>` : ''}</div>
+      ${h.gen ? `<p class="ia-nota">Escrita con IA a partir de Wikipedia, Wikidata y el IAPH. Puede tener errores: cada pieza lleva su fuente.</p>` : ''}
       <details><summary>Fuentes</summary><ol>${(h.fuentes || []).map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a></li>`).join('')}</ol></details></div></section>`;
 }
 async function openStory(id, top = 0) {
-  const h = H.list.find(x => x.id === id); if (!h) return;
+  const h = H.list.find(x => x.id === id) || H.gen.get(id); if (!h) return;
   H.cur = h;
   const box = $('#hist'), sc = box.querySelector('.h-scroll');
   box.classList.remove('tema'); box.setAttribute('aria-label', 'Historia');
@@ -1115,15 +1125,109 @@ async function openStory(id, top = 0) {
   if (H.cur !== h) return;
   h.paradas.forEach((p, i) => {
     const el = sc.querySelector(`.sl[data-i="${i}"]`); if (!el) return;
-    const img = imgs[i] || (p._pz && p._pz.img ? { url: thumb(p._pz, 1280) } : null);
+    const img = imgs[i] || (p._pz && p._pz.img ? { url: thumb(p._pz, 1280), de: p._pz.src === 'iaph' ? 'IAPH' : 'Wikimedia Commons' } : null);
     el.querySelector('.bg').innerHTML = fondo(img, p.titulo);
     el.querySelector('.cr').innerHTML = creditos(img, p.fuente);
   });
 }
 const dominio = u => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
 const enlace = u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(dominio(u))}</a>`;
-const creditos = (img, fuente) => (img && img.autor ? `Foto: ${esc(img.autor)}${img.licencia ? ' · ' + esc(img.licencia) : ''} · <a href="${esc(img.pagina)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : img ? 'Foto: Wikimedia Commons' : 'Sin foto')
+const creditos = (img, fuente) => (img && img.autor ? `Foto: ${esc(img.autor)}${img.licencia ? ' · ' + esc(img.licencia) : ''} · <a href="${esc(img.pagina)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : img ? 'Foto: ' + esc(img.de || 'Wikimedia Commons') : 'Sin foto')
   + (fuente ? `<br>Texto: ${enlace(fuente)}` : '');
+
+/* ---------- Historias que nacen de una pieza ----------
+   Como en Routes, pero sobre el catálogo: quien elige ve la pieza y sus posibles parientes en la provincia y propone una historia
+   de tres a cinco capítulos, cada uno en una pieza; quien escribe cuenta cada capítulo con las fuentes de esas piezas.
+   Dos llamadas con dos papeles distintos; la portada sale al instante y los capítulos se escriben mientras se lee */
+async function pedirIA(contenido, alTrozo = () => {}, ms = 60000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(IA, { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input: [{ role: 'user', content: contenido }], modelo: cfg.modelo, stream: true }) });
+    const txt = r.ok ? await leer(r, alTrozo) : await r.text();
+    if (!r.ok) throw new Error(txt.slice(0, 140) || 'HTTP ' + r.status);
+    return txt;
+  } catch (e) { throw e.name === 'AbortError' ? new Error('tarda demasiado') : e; }
+  finally { clearTimeout(t); }
+}
+// Con quién puede relacionarse una pieza: sus parientes, lo que tiene cerca, lo de su época y lo más importante de su tipo
+function candidatos(p) {
+  const out = new Map(), add = (x, why) => { if (x !== p && !out.has(x.id) && out.size < 28) out.set(x.id, { p: x, why }); };
+  kin(p).forEach(k => add(k.p, k.why));
+  nearest(p, 8).forEach(([x, d]) => add(x, 'a ' + meters(d)));
+  if (p.year != null) state.places.filter(x => x.year != null && Math.abs(x.year - p.year) <= 30).sort((a, b) => b.imp - a.imp).slice(0, 6).forEach(x => add(x, 'de la misma época'));
+  state.places.filter(x => x.theme === p.theme).sort((a, b) => b.imp - a.imp).slice(0, 6).forEach(x => add(x, 'del mismo tipo'));
+  return [...out.values()];
+}
+const fuenteDe = p => p.src === 'iaph' ? 'https://guiadigital.iaph.es/bien/inmaterial/' + p.id.slice(5) : p.article ? 'https://es.wikipedia.org/wiki/' + encodeURIComponent(p.article.replace(/ /g, '_')) : '';
+const provDe = () => state.prov.name.replace(/^Provincia/, 'provincia');
+function planPrompt(p, txt, cs) {
+  return `Eres quien elige las historias del patrimonio de la ${provDe()}. De todo lo que sabes, ves sobre todo a las personas: lo que eligieron, lo que temieron, lo que perdieron, lo que se repite de un siglo a otro. Desde la mirada de Freeman Tilden, buscas el hilo que une una pieza con otras y que hace que quien lo lee quiera ir a verlas.
+
+Alguien está mirando ${p.name} en la pantalla. Propón una historia breve que empiece en esta pieza y la relacione con otras de la provincia: de tres a cinco capítulos, cada uno en una pieza de la lista, nombrada por su id entre corchetes. Uno de ellos, como mucho, puede ocurrir lejos o sin pieza, si el hilo lo pide; entonces su id es null y dices el lugar.
+
+Devuelve solo este JSON:
+{"titulo": "…", "subtitulo": "la idea que une los capítulos, en una frase", "capitulos": [{"id": "…", "lugar": "…", "titulo": "…", "idea": "lo que cuenta, en una frase"}]}
+
+LA PIEZA [${p.id}]
+${placeLine(p)}
+
+SU FUENTE (${p.src === 'iaph' ? 'Atlas del Patrimonio Inmaterial de Andalucía, IAPH' : 'Wikipedia'})
+${clip(txt || 'Sin texto propio.', 6000)}
+
+PIEZAS DE LA PROVINCIA CON LAS QUE PUEDE RELACIONARSE
+${cs.map(c => `[${c.p.id}] ${placeLine(c.p, p)} (${c.why})`).join('\n')}`;
+}
+function escrituraPrompt(h, fuentes) {
+  return `Eres quien escribe las historias del patrimonio de la ${provDe()}, como las de Google Arts & Culture: una idea por pantalla, frases claras y concretas, y ganas de seguir deslizando. Cuentas lo que dicen las fuentes de cada pieza; cuando algo es una versión entre varias, lo cuentas como versión.
+
+Escribe la historia «${h.titulo}» (${h.subtitulo}), capítulo a capítulo. Cada capítulo cabe en una pantalla, unas cuarenta palabras, y empieza con su número entre corchetes en una línea propia: [1], [2]…
+
+CAPÍTULOS
+${h.paradas.map((c, i) => `[${i + 1}] ${c.titulo} — ${c.idea}${c._pz ? ' — en ' + c._pz.name + (c._pz.mun ? ' (' + c._pz.mun + ')' : '') : c.lugar ? ' — en ' + c.lugar : ''}`).join('\n')}
+
+FUENTES
+${fuentes.map(([n, t]) => `== ${n} ==\n${t}`).join('\n\n')}`;
+}
+const trozosDe = t => { const out = []; t.split(/^\s*\[(\d+)\]\s*$/m).forEach((x, i, a) => { if (i % 2) out[+x - 1] = (a[i + 1] || '').trim(); }); return out; };
+const jsonDe = t => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); return a >= 0 && b > a ? JSON.parse(t.slice(a, b + 1)) : null; };
+function guardarGen(h) {
+  try { localStorage.setItem('am.gen.' + h.id, JSON.stringify({ ...h, paradas: h.paradas.map(({ _pz, _n, _lugar, ...c }) => c) })); } catch (e) {}
+}
+function leerGen(id) { try { return JSON.parse(localStorage.getItem('am.gen.' + id) || 'null'); } catch (e) { return null; } }
+function pintarCapitulos(h) {
+  if (H.cur !== h) return;
+  h.paradas.forEach((c, i) => { const el = $(`#hist .sl[data-i="${i}"] .t`); if (el && c.texto) el.textContent = c.texto; });
+}
+async function nacer(p, nueva = false) {
+  const id = 'gen:' + p.id;
+  if (!nueva) { const g = H.gen.get(id) || leerGen(id); if (g && g.listo) { H.gen.set(id, g); return openStory(id); } }
+  const h = { id, gen: true, _pieza: p.id, forma: 'Escrita con IA', lugar: p.mun || '', titulo: p.name, subtitulo: 'Buscando el hilo entre las piezas de la provincia…',
+    portada: {}, _cover: p.img ? { url: thumb(p, 1280) } : null, paradas: [], fuentes: [], listo: false };
+  H.gen.set(id, h); openStory(id);
+  try {
+    const txt = p.src === 'iaph' ? p.text : await article(p.article).catch(() => '');
+    const plan = jsonDe(await pedirIA(planPrompt(p, txt, candidatos(p))));
+    const caps = (plan && Array.isArray(plan.capitulos) ? plan.capitulos : [])
+      .map(c => ({ ...c, id: c.id && state.byId.has(String(c.id)) ? String(c.id) : null }))
+      .filter((c, i, a) => c.titulo && (c.id || (c.lugar && a.filter(x => !x.id).indexOf(c) === 0))).slice(0, 5);
+    if (caps.length < 2) throw new Error('no ha salido un hilo');
+    Object.assign(h, { titulo: plan.titulo || p.name, subtitulo: plan.subtitulo || '',
+      paradas: caps.map(c => ({ titulo: c.titulo, idea: c.idea || '', texto: '', lugar: c.lugar || '', pieza: c.id ? { id: c.id } : null, buscar: c.id ? '' : c.lugar, fuente: c.id ? fuenteDe(state.byId.get(c.id)) : '' })) });
+    const ps = [...new Set([p, ...h.paradas.map(c => c.pieza && state.byId.get(c.pieza.id)).filter(Boolean)])];
+    h.fuentes = ps.map(fuenteDe).filter(Boolean);
+    if (H.cur === h) openStory(id, $('#hist .h-scroll').scrollTop);
+    // Las fuentes de cada pieza del hilo: el principio de su artículo o su ficha del IAPH
+    const its = await intros(ps.filter(x => x.article).map(x => x.article)).catch(() => ({}));
+    const fuentes = ps.map(x => [x.name, clip(x.src === 'iaph' ? x.text : x === p ? txt : its[x.article] || x.desc || '', x === p ? 4000 : 1800)]).filter(([, t]) => t);
+    const fin = await pedirIA(escrituraPrompt(h, fuentes), t => { trozosDe(t).forEach((x, i) => { if (h.paradas[i] && x) h.paradas[i].texto = x; }); pintarCapitulos(h); });
+    trozosDe(fin).forEach((x, i) => { if (h.paradas[i]) h.paradas[i].texto = x; });
+    h.paradas.forEach(c => { if (!c.texto) c.texto = c.idea; });
+    h.listo = true; pintarCapitulos(h); guardarGen(h);
+  } catch (e) {
+    h.subtitulo = `No ha llegado la historia (${e.message}).`;
+    if (H.cur === h) { const sub = $('#hist .cover .t'); if (sub) sub.innerHTML = esc(h.subtitulo) + '<br><button type="button" class="big sec" data-act="otra" style="margin-top:14px">Volver a intentarlo</button>'; }
+  }
+}
 
 /* ---------- Temas: un asunto (el garum, la almadraba…) que reúne piezas de varios lugares ----------
    Como las páginas de tema de Google Arts & Culture, pero con el mapa: unas líneas con su fuente, los lugares en carrusel
@@ -1196,6 +1300,7 @@ $('#hist').addEventListener('click', e => {
   // Lo que no está en la página (cómo se hacía, por qué…), se le pregunta al guía
   if (t.dataset.q) { closeStory(); if (state.speaker) toGuide(); ask(t.dataset.q); if (mobile()) setSheet('max'); return; }
   if (act === 'mapa' && h) { closeStory(); showView('mapa'); drawRoute(h._tema ? rutaDe(h) : h); }
+  if (act === 'otra' && h && h.gen) { const p = state.byId.get(h._pieza); if (p) nacer(p, true); }
 });
 $('#hist .h-scroll').addEventListener('scroll', barra, { passive: true });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#hist').hidden) atras(); });
@@ -1210,7 +1315,7 @@ $('#filt').addEventListener('click', e => {
   if (a === 'route' && state.filter) { if (state.speaker) toGuide(); ask(`Propónme un recorrido por «${state.filter.value}».`); }
 });
 log.addEventListener('click', e => { const c = e.target.closest('.pc'); if (c) openPlace(c.dataset.id); if (e.target.id === 'retry') { log.querySelectorAll(':scope>.th').forEach(x => x.remove()); load(); } });
-$('#card').addEventListener('click', e => { if (e.target.closest('#toGuide')) toGuide(); if (e.target.closest('#bajar')) setSheet('min'); });
+$('#card').addEventListener('click', e => { if (e.target.closest('#nace') && state.sel) return nacer(state.sel); if (e.target.closest('#toGuide')) toGuide(); if (e.target.closest('#bajar')) setSheet('min'); });
 $('#sugs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
 $('#ask').addEventListener('submit', e => { e.preventDefault(); ask($('#q').value); });
 $('#q').addEventListener('focus', () => { if (mobile()) setSheet('max'); });
