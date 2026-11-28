@@ -728,10 +728,11 @@ function addMsg(kind, html, who) {
   return d;
 }
 const thinking = (txt, who) => { const d = addMsg('g', esc(txt), who); d.classList.add('think'); return d; };
-function done(m, html, ps = []) {
+function done(m, html, ps = [], quieto = false) {
   m.classList.remove('think');
   m.querySelector('.t').innerHTML = html + (ps.length ? chipsHTML(ps) : '');
-  requestAnimationFrame(() => log.scrollTo({ top: m.offsetTop - 6, behavior: 'smooth' }));
+  // Si se ha ido escribiendo a la vista, no se vuelve a subir: quien lee puede ir ya por abajo
+  if (!quieto) requestAnimationFrame(() => log.scrollTo({ top: m.offsetTop - 6, behavior: 'smooth' }));
 }
 function chipsHTML(ps) {
   const from = state.sel;
@@ -848,10 +849,23 @@ ${extra.filter(t => txt[t]).length ? '\nOTROS ARTÍCULOS DE WIKIPEDIA\n' + extra
 Resumen de Wikipedia sobre la provincia: ${clip(prov.intro, 1200)}`;
 }
 
+// La respuesta llega a trozos según la escribe el modelo (el intermediario la manda así si se le pide stream);
+// si llega entera, se lee igual, de una vez
+async function leer(r, alTrozo) {
+  if (!r.body || !r.body.getReader) { const t = await r.text(); alTrozo(t); return t; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let t = '';
+  for (;;) { const { value, done: fin } = await rd.read(); if (fin) break; t += dec.decode(value, { stream: true }); alTrozo(t); }
+  return t + dec.decode();
+}
+// Lo escrito hasta ahora, sin las sugerencias (› …) del final ni una que esté a medio llegar
+const parcial = t => splitSugs(t).body.replace(/\n\s*[-*]?\s*[›»]\s*$/, '').trim();
+// Se pinta como mucho una vez por fotograma
+function pintar(m, b) { m._b = b; if (!m._raf) m._raf = requestAnimationFrame(() => { m._raf = 0; m.querySelector('.t').innerHTML = md(m._b); }); }
 async function talk(q, hidden = false) {
   const p = state.speaker ? state.byId.get(state.speaker) : null, key = p ? p.id : 'guia', chat = state.chats[key];
   state.busy = true; $('#send').disabled = true; setSugs([]);
   const m = thinking(p ? 'Despertando…' : 'Leyendo Wikipedia…', p);
+  let vivo = false;
   try {
     const sys = p ? await pieceSystem(p) : await guideSystem(q);
     m.querySelector('.t').textContent = 'Pensando…';
@@ -859,15 +873,21 @@ async function talk(q, hidden = false) {
     const input = [{ role: 'user', content: clip(sys, 42000) }, ...chat.slice(-8).map(t => ({ role: t.role, content: clip(t.content, 1800) })), { role: 'user', content: q }];
     const c = new AbortController(), t = setTimeout(() => c.abort(), 60000);
     let r, txt;
-    try { r = await fetch(IA, { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input, modelo: cfg.modelo }) }); txt = await r.text(); }
+    // En cuanto llega la primera frase, se ve; el resto se va escribiendo debajo
+    const alTrozo = t2 => { const b = parcial(t2); if (!b) return; if (!vivo) { vivo = true; m.classList.remove('think'); requestAnimationFrame(() => log.scrollTo({ top: m.offsetTop - 6, behavior: 'smooth' })); } pintar(m, b); };
+    try { r = await fetch(IA, { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input, modelo: cfg.modelo, stream: true }) }); txt = r.ok ? await leer(r, alTrozo) : await r.text(); }
     finally { clearTimeout(t); }
     if (!r.ok) throw new Error(txt.slice(0, 140) || 'HTTP ' + r.status);
+    if (!txt.trim()) throw new Error('respuesta vacía');
+    if (m._raf) { cancelAnimationFrame(m._raf); m._raf = 0; }
     const { body, sugs } = splitSugs(txt.trim()), ps = mentioned(body, p);
     chat.push({ role: 'user', content: q }, { role: 'assistant', content: body });
-    done(m, md(body), ps);
+    done(m, md(body), ps, vivo);
     if (ps.length) showOnMap(ps);
     setSugs(sugs);
   } catch (e) {
+    // Si ya se estaba escribiendo, se queda lo que ha llegado
+    if (vivo) { if (m._raf) cancelAnimationFrame(m._raf); m._raf = 0; m.querySelector('.t').innerHTML = md(m._b || ''); addMsg('note', 'La respuesta se ha cortado.'); return; }
     m.remove();
     addMsg('note', `No llega la respuesta (${esc(e.name === 'AbortError' ? 'tarda demasiado' : e.message)}).`);
     if (p && p.src === 'iaph' && p.text) addMsg('g', paras(clip(p.text.split('\n').filter(Boolean).slice(0, 2).join('\n'), 900)) + '<div class="src">Atlas del Patrimonio Inmaterial de Andalucía (IAPH)</div>', p);
