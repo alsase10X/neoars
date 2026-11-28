@@ -11,7 +11,7 @@
 <style>
 /* Hello Heritage · guía de ciudad. Sistema visual de la web v4: verde oscuro, lima, Space Grotesk + Manrope + Roboto Flex, formas de Material 3 Expressive.
    Datos en vivo: Wikipedia (es), Wikidata (SPARQL), OpenStreetMap (Overpass), Wikimedia Commons. Guía generativo opcional con Gemini. */
-:root{--bg:#111c18;--bg2:#16221d;--sf:#1d2c26;--sf2:#25372f;--ink:#f1f2e9;--ink2:#bbc6bb;--lime:#dcff85;--line:rgba(241,242,233,.12);--sheet:56vh;color-scheme:dark}
+:root{--bg:#111c18;--bg2:#16221d;--sf:#1d2c26;--sf2:#25372f;--ink:#f1f2e9;--ink2:#bbc6bb;--lime:#dcff85;--line:rgba(241,242,233,.12);color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -21,7 +21,7 @@ a{color:var(--lime)}
 :focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .ui{font-family:'Roboto Flex',system-ui,sans-serif}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
-.top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line);z-index:20}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line);z-index:20}
 .brand{flex:1;line-height:1.15}
 .brand h1{font:600 24px/1.05 'Space Grotesk',sans-serif;letter-spacing:-.025em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{font:13px 'Roboto Flex',sans-serif;color:var(--ink2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -41,8 +41,10 @@ main{position:relative;overflow:hidden}
 .leaflet-tooltip-top:before{border-top-color:var(--bg2)}
 .leaflet-tooltip.num{background:var(--lime);color:#111c18;border:0;font-weight:500;padding:1px 7px}
 .leaflet-tooltip.num:before{display:none}
-#pill{position:absolute;top:12px;left:12px;z-index:500;border:0;border-radius:999px;background:var(--lime);color:#111c18;height:40px;padding:0 16px;font:500 14px 'Roboto Flex',sans-serif}
-#vTemas{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:16px max(12px,3vw) calc(var(--sheet) + 24px);z-index:1000}
+#filt{flex:1 0 100%;display:flex;gap:8px}
+#filt:has(#pill[hidden]){display:none}
+#pill{flex:none;border:0;border-radius:999px;background:var(--lime);color:#111c18;height:36px;padding:0 14px;font:500 14px 'Roboto Flex',sans-serif}
+#vTemas{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:16px max(12px,3vw) calc(var(--sheetH,30vh) + 24px);z-index:1000}
 .vt-h{font:600 28px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:4px 0 16px;text-wrap:balance}
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;align-items:start}
 .theme{background:var(--bg2);border-radius:24px;overflow:hidden}
@@ -58,12 +60,13 @@ main{position:relative;overflow:hidden}
 .r-m{display:block;font:13px 'Roboto Flex',sans-serif;color:var(--ink2)}
 .btn{border:1px solid var(--line);background:var(--sf);border-radius:999px;height:40px;padding:0 16px;font:500 14px 'Roboto Flex',sans-serif}
 .btn.pri{background:var(--lime);color:#111c18;border-color:transparent}
-#sheet{position:fixed;left:0;right:0;bottom:0;height:var(--sheet);background:var(--bg2);border-radius:28px 28px 0 0;display:flex;flex-direction:column;z-index:1100;box-shadow:0 -10px 30px rgba(0,0,0,.4);transition:height .35s cubic-bezier(.2,.9,.25,1.15)}
-#sheet[data-size=max]{height:calc(100% - 64px - env(safe-area-inset-top))}
-#grab{flex:none;height:22px;border:0;background:none;display:grid;place-items:center;width:100%}
+#sheet{position:fixed;left:0;right:0;bottom:0;height:50vh;background:var(--bg2);border-radius:28px 28px 0 0;display:flex;flex-direction:column;z-index:1100;box-shadow:0 -10px 30px rgba(0,0,0,.4);transition:height .35s cubic-bezier(.2,.9,.25,1.15)}
+#sheet.drag{transition:none}
+#sheet[data-size=peek] #log,#sheet[data-size=peek] #sugs{display:none}
+#grab{flex:none;height:24px;border:0;background:none;display:grid;place-items:center;width:100%;touch-action:none}
 #grab::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--line)}
 #card:empty{display:none}
-.card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:0 14px 10px;border-bottom:1px solid var(--line);align-items:start}
+.card{touch-action:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:0 14px 10px;border-bottom:1px solid var(--line);align-items:start}
 .card h2{font:600 20px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.01em;margin:0 0 3px;text-wrap:balance}
 .meta{font:13px/1.4 'Roboto Flex',sans-serif;color:var(--ink2)}
 .her{display:inline-block;margin:6px 0 0;font:500 12px/1.3 'Roboto Flex',sans-serif;color:#111c18;background:var(--lime);border-radius:8px;padding:2px 8px}
@@ -92,7 +95,8 @@ main{position:relative;overflow:hidden}
 .pc small{display:block;color:var(--ink2);font-size:12px}
 #sugs{display:flex;gap:6px;overflow-x:auto;padding:0 14px 2px;flex:none;scrollbar-width:none}
 #sugs:empty{display:none}
-#sugs button{flex:none;max-width:80vw;border:1px solid rgba(220,255,133,.35);background:none;color:var(--lime);border-radius:999px;padding:0 14px;height:40px;font:14px 'Roboto Flex',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sugs button{flex:none;max-width:78vw;border:1px solid rgba(220,255,133,.35);background:none;color:var(--lime);border-radius:18px;padding:7px 14px;min-height:40px;font:14px/1.3 'Roboto Flex',sans-serif;text-align:left}
+#sugs span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #ask{display:flex;gap:8px;padding:8px 12px 4px;flex:none}
 #q{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--sf);padding:0 18px;font-size:16px}
 #q::placeholder{color:var(--ink2)}
@@ -108,14 +112,22 @@ dialog input,dialog select{display:block;width:100%;height:48px;border-radius:14
 .hint{font:13px/1.45 'Roboto Flex',sans-serif;color:var(--ink2);margin:6px 0 0}
 .dl-a{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 @media(min-width:900px){
-  :root{--sheet:0px}
+  :root{--sheetH:0px}
   #app{grid-template-columns:minmax(0,1fr) 420px}
   .top{grid-column:1/-1}
   #sheet{position:relative;grid-column:2;grid-row:2;height:auto;border-radius:0;box-shadow:none;border-left:1px solid var(--line);transition:none}
   #grab{display:none}
   .card{padding-top:14px}
 }
-@media(max-width:899px){body.v-temas{--sheet:30vh}body.v-temas #card{display:none}}
+@media(max-width:899px){
+  /* Móvil: el nombre y el estado a todo lo ancho; debajo, las vistas */
+  .top{row-gap:8px}
+  .brand{flex:1 0 100%}
+  #status{white-space:normal}
+  .seg{flex:1}.seg button{flex:1}
+  body.v-temas #card{display:none}
+  .ph.xl{width:56px;height:56px;border-radius:18px;font-size:19px}
+}
 @media(min-width:900px){#sugs{flex-wrap:wrap}#sugs button{max-width:100%}}
 @media(max-width:420px){.brand h1{font-size:20px}.seg button{padding:0 11px}}
 </style>
@@ -127,10 +139,10 @@ dialog input,dialog select{display:block;width:100%;height:48px;border-radius:14
     <nav class="seg" aria-label="Vista"><button type="button" data-v="mapa" aria-pressed="true">Mapa</button><button type="button" data-v="temas" aria-pressed="false">Temas</button></nav>
     <button type="button" class="icon" id="btnLoc" aria-label="Dónde estoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     <button type="button" class="icon" id="btnCfg" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <div id="filt"><button type="button" id="pill" hidden></button></div>
   </header>
   <main>
     <div id="map" role="application" aria-label="Mapa de lugares"></div>
-    <button type="button" id="pill" hidden></button>
     <section id="vTemas" hidden aria-label="Temas"></section>
   </main>
   <aside id="sheet" data-size="min" aria-label="Guía">
@@ -253,7 +265,7 @@ function mergeOSM(places, els) {
     if (near) { near.osm = near.osm || osm; continue; }
     const kinds = [t.artwork_type, t.memorial, t.historic, t.tourism].filter(k => k && k !== 'yes').map(k => OSM_ES[k] ?? k.replace(/_/g, ' ')).filter(Boolean);
     const p = { id: wd || 'osm:' + osm, name: t.name, desc: t.inscription || t.description || '', lat, lon, img: '', article: (t.wikipedia || '').startsWith('es:') ? t.wikipedia.slice(3) : '', en: '',
-      types: [...new Set(kinds)], her: t.heritage ? ['protegido (OSM)'] : [], auth: t.artist_name ? [t.artist_name] : [], year: parseInt(t.start_date) || null, src: 'osm', osm };
+      types: [...new Set(kinds)], her: t.heritage ? ['Protegido'] : [], auth: t.artist_name ? [t.artist_name] : [], year: parseInt(t.start_date) || null, src: 'osm', osm };
     places.push(p); byId.set(p.id, p);
   }
   return places;
@@ -294,7 +306,8 @@ const thumb = (p, w) => p.img ? p.img.replace(/([?&]width=)\d+/, '$1' + w) : '';
 const initials = p => p.name.split(/[\s\-–(]+/).filter(w => w.length > 2 && !STOP.has(fold(w))).slice(0, 2).map(w => w[0].toUpperCase()).join('') || p.name[0];
 // Foto del lugar si la hay; si no, o si no carga, un avatar con sus iniciales en el color de su tema
 const avatar = (p, cls = '', w = 160) => `<span class="ph ${cls}" style="--c:${THEME_COL[p.theme] || '#aab5af'}" aria-hidden="true">${esc(initials(p))}${p.img ? `<img src="${esc(thumb(p, w))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
-const metaLine = p => [p.types[0] || p.theme, p.year, p.auth[0]].filter(Boolean).join(' · ');
+const cap = s => s ? s[0].toLocaleUpperCase('es') + s.slice(1) : s;
+const metaLine = p => cap([p.types[0] || p.theme, p.year, p.auth[0]].filter(Boolean).join(' · '));
 function nearest(p, n) { return state.places.filter(x => x !== p).map(x => [x, dist(p, x)]).sort((a, b) => a[1] - b[1]).slice(0, n); }
 
 function searchPlaces(q, { tema, cerca, limit = 10 } = {}) {
@@ -314,7 +327,7 @@ function brief(p, from = refPoint()) {
 
 function setPlaces(places) {
   const cityT = new Set(terms(state.city.name));
-  places.forEach(p => { p.theme = p.theme || themeOf(p); p.imp = imp(p); p._n = terms(p.name).filter(w => !cityT.has(w)); p._t = new Set(terms([p.name, p.desc, p.types.join(' '), p.auth.join(' '), p.her.join(' '), p.theme].join(' '))); });
+  places.forEach(p => { p.name = cap(p.name); p.theme = p.theme || themeOf(p); p.imp = imp(p); p._n = terms(p.name).filter(w => !cityT.has(w)); p._t = new Set(terms([p.name, p.desc, p.types.join(' '), p.auth.join(' '), p.her.join(' '), p.theme].join(' '))); });
   state.places = places; state.byId = new Map(places.map(p => [p.id, p]));
   $('#cityName').textContent = state.city.name;
   document.title = state.city.name + ' · guía';
@@ -390,17 +403,68 @@ const map = L.map('map', { zoomControl: false, preferCanvas: true, attributionCo
 L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
 const layer = L.layerGroup().addTo(map), hl = L.layerGroup().addTo(map), selLayer = L.layerGroup().addTo(map), meLayer = L.layerGroup().addTo(map);
-const sheetPx = () => innerWidth < 900 ? $('#sheet').offsetHeight + 10 : 20;
+new ResizeObserver(() => map.invalidateSize()).observe($('#map'));
+const sheetPx = () => mobile() ? SH.h + 10 : 20;
+
+/* ---------- Hoja de conversación en el móvil: asomada, media o completa; se arrastra por el tirador o la ficha ---------- */
+const sheet = $('#sheet'), mobile = () => innerWidth < 900;
+const SH = { size: 'min', h: 0, drag: null };
+function sheetHeights() {
+  const fixed = ['#grab', '#card', '#ask', '.powered'].reduce((a, q) => a + (sheet.querySelector(q)?.offsetHeight || 0), 0);
+  // La altura de la pantalla sin el teclado: el teclado solo tapa, no encoge la hoja (igual que antes con 100%)
+  const top = $('.brand').getBoundingClientRect().bottom + 8, H = document.documentElement.clientHeight;
+  const peek = fixed, max = H - top;
+  return { peek, min: Math.min(max, Math.max(peek + 140, H * .5)), max };
+}
+function setSheet(size = SH.size) {
+  SH.size = size; sheet.dataset.size = size;
+  if (!mobile()) { sheet.style.height = ''; SH.h = 0; document.documentElement.style.setProperty('--sheetH', '0px'); return; }
+  SH.h = Math.round(sheetHeights()[size]); sheet.style.height = SH.h + 'px';
+  document.documentElement.style.setProperty('--sheetH', SH.h + 'px');
+}
+const SIZES = ['peek', 'min', 'max'];
+function sheetDown(e) {
+  if (!mobile() || e.button || e.target.closest('button:not(#grab),a,input')) return;
+  SH.drag = { y: e.clientY, h: sheet.offsetHeight, ly: e.clientY, lt: performance.now(), v: 0, on: false };
+  e.currentTarget.setPointerCapture(e.pointerId);
+}
+function sheetMove(e) {
+  const d = SH.drag; if (!d) return;
+  if (!d.on && Math.abs(e.clientY - d.y) < 6) return;
+  if (!d.on) { d.on = true; sheet.classList.add('drag'); sheet.dataset.size = 'drag'; }
+  const now = performance.now(), hs = sheetHeights();
+  d.v = (d.ly - e.clientY) / Math.max(8, now - d.lt); d.ly = e.clientY; d.lt = now;
+  sheet.style.height = Math.max(hs.peek, Math.min(hs.max, d.h + d.y - e.clientY)) + 'px';
+}
+function sheetUp(e) {
+  const d = SH.drag; SH.drag = null; if (!d) return;
+  sheet.classList.remove('drag');
+  if (!d.on) {
+    // Un toque: en el tirador sube un paso (o baja desde arriba); en la ficha asomada, la abre
+    if (e.target.closest('#grab')) return setSheet(SH.size === 'max' ? 'min' : SIZES[SIZES.indexOf(SH.size) + 1]);
+    if (SH.size === 'peek') setSheet('min');
+    return;
+  }
+  const hs = sheetHeights(), h = sheet.offsetHeight;
+  let to = SIZES.reduce((a, b) => Math.abs(hs[b] - h) < Math.abs(hs[a] - h) ? b : a);
+  if (d.v > .5) to = SIZES.find(k => hs[k] > h + 20) || 'max';
+  if (d.v < -.5) to = [...SIZES].reverse().find(k => hs[k] < h - 20) || 'peek';
+  setSheet(to);
+}
+for (const el of [$('#grab'), $('#card')]) { el.addEventListener('pointerdown', sheetDown); el.addEventListener('pointermove', sheetMove); el.addEventListener('pointerup', sheetUp); el.addEventListener('pointercancel', sheetUp); }
+const peekSheet = () => { if (mobile() && SH.size !== 'peek') { setSheet('peek'); $('#q').blur(); } };
+addEventListener('resize', () => setSheet());
 
 function drawMarkers() {
   layer.clearLayers();
   for (const p of state.places) {
     if (state.filter && p.theme !== state.filter) continue;
     const big = p.imp >= 4;
-    L.circleMarker([p.lat, p.lon], { radius: big ? 7 : 5, weight: 1.5, color: '#0c1411', fillColor: big ? '#d3ecaa' : '#7fb894', fillOpacity: .95 })
+    L.circleMarker([p.lat, p.lon], { radius: big ? 7 : 5, weight: 1.5, color: '#0c1411', fillColor: THEME_COL[p.theme] || '#aab5af', fillOpacity: .95 })
       .bindTooltip(p.name, { direction: 'top', offset: [0, -6] }).on('click', () => openPlace(p.id)).addTo(layer);
   }
   const pill = $('#pill'); pill.hidden = !state.filter; pill.textContent = state.filter ? state.filter + '  ✕' : '';
+  if (mobile()) setSheet();
 }
 function markSel(p) {
   selLayer.clearLayers();
@@ -409,7 +473,7 @@ function markSel(p) {
   L.circleMarker([p.lat, p.lon], { radius: 6, weight: 0, fillColor: '#dcff85', fillOpacity: 1, interactive: false }).addTo(selLayer);
 }
 function focusMap(p) {
-  const z = Math.max(map.getZoom(), 16), pt = map.project([p.lat, p.lon], z).add([0, innerWidth < 900 ? $('#sheet').offsetHeight / 2 : 0]);
+  const z = Math.max(map.getZoom(), 16), pt = map.project([p.lat, p.lon], z).add([0, SH.h / 2]);
   map.flyTo(map.unproject(pt, z), z, { duration: .6 });
 }
 function showOnMap(ps, route) {
@@ -447,9 +511,9 @@ function done(m, html, src, ps = []) {
 function chipsHTML(ps, numbered) {
   const from = state.me || state.sel;
   const d = (p, i) => numbered ? (i ? meters(dist(ps[i - 1], p)) + ' desde la anterior' : '') : from && from !== p ? meters(dist(from, p)) : '';
-  return `<div class="chips">${ps.map((p, i) => `<button type="button" class="pc" data-id="${esc(p.id)}">${numbered ? `<i>${i + 1}</i>` : ''}${avatar(p, 's', 96)}<span>${esc(p.name)}<small>${esc([p.types[0] || p.theme, d(p, i)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`;
+  return `<div class="chips">${ps.map((p, i) => `<button type="button" class="pc" data-id="${esc(p.id)}">${numbered ? `<i>${i + 1}</i>` : ''}${avatar(p, 's', 96)}<span>${esc(p.name)}<small>${esc(cap([p.types[0] || p.theme, d(p, i)].filter(Boolean).join(' · ')))}</small></span></button>`).join('')}</div>`;
 }
-function setSugs(list) { const el = $('#sugs'); el.innerHTML = list.slice(0, 3).map(s => `<button type="button">${esc(s)}</button>`).join(''); el.scrollLeft = 0; }
+function setSugs(list) { const el = $('#sugs'); el.innerHTML = list.slice(0, 3).map(s => `<button type="button"><span>${esc(s)}</span></button>`).join(''); el.scrollLeft = 0; }
 const paras = s => (s || '').split(/\n{2,}|\n/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('');
 const wpLink = t => `<a href="https://es.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}" target="_blank" rel="noopener">Wikipedia</a>`;
 function md(s) {
@@ -471,13 +535,13 @@ function greet() {
 /* ---------- Ficha ---------- */
 function renderCard(p) {
   $('#card').innerHTML = `<div class="card">${avatar(p, 'xl', 320)}
-    <div><h2>${esc(p.name)}</h2><div class="meta">${esc(metaLine(p))}${p.desc && fold(p.desc) !== fold(p.types[0]) ? '<br>' + esc(clip(p.desc, 110)) : ''}</div>${p.her[0] ? `<span class="her">${esc(p.her[0])}</span>` : ''}</div>
+    <div><h2>${esc(p.name)}</h2><div class="meta">${esc(metaLine(p))}${p.desc && fold(p.desc) !== fold(p.types[0]) ? '<br>' + esc(clip(p.desc, 110)) : ''}</div>${p.her[0] ? `<span class="her">${esc(cap(p.her[0]))}</span>` : ''}</div>
     <button type="button" class="x" id="closeCard" aria-label="Cerrar ficha">✕</button></div>`;
 }
 async function openPlace(id, { silent = false } = {}) {
   const p = state.byId.get(id); if (!p) return;
   state.sel = p; state.secs = null; state.shownSecs = new Set();
-  showView('mapa'); renderCard(p); markSel(p); focusMap(p);
+  showView('mapa'); renderCard(p); markSel(p); setSheet('min'); focusMap(p);
   if (silent || state.busy) return;
   addMsg('note', `Has abierto «${esc(p.name)}»`);
   guideTurn(`Estoy mirando «${p.name}» en el mapa.`, true);
@@ -572,7 +636,7 @@ Antes de cada respuesta, pregúntate: desde esa mirada y con lo que conozco, ¿q
 
 Lo que conoces de la ciudad te llega aquí debajo, renovado en cada turno: el catálogo de lugares, sacado de Wikidata y OpenStreetMap, y textos de Wikipedia.
 
-Cómo funciona la aplicación: cuando nombras un lugar tal como aparece en el catálogo, se señala en el mapa; al final, dos o tres preguntas que la persona podría hacerte ahora, cada una en su propia línea, empezando por ›.
+Cómo funciona la aplicación: cuando nombras un lugar tal como aparece en el catálogo, se señala en el mapa; al final, dos o tres preguntas breves, de unas seis palabras, que la persona podría hacerte ahora, cada una en su propia línea, empezando por ›.
 
 Ahora: ${now}. Idioma del navegador: ${navigator.language}.
 ${where}
@@ -621,6 +685,7 @@ async function guideTurn(q, hidden = false) {
 function ask(q) {
   q = q.trim(); if (!q || state.busy || !state.city) return;
   addMsg('u', esc(q)); $('#q').value = '';
+  if (mobile() && SH.size === 'peek') setSheet('min');
   guideTurn(q);
 }
 
@@ -644,7 +709,7 @@ function showView(v) {
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
   $('#vTemas').hidden = v !== 'temas';
   document.body.classList.toggle('v-temas', v === 'temas');
-  if (innerWidth < 900) { $('#sheet').dataset.size = 'min'; $('#q').blur(); }
+  if (mobile()) { $('#q').blur(); setSheet(v === 'temas' ? 'peek' : SH.size === 'max' ? 'min' : SH.size); }
 }
 const setStatus = s => $('#status').textContent = s;
 
@@ -660,12 +725,14 @@ $('#vTemas').addEventListener('click', e => {
 });
 $('#pill').addEventListener('click', () => { state.filter = null; drawMarkers(); });
 log.addEventListener('click', e => { const c = e.target.closest('.pc'); if (c) openPlace(c.dataset.id); });
-$('#card').addEventListener('click', e => { if (e.target.closest('#closeCard')) { state.sel = null; $('#card').innerHTML = ''; markSel(null); } });
+$('#card').addEventListener('click', e => { if (e.target.closest('#closeCard')) { state.sel = null; $('#card').innerHTML = ''; markSel(null); setSheet(); } });
 $('#sugs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
 $('#ask').addEventListener('submit', e => { e.preventDefault(); ask($('#q').value); });
-$('#q').addEventListener('focus', () => { if (innerWidth < 900) $('#sheet').dataset.size = 'max'; });
-$('#grab').addEventListener('click', () => { const s = $('#sheet'); s.dataset.size = s.dataset.size === 'max' ? 'min' : 'max'; });
-map.on('click', () => { if (innerWidth < 900) $('#sheet').dataset.size = 'min'; });
+$('#q').addEventListener('focus', () => { if (mobile()) setSheet('max'); });
+// Con el teclado, el tirador sube o baja un paso (el toque y el arrastre van por sheetUp)
+$('#grab').addEventListener('click', e => { if (e.detail === 0) setSheet(SH.size === 'max' ? 'min' : SIZES[SIZES.indexOf(SH.size) + 1]); });
+// Al recorrer el mapa, la conversación se aparta y deja la ficha asomada
+map.on('click dragstart', peekSheet);
 $('#btnLoc').addEventListener('click', () => {
   if (!navigator.geolocation) return addMsg('note', 'Este navegador no da la ubicación.');
   navigator.geolocation.getCurrentPosition(pos => {
@@ -685,6 +752,7 @@ dlg.addEventListener('close', () => {
   if (changed) loadCatalog();
 });
 
+setSheet('min');
 loadCatalog().catch(e => { setStatus('Error'); addMsg('g', `<p>No he podido cargar la ciudad: ${esc(e.message)}</p>`); });
 }
 </script>
