@@ -171,6 +171,34 @@ dialog select{display:block;width:100%;height:48px;border-radius:14px;border:1px
 }
 body:not(.v-mapa) .leaflet-control-container{display:none}
 @media(max-width:420px){.brand h1{font-size:19px}.seg button{padding:0 10px}}
+/* ---------- Diseño nuevo (?diseno=nuevo): la interfaz se aparta y hablan las piezas ----------
+   Gris neutro que no tiñe las fotos, una sola letra (Google Sans Flex), el lima solo para la acción principal y lo elegido,
+   y los bloques separados por espacio y tonos de superficie, sin líneas */
+body.nuevo{--bg:#202124;--bg2:#28292c;--sf:#303134;--sf2:#3c4043;--ink:#e8eaed;--ink2:#9aa0a6;--line:rgba(232,234,237,.1)}
+body.nuevo,body.nuevo *{font-family:'Google Sans Flex','Google Sans',Roboto,system-ui,sans-serif!important}
+body.nuevo h1,body.nuevo h2,body.nuevo .vt-h,body.nuevo .ax,body.nuevo .tc b{font-weight:500!important;letter-spacing:0!important}
+body.nuevo a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+body.nuevo .leaflet-control-attribution a{text-decoration:none}
+body.nuevo .top{border-bottom:0}
+body.nuevo .seg{background:var(--bg2)}
+body.nuevo .seg button[aria-pressed=true]{background:var(--sf2);color:var(--ink)}
+body.nuevo .icon{background:var(--bg2)}
+body.nuevo #filt .f{background:var(--sf2);color:var(--ink);box-shadow:none}
+body.nuevo #filt .r{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--sf2)}
+body.nuevo #map,body.nuevo .leaflet-container{background:#202124}
+body.nuevo .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.78) contrast(.88) saturate(0)}
+body.nuevo .chipsrow button{border:0;background:var(--bg2)}
+body.nuevo .tc{background:var(--bg2)}
+body.nuevo .card{border-bottom:0}
+body.nuevo .her{background:var(--sf2);color:var(--ink2)}
+body.nuevo .av path{fill:var(--ink2)}
+body.nuevo .pc{border:0;background:var(--sf)}
+body.nuevo .msg.u .b{background:var(--sf)}
+body.nuevo #sugs button{border:0;background:var(--sf);color:var(--ink)}
+body.nuevo #q{border:0;background:var(--sf)}
+body.nuevo #grab::before{background:var(--sf2)}
+body.nuevo #sheet{box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+@media(min-width:900px){body.nuevo #sheet{border-left:0;box-shadow:none}}
 </style>
 </head>
 <body>
@@ -224,7 +252,12 @@ const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.c
 const params = new URLSearchParams(location.search);
 // Diseño nuevo, a prueba: ?diseno=nuevo
 const NUEVO = params.get('diseno') === 'nuevo';
-if (NUEVO) document.body.classList.add('nuevo');
+if (NUEVO) {
+  document.body.classList.add('nuevo');
+  // Una sola letra para todo, la de Google: solo se descarga en el diseño nuevo
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap'; document.head.append(l);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#202124');
+}
 const saved = LS.get('hh.museo', {});
 const cfg = { provincia: params.get('provincia') || 'Provincia de Cádiz', modelo: ['haiku', 'sonnet'].includes(params.get('modelo')) ? params.get('modelo') : saved.modelo === 'sonnet' ? 'sonnet' : 'haiku' };
 // El intermediario de artmedium (intermediario/worker.js): guarda las claves y llama a Haiku o Sonnet por Perplexity
