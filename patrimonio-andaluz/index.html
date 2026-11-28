@@ -199,6 +199,49 @@ body.nuevo #q{border:0;background:var(--sf)}
 body.nuevo #grab::before{background:var(--sf2)}
 body.nuevo #sheet{box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 @media(min-width:900px){body.nuevo #sheet{border-left:0;box-shadow:none}}
+/* ---------- Historias: tarjetas en Temas y en el mosaico, visor a pantalla completa, recorrido en el mapa ---------- */
+.hcards{display:grid;grid-auto-flow:column;grid-auto-columns:min(78vw,300px);gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;scroll-snap-type:x mandatory}
+.hc{position:relative;scroll-snap-align:start;border:0;padding:0;border-radius:24px;overflow:hidden;background:var(--sf);aspect-ratio:4/5;text-align:left;color:#fff}
+.hc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hc span{position:absolute;left:0;right:0;bottom:0;padding:56px 16px 16px;background:linear-gradient(transparent,rgba(0,0,0,.8));display:grid;gap:4px}
+.hc small,.tile.st small{font:500 11px/1.2 'Roboto Flex',sans-serif;letter-spacing:.05em;text-transform:uppercase;opacity:.85}
+.hc b{font:600 20px/1.15 'Space Grotesk',sans-serif}
+.hc em{font:14px/1.35 Manrope,sans-serif;font-style:normal;opacity:.9}
+.tile.st .sti{position:absolute;left:0;right:0;bottom:0;padding:40px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;display:grid;gap:3px;text-align:left}
+.tile.st b{font:600 16px/1.2 'Space Grotesk',sans-serif}
+#hist{position:fixed;inset:0;z-index:3000;background:#000;color:#fff}
+#hist .h-scroll{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;outline:0}
+#hist .sl{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#hist .bg{position:absolute;inset:0;background:#15171a;overflow:hidden}
+#hist .bg img{width:100%;height:100%;object-fit:cover;transform-origin:50% 40%;animation:hzoom 16s ease-out both}
+@keyframes hzoom{from{transform:scale(1.07)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#hist .bg img{animation:none}}
+#hist .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 25%,transparent 42%,rgba(0,0,0,.88))}
+#hist .tx{position:relative;z-index:1;padding:24px 22px calc(44px + env(safe-area-inset-bottom));max-width:680px}
+#hist .k{font:500 12px/1.2 'Roboto Flex',sans-serif;text-transform:uppercase;letter-spacing:.05em;opacity:.8;margin:0 0 8px}
+#hist h2{font:600 23px/1.2 'Space Grotesk',sans-serif;margin:0 0 10px;text-wrap:balance}
+#hist .t{font:18px/1.5 Manrope,sans-serif;margin:0}
+#hist .cover{justify-content:center}
+#hist .cover .tx{text-align:center;margin:0 auto;padding-bottom:20px}
+#hist .cover h2{font-size:34px;font-weight:500;line-height:1.1}
+#hist .cover .t{opacity:.92}
+#hist .baja{display:block;margin:28px auto 0;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);background:none;color:#fff;font-size:20px}
+#hist .acts{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}
+#hist .ask,#hist .big{border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--lime);color:#111c18;font:500 15px 'Roboto Flex',sans-serif}
+#hist .big.sec{background:rgba(255,255,255,.14);color:#fff}
+#hist .ib{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:none;color:#fff;font:italic 600 15px Georgia,serif}
+#hist .cr{font:12px/1.45 'Roboto Flex',sans-serif;opacity:.85;margin:10px 0 0}
+#hist a{color:#fff}
+#hist .fin .tx{width:100%}
+#hist details{margin-top:22px;font:13px/1.5 'Roboto Flex',sans-serif;opacity:.85}
+#hist details ol{padding-left:18px;margin:8px 0 0;word-break:break-word}
+#hist .h-x{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:22px}
+#hist .h-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18);z-index:2}
+#hist .h-bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .2s}
+@media(min-width:900px){#hist .tx{padding-left:max(40px,8vw)}#hist .t{font-size:20px}#hist .cover .tx{padding-left:22px}}
+.rnum{background:none;border:0}
+body.con-ruta .mav:not(.sel){opacity:.35}
+.rnum b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lime);color:#111c18;font:600 14px 'Roboto Flex',sans-serif;box-shadow:0 0 0 2px #111c18,0 3px 10px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -223,6 +266,11 @@ body.nuevo #sheet{box-shadow:0 -6px 24px rgba(0,0,0,.35)}
     <form id="ask" autocomplete="off"><input id="q" enterkeyhint="send" placeholder="Pregunta…" aria-label="Pregunta"><button id="send" aria-label="Enviar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
     <div class="powered">powered by Hello Heritage</div>
   </aside>
+</div>
+<div id="hist" hidden role="dialog" aria-modal="true" aria-label="Historia">
+  <div class="h-scroll" tabindex="-1"></div>
+  <button type="button" class="h-x" id="hClose" aria-label="Cerrar la historia">←</button>
+  <div class="h-bar" aria-hidden="true"><i></i></div>
 </div>
 <dialog id="cfg"><form method="dialog" id="cfgForm">
   <h2>Ajustes</h2>
@@ -289,6 +337,8 @@ function themeOf(p) {
 }
 
 const state = { prov: null, places: [], byId: new Map(), sel: null, filter: null, view: 'muro', speaker: null, chats: { guia: [] }, busy: false, articles: new Map(), run: 0 };
+// Historias de la provincia: la lista, las imágenes pedidas a Commons y la que está dibujada en el mapa
+const H = { list: [], img: new Map(), route: null, cur: null };
 
 /* ---------- Fuentes abiertas ---------- */
 async function getJSON(url, opt = {}, ms = 30000) {
@@ -473,7 +523,7 @@ async function load() {
   const run = ++state.run;
   const cached = LS.get(cacheKey(), null);
   // La provincia construida se guarda una semana en el navegador: la segunda visita abre al instante
-  if (cached && Date.now() - cached.t < 6048e5 && cached.places?.length) { state.prov = cached.prov; setPlaces(cached.places); greet(); if (!cached.places.some(p => p.src === 'iaph')) addIAPH(run); return fillImages(run); }
+  if (cached && Date.now() - cached.t < 6048e5 && cached.places?.length) { state.prov = cached.prov; setPlaces(cached.places); greet(); loadStories(); if (!cached.places.some(p => p.src === 'iaph')) addIAPH(run); return fillImages(run); }
   setStatus('Buscando ' + cfg.provincia + ' en Wikipedia…');
   try { state.prov = await resolveProv(cfg.provincia); } catch (e) { setStatus('Sin datos'); return addMsg('g', `<p>${esc(e.message)}.</p>`); }
   $('#title').textContent = state.prov.name;
@@ -485,7 +535,7 @@ async function load() {
     return addMsg('g', `<p>Wikidata no ha respondido (${esc(e.message)}). <button type="button" class="btn" id="retry">Volver a intentarlo</button></p>`);
   }
   if (run !== state.run) return;
-  setPlaces(places); saveCache(); greet();
+  setPlaces(places); saveCache(); greet(); loadStories();
   addIAPH(run); fillImages(run);
 }
 
@@ -500,6 +550,9 @@ let saveT = 0;
 const learn = (p, img) => { if (p.r || !img.naturalWidth) return; p.r = +(img.naturalHeight / img.naturalWidth).toFixed(3); clearTimeout(saveT); saveT = setTimeout(saveCache, 3000); };
 function setWallM() {
   W.list = visible().filter(p => p.img).sort((a, b) => hash(a.id) - hash(b.id));
+  // Entre las fotos, de vez en cuando, una historia: una puerta a un recorrido que se encuentra mirando
+  const hs = state.filter ? [] : H.list.filter(h => h._cover).map(h => ({ id: 'historia:' + h.id, name: h.titulo, img: h._cover.url, story: h.id, forma: h.forma, r: 1.3 }));
+  if (hs.length && W.list.length > 6) for (let k = 5, i = 0; k < W.list.length; k += 23, i++) W.list.splice(k, 0, hs[i % hs.length]);
   const n = W.list.length, w = muro.clientWidth || innerWidth, G = w < 600 ? 8 : 12;
   const CW = w < 600 ? Math.floor((w - G * 3) / 2) : 220, NC = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.2))));
   const cols = Array.from({ length: NC }, () => ({ items: [], H: 0 }));
@@ -522,9 +575,10 @@ function drawWallM() {
       let el = W.nodes.get(k);
       if (!el) {
         const p = it.p;
-        el = document.createElement('button'); el.type = 'button'; el.className = 'tile' + (state.sel === p ? ' on' : ''); el.dataset.id = p.id;
-        el.style.width = CW + 'px'; el.style.height = it.h + 'px'; el.setAttribute('aria-label', p.name);
-        el.innerHTML = `<div><img src="${esc(thumb(p, 400))}" alt="" draggable="false" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>`;
+        el = document.createElement('button'); el.type = 'button'; el.className = 'tile' + (p.story ? ' st' : '') + (state.sel === p ? ' on' : ''); el.dataset.id = p.id;
+        if (p.story) el.dataset.story = p.story;
+        el.style.width = CW + 'px'; el.style.height = it.h + 'px'; el.setAttribute('aria-label', p.story ? 'Historia: ' + p.name : p.name);
+        el.innerHTML = `<div><img src="${esc(thumb(p, 400))}" alt="" draggable="false" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${p.story ? `<span class="sti"><small>Historia</small><b>${esc(p.name)}</b></span>` : ''}</div>`;
         el.querySelector('img').addEventListener('load', e => learn(p, e.target), { once: true });
         tilesEl.append(el); W.nodes.set(k, el);
       }
@@ -578,12 +632,12 @@ muro.addEventListener('pointermove', e => {
 });
 const endDrag = e => {
   const d = W.drag; W.drag = null; muro.classList.remove('drag'); if (!d) return;
-  if (d.moved < 6 && e.type === 'pointerup') { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile'); if (t) openPlace(t.dataset.id); return; }
+  if (d.moved < 6 && e.type === 'pointerup') { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile'); if (t) t.dataset.story ? openStory(t.dataset.story) : openPlace(t.dataset.id); return; }
   glide();
 };
 muro.addEventListener('pointerup', endDrag); muro.addEventListener('pointercancel', endDrag);
 muro.addEventListener('wheel', e => { e.preventDefault(); W.ox -= e.deltaX; W.oy -= e.deltaY; drawWall(); }, { passive: false });
-tilesEl.addEventListener('click', e => { if (e.detail === 0) { const t = e.target.closest('.tile'); if (t) openPlace(t.dataset.id); } });
+tilesEl.addEventListener('click', e => { if (e.detail === 0) { const t = e.target.closest('.tile'); if (t) t.dataset.story ? openStory(t.dataset.story) : openPlace(t.dataset.id); } });
 const wallRO = new ResizeObserver(() => drawWall()); wallRO.observe(muro);
 
 /* ---------- Hoja de conversación en el móvil: asomada, media o completa; se arrastra por el tirador o la ficha ---------- */
@@ -703,7 +757,8 @@ function setFilter(kind, value) {
   if (state.view === 'mapa' && v.length) map.flyToBounds(v.map(p => [p.lat, p.lon]), { paddingTopLeft: [30, 70], paddingBottomRight: [30, sheetPx()], maxZoom: 15 });
 }
 function drawFilter() {
-  $('#filt').innerHTML = state.filter && state.view !== 'temas' ? `<button type="button" class="f" data-act="clear" aria-label="Quitar el filtro">${esc(state.filter.value)}  ✕</button><button type="button" class="r" data-act="route">Recorrido con el guía</button>` : '';
+  const ruta = H.route && state.view === 'mapa' ? `<button type="button" class="f" data-act="unroute" aria-label="Quitar el recorrido">${esc(H.route.titulo)}  ✕</button>` : '';
+  $('#filt').innerHTML = ruta + (state.filter && state.view !== 'temas' ? `<button type="button" class="f" data-act="clear" aria-label="Quitar el filtro">${esc(state.filter.value)}  ✕</button><button type="button" class="r" data-act="route">Recorrido con el guía</button>` : '');
   if (mobile()) setSheet();
 }
 function groups(fn) {
@@ -723,7 +778,8 @@ function renderTemas() {
   const autores = groups(p => p.auth).sort((a, b) => b[1].length - a[1].length).slice(0, 12);
   const ambitos = groups(p => p.src === 'iaph' ? p.types[0] : '').sort((a, b) => b[1].length - a[1].length);
   const siglos = groups(p => century(p.year)).sort((a, b) => (a[1][0].year ?? 0) - (b[1][0].year ?? 0));
-  $('#vTemas').innerHTML = `<h2 class="vt-h">${esc(state.prov.name)}: ${state.places.length} piezas</h2>
+  const hist = H.list.length ? `<h3 class="ax">Historias<small>Recorridos contados, para leer deslizando</small></h3><div class="hcards">${H.list.map(h => `<button type="button" class="hc" data-story="${esc(h.id)}">${fondo(h._cover)}<span><small>${esc(h.forma || '')}</small><b>${esc(h.titulo)}</b><em>${esc(h.subtitulo || '')}</em></span></button>`).join('')}</div>` : '';
+  $('#vTemas').innerHTML = `<h2 class="vt-h">${esc(state.prov.name)}: ${state.places.length} piezas</h2>${hist}
     <h3 class="ax">Dónde<small>Por municipio</small></h3><div class="chipsrow">${muns.map(([k, ps]) => `<button type="button" data-k="mun" data-v="${esc(k)}">${esc(k)}<i>${ps.length}</i></button>`).join('')}</div>
     <h3 class="ax">Qué es<small>Por tipo de pieza</small></h3>${cards('tipo', tipos)}
     <h3 class="ax">Qué cuenta<small>Temas que cruzan la provincia</small></h3>
@@ -934,12 +990,129 @@ function ask(q) {
   talk(q);
 }
 
+/* ---------- Historias: recorridos contados, para leer deslizando ----------
+   Se escriben una vez (historias/<provincia>.json), con la fuente de cada diapositiva. Las imágenes son de Wikimedia Commons:
+   un archivo concreto o, si no está, una búsqueda; el autor y la licencia se piden a Commons y se ven en la (i) */
+const COMMONS = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1280&iiextmetadatafilter=Artist|LicenseShortName';
+const plain = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const infoDe = pg => {
+  const ii = pg && pg.imageinfo && pg.imageinfo[0]; if (!ii || !/^image\/(jpeg|png|webp)/.test(ii.mime || '')) return null;
+  const m = ii.extmetadata || {};
+  return { url: ii.thumburl || ii.url, w: ii.width, h: ii.height, autor: clip(plain(m.Artist && m.Artist.value), 80), licencia: plain(m.LicenseShortName && m.LicenseShortName.value), pagina: ii.descriptionurl };
+};
+async function commonsFiles(titles) {
+  const need = [...new Set(titles.filter(t => t && !H.img.has(t)))];
+  for (let i = 0; i < need.length; i += 40) {
+    const part = need.slice(i, i + 40);
+    const j = await getJSON(COMMONS + '&titles=' + encodeURIComponent(part.join('|')), {}, 20000).catch(() => null);
+    const from = new Map((j?.query?.normalized || []).map(n => [n.to, n.from]));
+    for (const pg of j?.query?.pages || []) H.img.set(from.get(pg.title) || pg.title, infoDe(pg));
+    part.forEach(t => { if (!H.img.has(t)) H.img.set(t, null); });
+  }
+}
+async function commonsSearch(q) {
+  const k = 'buscar:' + q; if (H.img.has(k)) return H.img.get(k);
+  const j = await getJSON(COMMONS + '&generator=search&gsrnamespace=6&gsrlimit=10&gsrsearch=' + encodeURIComponent(q), {}, 20000).catch(() => null);
+  const best = (j?.query?.pages || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(infoDe).find(x => x && x.w >= 900) || null;
+  H.img.set(k, best); return best;
+}
+const imagenDe = async x => (x && x.img && H.img.get(x.img)) || (x && x.buscar ? await commonsSearch(x.buscar) : null);
+async function loadStories() {
+  H.list = [];
+  const slug = fold(state.prov.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const j = await fetch('historias/' + slug + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!j || !Array.isArray(j.historias) || !j.historias.length) return;
+  H.list = j.historias;
+  await commonsFiles(H.list.map(h => h.portada && h.portada.img));
+  await Promise.all(H.list.map(async h => { h._cover = await imagenDe(h.portada); }));
+  renderTemas(); if (NUEVO) setWall();
+}
+// La pieza del catálogo a la que se ancla cada parada: por su artículo de Wikipedia, por lo inmaterial del IAPH o por el nombre
+function piezaDe(a) {
+  if (!a) return null;
+  const mun = a.mun, re = a.nombre ? new RegExp(a.nombre) : null, iaph = a.iaph && fold(a.iaph);
+  return (a.articulo && state.places.find(p => p.article === a.articulo))
+    || (iaph && (state.places.find(p => p.src === 'iaph' && fold(p.name).includes(iaph) && (!mun || p.mun === mun)) || state.places.find(p => p.src === 'iaph' && fold(p.name).includes(iaph))))
+    || (re && state.places.filter(p => p.src !== 'iaph' && re.test(fold(p.name)) && (!mun || p.mun === mun)).sort((x, y) => y.imp - x.imp)[0])
+    || null;
+}
+// Las paradas distintas de una historia, en orden, con su sitio en el mapa
+function paradasDe(h) {
+  const out = [];
+  h.paradas.forEach((p, i) => {
+    const pz = piezaDe(p.pieza), a = p.pieza || {}, ll = pz ? [pz.lat, pz.lon] : a.lat != null ? [a.lat, a.lon] : null;
+    const key = pz ? pz.id : ll ? ll.join() : null, prev = key && out.find(x => x.key === key);
+    // Una diapositiva sin sitio (un contexto, un puente a otra historia) no es parada
+    p._pz = pz; p._n = prev ? prev.n : key ? out.length + 1 : null; p._lugar = pz ? pz.name : a.etiqueta || p.lugar || h.lugar || '';
+    if (key && !prev) out.push({ key, n: p._n, ll, pz, name: p._lugar });
+  });
+  return out;
+}
+const fondo = (img, alt = '') => img ? `<img src="${esc(img.url)}" alt="${esc(alt)}" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+function slidesHTML(h) {
+  const stops = paradasDe(h), una = stops.length <= 1, otra = h.sigue && H.list.find(x => x.id === h.sigue);
+  return `<section class="sl cover"><div class="bg">${fondo(h._cover)}</div><div class="tx"><p class="k">${esc(h.forma || '')} · ${esc(h.lugar || '')}</p><h2>${esc(h.titulo)}</h2><p class="t">${esc(h.subtitulo || '')}</p>
+      <p class="k" style="margin-top:14px">${h.paradas.length} diapositivas${una ? '' : ' · ' + stops.length + ' paradas'}</p><button type="button" class="baja" data-act="bajar" aria-label="Empezar">↓</button></div></section>`
+    + h.paradas.map((p, i) => `<section class="sl" data-i="${i}"><div class="bg"></div><div class="tx">
+      <p class="k">${!una && p._n ? p._n + ' · ' : ''}${esc(p._lugar)}</p><h2>${esc(p.titulo)}</h2><p class="t">${esc(p.texto)}</p>
+      <div class="acts">${p._pz ? `<button type="button" class="ask" data-ask="${esc(p._pz.id)}">Pregúntale</button>` : ''}<button type="button" class="ib" data-act="cr" aria-label="De dónde salen la foto y el texto">i</button></div>
+      <p class="cr" hidden></p></div></section>`).join('')
+    + `<section class="sl fin"><div class="bg">${fondo(h._cover)}</div><div class="tx"><p class="k">Fin</p><h2>${una ? 'Búscala en el mapa' : 'Recórrela: ' + stops.length + ' paradas'}</h2>
+      <div class="acts"><button type="button" class="big" data-act="mapa">Ver ${una ? 'dónde está' : 'el recorrido'} en el mapa</button>${otra ? `<button type="button" class="big sec" data-story="${esc(otra.id)}">Sigue con «${esc(otra.titulo)}» →</button>` : ''}</div>
+      <details><summary>Fuentes</summary><ol>${(h.fuentes || []).map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a></li>`).join('')}</ol></details></div></section>`;
+}
+async function openStory(id) {
+  const h = H.list.find(x => x.id === id); if (!h) return;
+  H.cur = h;
+  const box = $('#hist'), sc = box.querySelector('.h-scroll');
+  box.hidden = false; sc.innerHTML = slidesHTML(h); sc.scrollTop = 0; barra(); sc.focus({ preventScroll: true });
+  // Cada diapositiva con su imagen de Commons; si no hay, la foto de su pieza
+  await commonsFiles(h.paradas.map(p => p.img));
+  const imgs = await Promise.all(h.paradas.map(imagenDe));
+  if (H.cur !== h) return;
+  h.paradas.forEach((p, i) => {
+    const el = sc.querySelector(`.sl[data-i="${i}"]`); if (!el) return;
+    const img = imgs[i] || (p._pz && p._pz.img ? { url: thumb(p._pz, 1280) } : null);
+    el.querySelector('.bg').innerHTML = fondo(img, p.titulo);
+    el.querySelector('.cr').innerHTML = (img && img.autor ? `Foto: ${esc(img.autor)}${img.licencia ? ' · ' + esc(img.licencia) : ''} · <a href="${esc(img.pagina)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : img ? 'Foto: Wikimedia Commons' : 'Sin foto')
+      + (p.fuente ? `<br>Texto: <a href="${esc(p.fuente)}" target="_blank" rel="noopener">${esc(p.fuente.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>` : '');
+  });
+}
+function closeStory() { H.cur = null; $('#hist').hidden = true; }
+function barra() { const sc = $('#hist .h-scroll'), m = sc.scrollHeight - sc.clientHeight; $('#hist .h-bar i').style.width = (m > 0 ? sc.scrollTop / m * 100 : 0) + '%'; }
+// El recorrido de una historia en el mapa: sus paradas numeradas y unidas
+const routeLayer = L.layerGroup().addTo(map);
+function drawRoute(h) {
+  routeLayer.clearLayers(); H.route = h || null; drawFilter();
+  // Con un recorrido dibujado, el resto de avatares se apaga un poco para que se vean las paradas
+  document.body.classList.toggle('con-ruta', !!h);
+  if (!h) return;
+  const stops = paradasDe(h); if (!stops.length) return;
+  if (stops.length > 1) L.polyline(stops.map(x => x.ll), { color: '#dcff85', weight: 3, dashArray: '6 8', interactive: false }).addTo(routeLayer);
+  stops.forEach(x => L.marker(x.ll, { icon: L.divIcon({ className: 'rnum', html: `<b>${x.n}</b>`, iconSize: [28, 28] }), title: x.name, zIndexOffset: 900, keyboard: false })
+    .on('click', () => { if (x.pz) openPlace(x.pz.id); }).addTo(routeLayer));
+  setTimeout(() => map.flyToBounds(stops.map(x => x.ll), { paddingTopLeft: [40, 60], paddingBottomRight: [40, sheetPx() + 20], maxZoom: 16, duration: .8 }), 60);
+}
+$('#hist').addEventListener('click', e => {
+  const t = e.target.closest('button, [data-act]'); if (!t) return;
+  const act = t.dataset.act, h = H.cur;
+  if (t.id === 'hClose') return closeStory();
+  if (act === 'bajar') return $('#hist .h-scroll').scrollBy({ top: innerHeight, behavior: 'smooth' });
+  if (act === 'cr') { const c = t.closest('.tx').querySelector('.cr'); c.hidden = !c.hidden; return; }
+  if (t.dataset.story) return openStory(t.dataset.story);
+  if (t.dataset.ask) { closeStory(); openPlace(t.dataset.ask); if (mobile()) setSheet('max'); return; }
+  if (act === 'mapa' && h) { closeStory(); showView('mapa'); drawRoute(h); }
+});
+$('#hist .h-scroll').addEventListener('scroll', barra, { passive: true });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#hist').hidden) closeStory(); });
+
 /* ---------- Eventos ---------- */
 $('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); });
-$('#vTemas').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setFilter(b.dataset.k, b.dataset.v); });
+$('#vTemas').addEventListener('click', e => { const st = e.target.closest('[data-story]'); if (st) return openStory(st.dataset.story); const b = e.target.closest('[data-k]'); if (b) setFilter(b.dataset.k, b.dataset.v); });
 $('#filt').addEventListener('click', e => {
   const a = e.target.closest('[data-act]')?.dataset.act;
   if (a === 'clear') setFilter(null);
+  if (a === 'unroute') drawRoute(null);
   if (a === 'route' && state.filter) { if (state.speaker) toGuide(); ask(`Propónme un recorrido por «${state.filter.value}».`); }
 });
 log.addEventListener('click', e => { const c = e.target.closest('.pc'); if (c) openPlace(c.dataset.id); if (e.target.id === 'retry') { log.querySelectorAll(':scope>.th').forEach(x => x.remove()); load(); } });
