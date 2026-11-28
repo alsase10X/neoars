@@ -240,6 +240,30 @@ body.nuevo #sheet{box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 #hist .h-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18);z-index:2}
 #hist .h-bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .2s}
 @media(min-width:900px){#hist .tx{padding-left:max(40px,8vw)}#hist .t{font-size:20px}#hist .cover .tx{padding-left:22px}}
+/* Página de tema: una portada, unas líneas, los lugares en carrusel, el mapa y las historias que lo tocan */
+#hist.tema .h-scroll{scroll-snap-type:none}
+#hist.tema .h-x{background:rgba(32,33,36,.92)}
+#hist .tp-top{position:relative;height:min(62vh,560px);display:flex;flex-direction:column;justify-content:flex-end}
+#hist .tp-top h2{font-size:42px;font-weight:500;line-height:1.05;margin-bottom:8px}
+#hist .tp-in{position:relative;max-width:720px;margin:0 auto;padding:10px 22px calc(56px + env(safe-area-inset-bottom))}
+#hist .tp-in>.t{margin:0 0 14px}
+#hist .tp-src{font:12px/1.5 'Roboto Flex',sans-serif;opacity:.7;margin:0}
+#hist .tp-in h3{font:600 21px/1.2 'Space Grotesk',sans-serif;margin:34px 0 0}
+#hist .tp-in h3 small{display:block;font:14px/1.4 'Roboto Flex',sans-serif;opacity:.7;margin-top:4px}
+#hist .tp-car{display:grid;grid-auto-flow:column;grid-auto-columns:min(80vw,320px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:14px -22px 0;padding:0 22px 4px;scroll-padding:0 22px}
+#hist .tp-car::-webkit-scrollbar{display:none}
+#hist .tpc{scroll-snap-align:start;border-radius:24px;overflow:hidden;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+#hist .tpc .tpf{aspect-ratio:4/3;background:#2a2c2f;overflow:hidden}
+#hist .tpc .tpf img{width:100%;height:100%;object-fit:cover;display:block}
+#hist .tpc .cx{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1}
+#hist .tpc .k{margin-bottom:6px}
+#hist .tpc h4{font:600 18px/1.2 'Space Grotesk',sans-serif;margin:0 0 8px}
+#hist .tpc .t{font-size:15px;line-height:1.45}
+#hist .tpc .acts{margin-top:auto;padding-top:14px}
+#hist .tp-in>.big{margin-top:18px}
+#hist .tp-in .hcards{margin-top:14px}
+#hist .tch{border:0;border-radius:999px;min-height:36px;padding:0 14px;background:rgba(255,255,255,.16);color:#fff;font:500 14px 'Roboto Flex',sans-serif}
+@media(min-width:900px){#hist .tp-in .t{font-size:19px}#hist .tpc .t{font-size:15px}#hist .tp-top .tx{padding-left:max(22px,calc(50vw - 360px))}}
 .rnum{background:none;border:0}
 body.con-ruta .mav:not(.sel){opacity:.35}
 .rnum b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lime);color:#111c18;font:600 14px 'Roboto Flex',sans-serif;box-shadow:0 0 0 2px #111c18,0 3px 10px rgba(0,0,0,.5)}
@@ -270,7 +294,7 @@ body.con-ruta .mav:not(.sel){opacity:.35}
 </div>
 <div id="hist" hidden role="dialog" aria-modal="true" aria-label="Historia">
   <div class="h-scroll" tabindex="-1"></div>
-  <button type="button" class="h-x" id="hClose" aria-label="Cerrar la historia">←</button>
+  <button type="button" class="h-x" id="hClose" aria-label="Atrás">←</button>
   <div class="h-bar" aria-hidden="true"><i></i></div>
 </div>
 <dialog id="cfg"><form method="dialog" id="cfgForm">
@@ -339,7 +363,7 @@ function themeOf(p) {
 
 const state = { prov: null, places: [], byId: new Map(), sel: null, filter: null, view: 'muro', speaker: null, chats: { guia: [] }, busy: false, articles: new Map(), run: 0 };
 // Historias de la provincia: la lista, las imágenes pedidas a Commons y la que está dibujada en el mapa
-const H = { list: [], img: new Map(), route: null, cur: null };
+const H = { list: [], temas: [], img: new Map(), route: null, cur: null, pila: [] };
 
 /* ---------- Fuentes abiertas ---------- */
 async function getJSON(url, opt = {}, ms = 30000) {
@@ -558,7 +582,8 @@ function setWallM() {
   W.list.forEach((p, k) => put(cols[k % NC], p));
   // Entre las fotos, una historia en una columna de cada dos, empezando por la segunda: así la primera se ve nada más
   // entrar, arriba a la derecha en el móvil, y las demás aparecen al arrastrar hacia los lados o hacia abajo
-  const hs = state.filter || n < 7 ? [] : H.list.filter(h => h._cover).map(h => ({ id: 'historia:' + h.id, name: h.titulo, img: h._cover.url, story: h.id, forma: h.forma, r: 1.3 }));
+  const hs = state.filter || n < 7 ? [] : [...H.list.map(h => [h, h.id]), ...H.temas.map(t => [t, 'tema:' + t.id])].filter(([h]) => h._cover)
+    .map(([h, id]) => ({ id: 'historia:' + id, name: h.titulo, img: h._cover.url, story: id, forma: h.forma, r: 1.3 }));
   const conHistoria = new Map();
   if (hs.length) for (let k = NC > 1 ? 1 : 0, i = 0; k < NC; k += 2, i++) { put(cols[k], hs[i % hs.length], Math.min(2, cols[k].items.length)); conHistoria.set(k, Math.min(2, cols[k].items.length - 1)); }
   cols.forEach(c => { c.H = 0; c.items.forEach(it => { it.top = c.H; c.H += it.h + G; }); });
@@ -588,8 +613,8 @@ function drawWallM() {
         const p = it.p;
         el = document.createElement('button'); el.type = 'button'; el.className = 'tile' + (p.story ? ' st' : '') + (state.sel === p ? ' on' : ''); el.dataset.id = p.id;
         if (p.story) el.dataset.story = p.story;
-        el.style.width = CW + 'px'; el.style.height = it.h + 'px'; el.setAttribute('aria-label', p.story ? 'Historia: ' + p.name : p.name);
-        el.innerHTML = `<div><img src="${esc(thumb(p, 400))}" alt="" draggable="false" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${p.story ? `<span class="sti"><small>Historia</small><b>${esc(p.name)}</b></span>` : ''}</div>`;
+        el.style.width = CW + 'px'; el.style.height = it.h + 'px'; el.setAttribute('aria-label', p.story ? (p.story.startsWith('tema:') ? 'Tema: ' : 'Historia: ') + p.name : p.name);
+        el.innerHTML = `<div><img src="${esc(thumb(p, 400))}" alt="" draggable="false" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${p.story ? `<span class="sti"><small>${p.story.startsWith('tema:') ? 'Tema' : 'Historia'}</small><b>${esc(p.name)}</b></span>` : ''}</div>`;
         el.querySelector('img').addEventListener('load', e => learn(p, e.target), { once: true });
         tilesEl.append(el); W.nodes.set(k, el);
       }
@@ -643,12 +668,12 @@ muro.addEventListener('pointermove', e => {
 });
 const endDrag = e => {
   const d = W.drag; W.drag = null; muro.classList.remove('drag'); if (!d) return;
-  if (d.moved < 6 && e.type === 'pointerup') { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile'); if (t) t.dataset.story ? openStory(t.dataset.story) : openPlace(t.dataset.id); return; }
+  if (d.moved < 6 && e.type === 'pointerup') { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile'); if (t) t.dataset.story ? abrir(t.dataset.story) : openPlace(t.dataset.id); return; }
   glide();
 };
 muro.addEventListener('pointerup', endDrag); muro.addEventListener('pointercancel', endDrag);
 muro.addEventListener('wheel', e => { e.preventDefault(); W.ox -= e.deltaX; W.oy -= e.deltaY; drawWall(); }, { passive: false });
-tilesEl.addEventListener('click', e => { if (e.detail === 0) { const t = e.target.closest('.tile'); if (t) t.dataset.story ? openStory(t.dataset.story) : openPlace(t.dataset.id); } });
+tilesEl.addEventListener('click', e => { if (e.detail === 0) { const t = e.target.closest('.tile'); if (t) t.dataset.story ? abrir(t.dataset.story) : openPlace(t.dataset.id); } });
 const wallRO = new ResizeObserver(() => drawWall()); wallRO.observe(muro);
 
 /* ---------- Hoja de conversación en el móvil: asomada, media o completa; se arrastra por el tirador o la ficha ---------- */
@@ -789,7 +814,8 @@ function renderTemas() {
   const autores = groups(p => p.auth).sort((a, b) => b[1].length - a[1].length).slice(0, 12);
   const ambitos = groups(p => p.src === 'iaph' ? p.types[0] : '').sort((a, b) => b[1].length - a[1].length);
   const siglos = groups(p => century(p.year)).sort((a, b) => (a[1][0].year ?? 0) - (b[1][0].year ?? 0));
-  const hist = H.list.length ? `<h3 class="ax">Historias<small>Recorridos contados, para leer deslizando</small></h3><div class="hcards">${H.list.map(h => `<button type="button" class="hc" data-story="${esc(h.id)}">${fondo(h._cover)}<span><small>${esc(h.forma || '')}</small><b>${esc(h.titulo)}</b><em>${esc(h.subtitulo || '')}</em></span></button>`).join('')}</div>` : '';
+  const hist = (H.list.length ? `<h3 class="ax">Historias<small>Recorridos contados, para leer deslizando</small></h3><div class="hcards">${H.list.map(tarjeta).join('')}</div>` : '')
+    + (H.temas.length ? `<h3 class="ax">Para tirar del hilo<small>Un tema y los lugares de la provincia donde se ve</small></h3><div class="hcards">${H.temas.map(tarjetaTema).join('')}</div>` : '');
   $('#vTemas').innerHTML = `<h2 class="vt-h">${esc(state.prov.name)}: ${state.places.length} piezas</h2>${hist}
     <h3 class="ax">Dónde<small>Por municipio</small></h3><div class="chipsrow">${muns.map(([k, ps]) => `<button type="button" data-k="mun" data-v="${esc(k)}">${esc(k)}<i>${ps.length}</i></button>`).join('')}</div>
     <h3 class="ax">Qué es<small>Por tipo de pieza</small></h3>${cards('tipo', tipos)}
@@ -1032,10 +1058,12 @@ async function loadStories() {
   H.list = [];
   const slug = fold(state.prov.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const j = await fetch('historias/' + slug + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!j || !Array.isArray(j.historias) || !j.historias.length) return;
-  H.list = j.historias;
-  await commonsFiles(H.list.map(h => h.portada && h.portada.img));
-  await Promise.all(H.list.map(async h => { h._cover = await imagenDe(h.portada); }));
+  if (!j) return;
+  H.list = Array.isArray(j.historias) ? j.historias : []; H.temas = Array.isArray(j.temas) ? j.temas : [];
+  if (!H.list.length && !H.temas.length) return;
+  const todo = [...H.list, ...H.temas];
+  await commonsFiles(todo.map(h => h.portada && h.portada.img));
+  await Promise.all(todo.map(async h => { h._cover = await imagenDe(h.portada); }));
   renderTemas(); if (NUEVO) setWall();
 }
 // La pieza del catálogo a la que se ancla cada parada: por su artículo de Wikipedia, por lo inmaterial del IAPH o por el nombre
@@ -1066,17 +1094,18 @@ function slidesHTML(h) {
       <p class="k" style="margin-top:14px">${h.paradas.length} diapositivas${una ? '' : ' · ' + stops.length + ' paradas'}</p><button type="button" class="baja" data-act="bajar" aria-label="Empezar">↓</button></div></section>`
     + h.paradas.map((p, i) => `<section class="sl" data-i="${i}"><div class="bg"></div><div class="tx">
       <p class="k">${!una && p._n ? p._n + ' · ' : ''}${esc(p._lugar)}</p><h2>${esc(p.titulo)}</h2><p class="t">${esc(p.texto)}</p>
-      <div class="acts">${p._pz ? `<button type="button" class="ask" data-ask="${esc(p._pz.id)}">Pregúntale</button>` : ''}<button type="button" class="ib" data-act="cr" aria-label="De dónde salen la foto y el texto">i</button></div>
+      <div class="acts">${p._pz ? `<button type="button" class="ask" data-ask="${esc(p._pz.id)}">Pregúntale</button>` : ''}<button type="button" class="ib" data-act="cr" aria-label="De dónde salen la foto y el texto">i</button>${temaChip(p.tema)}</div>
       <p class="cr" hidden></p></div></section>`).join('')
     + `<section class="sl fin"><div class="bg">${fondo(h._cover)}</div><div class="tx"><p class="k">Fin</p><h2>${una ? 'Búscala en el mapa' : 'Recórrela: ' + stops.length + ' paradas'}</h2>
       <div class="acts"><button type="button" class="big" data-act="mapa">Ver ${una ? 'dónde está' : 'el recorrido'} en el mapa</button>${otra ? `<button type="button" class="big sec" data-story="${esc(otra.id)}">Sigue con «${esc(otra.titulo)}» →</button>` : ''}</div>
       <details><summary>Fuentes</summary><ol>${(h.fuentes || []).map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a></li>`).join('')}</ol></details></div></section>`;
 }
-async function openStory(id) {
+async function openStory(id, top = 0) {
   const h = H.list.find(x => x.id === id); if (!h) return;
   H.cur = h;
   const box = $('#hist'), sc = box.querySelector('.h-scroll');
-  box.hidden = false; sc.innerHTML = slidesHTML(h); sc.scrollTop = 0; barra(); sc.focus({ preventScroll: true });
+  box.classList.remove('tema'); box.setAttribute('aria-label', 'Historia');
+  box.hidden = false; sc.innerHTML = slidesHTML(h); sc.scrollTop = top; barra(); sc.focus({ preventScroll: true });
   // Cada diapositiva con su imagen de Commons; si no hay, la foto de su pieza
   await commonsFiles(h.paradas.map(p => p.img));
   const imgs = await Promise.all(h.paradas.map(imagenDe));
@@ -1085,11 +1114,56 @@ async function openStory(id) {
     const el = sc.querySelector(`.sl[data-i="${i}"]`); if (!el) return;
     const img = imgs[i] || (p._pz && p._pz.img ? { url: thumb(p._pz, 1280) } : null);
     el.querySelector('.bg').innerHTML = fondo(img, p.titulo);
-    el.querySelector('.cr').innerHTML = (img && img.autor ? `Foto: ${esc(img.autor)}${img.licencia ? ' · ' + esc(img.licencia) : ''} · <a href="${esc(img.pagina)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : img ? 'Foto: Wikimedia Commons' : 'Sin foto')
-      + (p.fuente ? `<br>Texto: <a href="${esc(p.fuente)}" target="_blank" rel="noopener">${esc(p.fuente.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>` : '');
+    el.querySelector('.cr').innerHTML = creditos(img, p.fuente);
   });
 }
-function closeStory() { H.cur = null; $('#hist').hidden = true; }
+const dominio = u => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+const enlace = u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(dominio(u))}</a>`;
+const creditos = (img, fuente) => (img && img.autor ? `Foto: ${esc(img.autor)}${img.licencia ? ' · ' + esc(img.licencia) : ''} · <a href="${esc(img.pagina)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : img ? 'Foto: Wikimedia Commons' : 'Sin foto')
+  + (fuente ? `<br>Texto: ${enlace(fuente)}` : '');
+
+/* ---------- Temas: un asunto (el garum, la almadraba…) que reúne piezas de varios lugares ----------
+   Como las páginas de tema de Google Arts & Culture, pero con el mapa: unas líneas con su fuente, los lugares en carrusel
+   (cada uno con su «Pregúntale»), todos en el mapa y las historias que lo tocan */
+const rutaDe = t => t._ruta || (t._ruta = { id: 'tema:' + t.id, titulo: t.titulo, lugar: '', paradas: t.piezas, linea: false });
+const abrir = (id, top) => String(id).startsWith('tema:') ? openTema(id.slice(5), top) : openStory(id, top);
+const tarjeta = h => `<button type="button" class="hc" data-story="${esc(h.id)}">${fondo(h._cover)}<span><small>${esc(h.forma || '')}</small><b>${esc(h.titulo)}</b><em>${esc(h.subtitulo || '')}</em></span></button>`;
+const tarjetaTema = t => `<button type="button" class="hc" data-story="tema:${esc(t.id)}">${fondo(t._cover)}<span><small>Tema · ${t.piezas.length} lugares</small><b>${esc(t.titulo)}</b><em>${esc(t.subtitulo || '')}</em></span></button>`;
+function temaChip(id) { const t = id && H.temas.find(x => x.id === id); return t ? `<button type="button" class="tch" data-story="tema:${esc(t.id)}">Tema: ${esc(t.titulo)} ›</button>` : ''; }
+function temaHTML(t) {
+  const stops = paradasDe(rutaDe(t)), hs = (t.historias || []).map(id => H.list.find(h => h.id === id)).filter(Boolean);
+  const deTexto = [...new Set(t.texto.flatMap(x => [].concat(x.fuente || [])))];
+  return `<header class="tp-top"><div class="bg">${fondo(t._cover, t.titulo)}</div><div class="tx"><p class="k">Tema · ${stops.length} lugares de la provincia</p><h2>${esc(t.titulo)}</h2><p class="t">${esc(t.subtitulo || '')}</p></div></header>
+    <div class="tp-in">${t.texto.map(x => `<p class="t">${esc(x.t)}</p>`).join('')}<p class="tp-src">Texto: ${deTexto.map(enlace).join(' · ')}</p>
+    <h3>Dónde verlo<small>Desliza para verlos. «Pregúntale» y te habla la pieza.</small></h3>
+    <div class="tp-car">${t.piezas.map((p, i) => `<article class="tpc" data-i="${i}"><div class="tpf"></div><div class="cx">
+      <p class="k">${p._n ? p._n + ' · ' : ''}${esc((p._pz && p._pz.mun) || (p.pieza && (p.pieza.mun || p.pieza.lugar)) || '')}</p><h4>${esc(p._lugar)}</h4><p class="t">${esc(p.texto)}</p>
+      <div class="acts">${p._pz ? `<button type="button" class="ask" data-ask="${esc(p._pz.id)}">Pregúntale</button>` : ''}<button type="button" class="ib" data-act="cr" aria-label="De dónde salen la foto y el texto">i</button></div>
+      <p class="cr" hidden></p></div></article>`).join('')}</div>
+    <button type="button" class="big" data-act="mapa">Ver ${stops.length > 1 ? 'los ' + stops.length + ' lugares' : 'dónde está'} en el mapa</button>
+    ${hs.length ? `<h3>Historias<small>Para leer deslizando</small></h3><div class="hcards">${hs.map(tarjeta).join('')}</div>` : ''}
+    <details><summary>Fuentes</summary><ol>${(t.fuentes || []).map(u => `<li>${enlace(u)}</li>`).join('')}</ol></details></div>`;
+}
+async function openTema(id, top = 0) {
+  const t = H.temas.find(x => x.id === id); if (!t) return;
+  t._tema = true; H.cur = t;
+  const box = $('#hist'), sc = box.querySelector('.h-scroll');
+  box.classList.add('tema'); box.setAttribute('aria-label', 'Tema');
+  box.hidden = false; sc.innerHTML = temaHTML(t); sc.scrollTop = top; barra(); sc.focus({ preventScroll: true });
+  await commonsFiles(t.piezas.map(p => p.img));
+  const imgs = await Promise.all(t.piezas.map(imagenDe));
+  if (H.cur !== t) return;
+  t.piezas.forEach((p, i) => {
+    const el = sc.querySelector(`.tpc[data-i="${i}"]`); if (!el) return;
+    const img = imgs[i] || (p._pz && p._pz.img ? { url: thumb(p._pz, 800) } : null);
+    el.querySelector('.tpf').innerHTML = fondo(img, p._lugar);
+    el.querySelector('.cr').innerHTML = creditos(img, p.fuente);
+  });
+}
+const idDe = h => h._tema ? 'tema:' + h.id : h.id;
+function closeStory() { H.cur = null; H.pila = []; $('#hist').hidden = true; }
+// Atrás: si se llegó desde otra historia o tema, se vuelve a donde se estaba
+function atras() { const v = H.pila.pop(); if (!v) return closeStory(); abrir(v.id, v.top); }
 function barra() { const sc = $('#hist .h-scroll'), m = sc.scrollHeight - sc.clientHeight; $('#hist .h-bar i').style.width = (m > 0 ? sc.scrollTop / m * 100 : 0) + '%'; }
 // El recorrido de una historia en el mapa: sus paradas numeradas y unidas
 const routeLayer = L.layerGroup().addTo(map);
@@ -1099,7 +1173,7 @@ function drawRoute(h) {
   document.body.classList.toggle('con-ruta', !!h);
   if (!h) return;
   const stops = paradasDe(h); if (!stops.length) return;
-  if (stops.length > 1) L.polyline(stops.map(x => x.ll), { color: '#dcff85', weight: 3, dashArray: '6 8', interactive: false }).addTo(routeLayer);
+  if (stops.length > 1 && h.linea !== false) L.polyline(stops.map(x => x.ll), { color: '#dcff85', weight: 3, dashArray: '6 8', interactive: false }).addTo(routeLayer);
   stops.forEach(x => L.marker(x.ll, { icon: L.divIcon({ className: 'rnum', html: `<b>${x.n}</b>`, iconSize: [28, 28] }), title: x.name, zIndexOffset: 900, keyboard: false })
     .on('click', () => { if (x.pz) openPlace(x.pz.id); }).addTo(routeLayer));
   setTimeout(() => map.flyToBounds(stops.map(x => x.ll), { paddingTopLeft: [40, 60], paddingBottomRight: [40, sheetPx() + 20], maxZoom: 16, duration: .8 }), 60);
@@ -1107,19 +1181,19 @@ function drawRoute(h) {
 $('#hist').addEventListener('click', e => {
   const t = e.target.closest('button, [data-act]'); if (!t) return;
   const act = t.dataset.act, h = H.cur;
-  if (t.id === 'hClose') return closeStory();
+  if (t.id === 'hClose') return atras();
   if (act === 'bajar') return $('#hist .h-scroll').scrollBy({ top: innerHeight, behavior: 'smooth' });
-  if (act === 'cr') { const c = t.closest('.tx').querySelector('.cr'); c.hidden = !c.hidden; return; }
-  if (t.dataset.story) return openStory(t.dataset.story);
+  if (act === 'cr') { const c = t.closest('.tx, .cx').querySelector('.cr'); c.hidden = !c.hidden; return; }
+  if (t.dataset.story) { if (h) H.pila.push({ id: idDe(h), top: $('#hist .h-scroll').scrollTop }); return abrir(t.dataset.story); }
   if (t.dataset.ask) { closeStory(); openPlace(t.dataset.ask); if (mobile()) setSheet('max'); return; }
-  if (act === 'mapa' && h) { closeStory(); showView('mapa'); drawRoute(h); }
+  if (act === 'mapa' && h) { closeStory(); showView('mapa'); drawRoute(h._tema ? rutaDe(h) : h); }
 });
 $('#hist .h-scroll').addEventListener('scroll', barra, { passive: true });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#hist').hidden) closeStory(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#hist').hidden) atras(); });
 
 /* ---------- Eventos ---------- */
 $('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); });
-$('#vTemas').addEventListener('click', e => { const st = e.target.closest('[data-story]'); if (st) return openStory(st.dataset.story); const b = e.target.closest('[data-k]'); if (b) setFilter(b.dataset.k, b.dataset.v); });
+$('#vTemas').addEventListener('click', e => { const st = e.target.closest('[data-story]'); if (st) return abrir(st.dataset.story); const b = e.target.closest('[data-k]'); if (b) setFilter(b.dataset.k, b.dataset.v); });
 $('#filt').addEventListener('click', e => {
   const a = e.target.closest('[data-act]')?.dataset.act;
   if (a === 'clear') setFilter(null);
