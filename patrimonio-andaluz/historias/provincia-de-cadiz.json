@@ -1,0 +1,332 @@
+{
+ "nota": "Historias de la provincia de Cádiz (prototipo). Cada diapositiva lleva su fuente; las imágenes son de Wikimedia Commons (archivo o búsqueda) y se citan al verlas.",
+ "historias": [
+  {
+   "id": "tavira",
+   "forma": "Un elemento",
+   "lugar": "Cádiz",
+   "titulo": "La ciudad que vivía mirando al mar",
+   "subtitulo": "Una torre, un catalejo y más de cien azoteas esperando un barco.",
+   "portada": {
+    "img": "File:Torre Tavira, Cádiz.jpg",
+    "buscar": "Torre Tavira Cádiz"
+   },
+   "paradas": [
+    {
+     "titulo": "Mira hacia arriba",
+     "pieza": {
+      "articulo": "Torre Tavira",
+      "nombre": "tavira",
+      "mun": "Cádiz",
+      "lat": 36.532,
+      "lon": -6.2984,
+      "etiqueta": "Torre Tavira"
+     },
+     "img": "File:Vistas desde la Torre Tavira (20026849533).jpg",
+     "buscar": "Vistas desde la Torre Tavira",
+     "texto": "En el siglo XVIII, casi cada comerciante de Cádiz levantó una torre sobre su casa. Desde arriba quería ver una sola cosa: si asomaba en el horizonte su barco, de vuelta de América.",
+     "fuente": "https://torretavira.com/wp-content/uploads/2015/09/torres_mirador.pdf"
+    },
+    {
+     "titulo": "Una bandera para cada casa",
+     "pieza": {
+      "articulo": "Torre Tavira",
+      "nombre": "tavira",
+      "mun": "Cádiz",
+      "lat": 36.532,
+      "lon": -6.2984,
+      "etiqueta": "Torre Tavira"
+     },
+     "img": "File:Vistas desde la Torre de Poniente - Cádiz - DSC 0030.jpg",
+     "buscar": "torres miradores Cádiz",
+     "texto": "Cada torre tenía su bandera, para que los barcos la reconocieran desde alta mar. Llegó a haber unas 160; hoy quedan alrededor de 126. Desde aquí arriba todavía se pueden contar.",
+     "fuente": "https://torretavira.com/wp-content/uploads/2015/09/torres_mirador.pdf"
+    },
+    {
+     "titulo": "El vigía",
+     "pieza": {
+      "articulo": "Torre Tavira",
+      "nombre": "tavira",
+      "mun": "Cádiz",
+      "lat": 36.532,
+      "lon": -6.2984,
+      "etiqueta": "Torre Tavira"
+     },
+     "img": "File:Castillo de San Sebastián visto desde la Torre Tavira en Cádiz, España.jpg",
+     "buscar": "Torre Tavira",
+     "texto": "En 1778, esta torre, la más alta del casco antiguo, a 45 metros sobre el mar, pasó a ser la vigía oficial del puerto. Lleva el nombre de su primer vigía, el teniente de fragata Antonio Tavira.",
+     "fuente": "https://www.escapadarural.com/que-hacer/cadiz_cadiz/torre-tavira"
+    },
+    {
+     "titulo": "La que no se ve desde la calle",
+     "pieza": {
+      "articulo": "Torre Tavira",
+      "nombre": "tavira",
+      "mun": "Cádiz",
+      "lat": 36.532,
+      "lon": -6.2984,
+      "etiqueta": "Torre Tavira"
+     },
+     "buscar": "Bella Escondida torre Cádiz",
+     "texto": "Entre todas hay una a la que llaman la Bella Escondida: es octogonal, la única así en Cádiz, y no se ve desde la calle. Solo se descubre desde otras torres, como esta.",
+     "fuente": "https://www.barcelo.com/guia-turismo/en/?p=552065"
+    },
+    {
+     "titulo": "Inútiles",
+     "pieza": {
+      "articulo": "Torre Tavira",
+      "nombre": "tavira",
+      "mun": "Cádiz",
+      "lat": 36.532,
+      "lon": -6.2984,
+      "etiqueta": "Torre Tavira"
+     },
+     "img": "File:Vistas desde la Torre Tavira (20459765368).jpg",
+     "buscar": "Vistas desde la Torre Tavira Cádiz azoteas",
+     "texto": "En 1792, las ordenanzas municipales prohibieron construir más torres: las consideraban inútiles y con peligro de derrumbe. Para entonces, la ciudad ya miraba al mar desde más de cien azoteas.",
+     "fuente": "https://torretavira.com/wp-content/uploads/2015/09/torres_mirador.pdf"
+    },
+    {
+     "titulo": "Sigue mirando",
+     "pieza": {
+      "articulo": "Torre Tavira",
+      "nombre": "tavira",
+      "mun": "Cádiz",
+      "lat": 36.532,
+      "lon": -6.2984,
+      "etiqueta": "Torre Tavira"
+     },
+     "buscar": "Cámara oscura Torre Tavira",
+     "texto": "Desde 1994, la torre guarda la primera cámara oscura de España: unos espejos que proyectan la ciudad en directo. Más de dos siglos después, sigue haciendo lo que hacía el vigía: mirar.",
+     "fuente": "https://www.spain.info/es/lugares-interes/torre-tavira/"
+    }
+   ],
+   "sigue": "maremoto",
+   "fuentes": [
+    "https://torretavira.com/wp-content/uploads/2015/09/torres_mirador.pdf",
+    "https://www.barcelo.com/guia-turismo/en/?p=552065",
+    "https://www.escapadarural.com/que-hacer/cadiz_cadiz/torre-tavira",
+    "https://www.spain.info/es/lugares-interes/torre-tavira/"
+   ]
+  },
+  {
+   "id": "maremoto",
+   "forma": "Varios elementos · material e inmaterial",
+   "lugar": "Cádiz",
+   "titulo": "Hasta aquí, y no más",
+   "subtitulo": "La mañana en que el mar entró en Cádiz, y el barrio que la recuerda cada 1 de noviembre.",
+   "portada": {
+    "img": "File:Playa de la Caleta, Cádiz, España, 2015-12-08, DD 53.JPG",
+    "buscar": "Playa de la Caleta Cádiz"
+   },
+   "paradas": [
+    {
+     "titulo": "Día de Todos los Santos",
+     "buscar": "1755 Lisbon earthquake engraving",
+     "texto": "1 de noviembre de 1755. Mucha gente ha salido a la calle a encender velas y recordar a sus muertos. Esa mañana, un terremoto frente a la costa portuguesa destruye Lisboa. Poco después, el mar se levanta frente a Cádiz.",
+     "fuente": "https://muyinteresante.okdiario.com/historia/36618.html",
+     "lugar": "Cádiz"
+    },
+    {
+     "titulo": "Las murallas",
+     "pieza": {
+      "nombre": "puertas? de tierra",
+      "mun": "Cádiz",
+      "lat": 36.5262,
+      "lon": -6.2867,
+      "etiqueta": "Puerta de Tierra"
+     },
+     "buscar": "Puerta de Tierra Cádiz",
+     "texto": "La bahía, de costa baja y arenosa, queda a merced del agua. Dentro de la ciudad, las murallas amortiguan el golpe. Fuera, en el camino del arrecife que unía Cádiz con tierra firme, hubo ahogados.",
+     "fuente": "https://muyinteresante.okdiario.com/?p=190048"
+    },
+    {
+     "titulo": "Por La Caleta",
+     "pieza": {
+      "articulo": "Castillo de San Sebastián (Cádiz)",
+      "nombre": "castillo de san sebastian",
+      "mun": "Cádiz",
+      "lat": 36.5268,
+      "lon": -6.317,
+      "etiqueta": "Castillo de San Sebastián"
+     },
+     "img": "File:Playa de la Caleta, Cádiz, España, 2015-12-08, DD 53.JPG",
+     "buscar": "Caleta Cádiz castillo San Sebastián",
+     "texto": "Entre los castillos de San Sebastián y Santa Catalina, el agua busca la playa de La Caleta y entra en el barrio de La Viña, el de los pescadores.",
+     "fuente": "https://www.juntadeandalucia.es/export/drupaljda/Folleto_11_2021.pdf"
+    },
+    {
+     "titulo": "«¡Hasta aquí!»",
+     "pieza": {
+      "nombre": "\\bpalma\\b",
+      "mun": "Cádiz",
+      "lat": 36.5306,
+      "lon": -6.304,
+      "etiqueta": "Iglesia de la Palma"
+     },
+     "img": "File:Iglesia de la Palma, Cádiz, España, 2015-12-08, DD 37.JPG",
+     "buscar": "Iglesia de la Palma Cádiz",
+     "texto": "El párroco y un fraile capuchino salen de la iglesia de la Palma con el estandarte de la Virgen y un pequeño crucifijo, de cara al agua. Cuentan que el párroco gritó: «¡Hasta aquí, madre mía, y no más!».",
+     "fuente": "https://vandal.elespanol.com/noticia/r35704/espana-ya-vivio-un-tsunami-letal-en-1755-y-podria-volver-a-repetirse-arraso-una-ciudad-entera-y-dejo-miles-de-muertos"
+    },
+    {
+     "titulo": "Lo que se guarda",
+     "pieza": {
+      "nombre": "\\bpalma\\b",
+      "mun": "Cádiz",
+      "lat": 36.5306,
+      "lon": -6.304,
+      "etiqueta": "Iglesia de la Palma"
+     },
+     "buscar": "Virgen de la Palma Cádiz",
+     "texto": "El estandarte y el crucifijo que, según el barrio, vieron retirarse el agua siguen expuestos dentro de la iglesia, junto a los papeles de la parroquia que contaron aquella mañana.",
+     "fuente": "https://www.uca.es/evento/cadiz-el-maremoto-1775-2017/?lang=en"
+    },
+    {
+     "titulo": "Cada 1 de noviembre",
+     "pieza": {
+      "iaph": "maremoto",
+      "mun": "Cádiz",
+      "lat": 36.5306,
+      "lon": -6.304,
+      "etiqueta": "La Viña"
+     },
+     "buscar": "Virgen de la Palma procesión Cádiz",
+     "texto": "Desde 1755, La Viña lo recuerda cada 1 de noviembre. El rosario se reza temprano, a la hora en que la ola se acercaba. En 2023 la Junta lo inscribió como Bien de Interés Cultural.",
+     "fuente": "https://www.diariobahiadecadiz.com/cadiz/la-actividad-ritual-de-la-hermandad-de-la-palma-de-cadiz-por-la-efemeride-del-maremoto-de-1755-sera-protegida-como-bic"
+    },
+    {
+     "titulo": "Mientras tanto, en Conil",
+     "buscar": "Conil de la Frontera chanca",
+     "texto": "La misma ola arrasó por completo la chanca de Conil, el edificio donde se despiezaba y salaba el atún de la almadraba. Esa es otra historia, de tres mil años.",
+     "fuente": "https://link.springer.com/article/10.1007/s00367-025-00808-6",
+     "lugar": "Conil de la Frontera"
+    }
+   ],
+   "sigue": "atun",
+   "fuentes": [
+    "https://link.springer.com/article/10.1007/s00367-025-00808-6",
+    "https://muyinteresante.okdiario.com/?p=190048",
+    "https://muyinteresante.okdiario.com/historia/36618.html",
+    "https://vandal.elespanol.com/noticia/r35704/espana-ya-vivio-un-tsunami-letal-en-1755-y-podria-volver-a-repetirse-arraso-una-ciudad-entera-y-dejo-miles-de-muertos",
+    "https://www.diariobahiadecadiz.com/cadiz/la-actividad-ritual-de-la-hermandad-de-la-palma-de-cadiz-por-la-efemeride-del-maremoto-de-1755-sera-protegida-como-bic",
+    "https://www.juntadeandalucia.es/export/drupaljda/Folleto_11_2021.pdf",
+    "https://www.uca.es/evento/cadiz-el-maremoto-1775-2017/?lang=en"
+   ]
+  },
+  {
+   "id": "atun",
+   "forma": "Varios elementos · un recorrido por la costa",
+   "lugar": "Provincia de Cádiz",
+   "titulo": "La trampa de tres mil años",
+   "subtitulo": "Del garum romano a la almadraba de hoy: la costa que vive del paso del atún.",
+   "portada": {
+    "img": "File:Palacio de las Pilas (s. XV). Zahara de los Atunes.jpg",
+    "buscar": "almadraba atún Barbate"
+   },
+   "paradas": [
+    {
+     "titulo": "Las piletas",
+     "pieza": {
+      "nombre": "salazon",
+      "mun": "Cádiz",
+      "lat": 36.5352,
+      "lon": -6.2955,
+      "etiqueta": "Factoría de salazones"
+     },
+     "buscar": "factoría de salazones Cádiz",
+     "texto": "En pleno Cádiz quedan las piletas de una fábrica romana donde se procesaba el pescado para hacer salazones y salsas. Ya en el siglo V antes de Cristo, los autores griegos conocían las conservas de Cádiz.",
+     "fuente": "https://dialnet.unirioja.es/descarga/articulo/634194.pdf"
+    },
+    {
+     "titulo": "Una ciudad de garum",
+     "pieza": {
+      "articulo": "Baelo Claudia",
+      "nombre": "baelo claudia",
+      "lat": 36.0896,
+      "lon": -5.7747,
+      "etiqueta": "Baelo Claudia"
+     },
+     "buscar": "Baelo Claudia salazones",
+     "texto": "Junto a la playa de Bolonia, en Tarifa, una ciudad romana entera vivió de esto. Sus factorías de salazón y su garum, la salsa de pescado que adoraban los romanos, le dieron fama.",
+     "fuente": "https://www.spain.info/es/que-quieres/arte/monumentos/cadiz/ciudad_romana_baelo_claudia.html"
+    },
+    {
+     "titulo": "Castillo, palacio y chanca",
+     "pieza": {
+      "articulo": "Castillo de Zahara de los Atunes",
+      "nombre": "zahara de los atunes|jadraza|las pilas",
+      "lat": 36.135694,
+      "lon": -5.845934,
+      "etiqueta": "Castillo de Zahara de los Atunes"
+     },
+     "img": "File:Palacio de las Pilas (s. XV). Zahara de los Atunes.jpg",
+     "buscar": "Castillo de Zahara de los Atunes",
+     "texto": "En el siglo XV, los duques de Medina Sidonia levantaron en Zahara un edificio con tres oficios: fortaleza contra los piratas berberiscos, palacio para la temporada del atún y chanca donde se despiezaba y salaba.",
+     "fuente": "https://issuu.com/editorialmic/docs/zaharaatunesturismo2017/10"
+    },
+    {
+     "titulo": "El fin del mundo de los pícaros",
+     "pieza": {
+      "articulo": "Castillo de Zahara de los Atunes",
+      "nombre": "zahara de los atunes|jadraza|las pilas",
+      "lat": 36.135694,
+      "lon": -5.845934,
+      "etiqueta": "Castillo de Zahara de los Atunes"
+     },
+     "buscar": "Zahara de los Atunes playa",
+     "texto": "Cervantes llevó allí a Carriazo, el protagonista de «La ilustre fregona», y llamó a estas almadrabas el «finibusterre de la picaresca»: el último confín de los pícaros.",
+     "fuente": "https://elfarodeceuta.es/historia-de-la-pesca-en-ceuta-2"
+    },
+    {
+     "titulo": "1.283 atunes",
+     "pieza": {
+      "articulo": "Castillo de Conil de la Frontera",
+      "nombre": "guzman|castillo de conil",
+      "mun": "Conil de la Frontera",
+      "lat": 36.277,
+      "lon": -6.088,
+      "etiqueta": "Torre de Guzmán"
+     },
+     "buscar": "Torre de Guzmán Conil",
+     "texto": "En Conil, la Torre de Guzmán guardaba la almadraba del duque. En 1503, la almadraba de Conil sacó 1.283 atunes; la de Zahara, 221.",
+     "fuente": "https://iccat.int/Documents/CVSP/CV067_2012/CV067010075.pdf"
+    },
+    {
+     "titulo": "Miedo y riqueza",
+     "pieza": {
+      "nombre": "castilnovo",
+      "lat": 36.253875,
+      "lon": -6.080459,
+      "etiqueta": "Torre de Castilnovo"
+     },
+     "buscar": "Torre de Castilnovo Conil",
+     "texto": "Las torres de la costa avisaban de los piratas turcos y berberiscos. Pero desde lo alto se avistaba también otra cosa: el paso de los atunes por el Estrecho. La misma torre servía al miedo y a la riqueza.",
+     "fuente": "https://www.andalucia.org/articles/post/la-costa-de-cadiz-celebra-en-mayo-la-llegada-del-atun-rojo/"
+    },
+    {
+     "titulo": "La trampa sigue",
+     "pieza": {
+      "iaph": "almadraba",
+      "lat": 36.188,
+      "lon": -5.923,
+      "etiqueta": "La almadraba"
+     },
+     "buscar": "almadraba Barbate",
+     "texto": "Fenicios, romanos, musulmanes y cristianos calaron aquí la misma trampa de redes. Cada primavera vuelve a calarse en esta costa, al paso del atún rojo por el Estrecho.",
+     "fuente": "https://www.amigosjabega.org/wp-content/uploads/CRebalaje50.pdf"
+    }
+   ],
+   "sigue": "tavira",
+   "fuentes": [
+    "https://dialnet.unirioja.es/descarga/articulo/634194.pdf",
+    "https://elfarodeceuta.es/historia-de-la-pesca-en-ceuta-2",
+    "https://iccat.int/Documents/CVSP/CV067_2012/CV067010075.pdf",
+    "https://issuu.com/editorialmic/docs/zaharaatunesturismo2017/10",
+    "https://www.amigosjabega.org/wp-content/uploads/CRebalaje50.pdf",
+    "https://www.andalucia.org/articles/post/la-costa-de-cadiz-celebra-en-mayo-la-llegada-del-atun-rojo/",
+    "https://www.spain.info/es/que-quieres/arte/monumentos/cadiz/ciudad_romana_baelo_claudia.html"
+   ]
+  }
+ ]
+}
