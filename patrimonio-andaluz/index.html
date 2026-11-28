@@ -123,8 +123,36 @@ dialog select{display:block;width:100%;height:48px;border-radius:14px;border:1px
   #grab{display:none}
   .card{padding-top:14px}
   #sugs{flex-wrap:wrap}#sugs button{max-width:100%}
+  #sheet.inmersiva .card{padding-top:20px}
+  #sheet.inmersiva #toGuide{top:14px}
 }
+/* La pieza a pantalla, como delante de la estatua: retrato redondo, texto grande y sugerencias apiladas.
+   En el móvil, con la conversación subida entera; en el escritorio, siempre que habla una pieza */
+#fondo{display:none;position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+#fondo img{width:100%;height:100%;object-fit:cover;transform:scale(1.25);filter:blur(36px) saturate(.8) brightness(.5);opacity:.55}
+#sheet.inmersiva{overflow:hidden}
+#sheet.inmersiva #fondo{display:block}
+#sheet.inmersiva>:not(#fondo){position:relative;z-index:1}
+#sheet.inmersiva .card{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:10px;padding:4px 56px 12px;border-bottom:0}
+#sheet.inmersiva .card .ph.xl{width:112px;height:112px;border-radius:50%;font-size:32px;box-shadow:0 0 0 3px var(--ink),0 0 0 9px rgba(241,242,233,.14)}
+#sheet.inmersiva .card h2{font-size:22px}
+#sheet.inmersiva #toGuide{position:absolute;right:14px;top:4px}
+#bajar{display:none;position:absolute;left:14px;top:4px;width:36px;padding:0;place-items:center}
+#bajar svg{width:20px;height:20px}
+#sheet.inmersiva #log{padding:4px 20px 8px}
+#sheet.inmersiva .msg.g{display:block}
+#sheet.inmersiva .msg.g>.av,#sheet.inmersiva .msg.g>.ph{display:none}
+#sheet.inmersiva .msg.g .t{font-size:20px;line-height:1.45}
+#sheet.inmersiva .msg.g .t p{margin:0 0 12px}
+#sheet.inmersiva .msg.g.think .t{font-size:15px}
+#sheet.inmersiva .msg.u{text-align:left;margin:18px 0 6px}
+#sheet.inmersiva .msg.u .b{display:block;background:none;padding:0;border-radius:0;max-width:none;font-style:italic;font-size:15px;color:var(--ink2)}
+#sheet.inmersiva #sugs{flex-direction:column;flex-wrap:nowrap;overflow:visible;padding:6px 0 14px;gap:8px}
+#sheet.inmersiva #sugs::before{content:"Sugerencias";font:500 13px 'Roboto Flex',sans-serif;color:var(--ink2);margin:0 2px}
+#sheet.inmersiva #sugs button{max-width:none;width:100%;border:0;background:rgba(241,242,233,.09);color:var(--ink);border-radius:18px;padding:12px 16px;font:500 15px/1.35 'Roboto Flex',sans-serif}
+#sheet.inmersiva #sugs span{display:block;-webkit-line-clamp:unset}
 @media(max-width:899px){
+  #sheet.inmersiva #bajar{display:grid}
   /* Móvil: el nombre y el estado a todo lo ancho; debajo, las vistas */
   .top{row-gap:8px}
   .brand{flex:1 0 100%}
@@ -151,6 +179,7 @@ body:not(.v-mapa) .leaflet-control-container{display:none}
     <section id="vTemas" hidden aria-label="Temas"></section>
   </main>
   <aside id="sheet" data-size="min" aria-label="Conversación">
+    <div id="fondo" aria-hidden="true"></div>
     <button type="button" id="grab" aria-label="Ampliar o reducir la conversación"></button>
     <div id="card"></div>
     <div id="log" aria-live="polite"></div>
@@ -480,8 +509,16 @@ function sheetHeights() {
   const peek = fixed, max = H - top;
   return { peek, min: Math.min(max, Math.max(peek + 140, H * (state.sel ? .5 : .38))), max };
 }
+// La pieza va a pantalla cuando habla ella: en el móvil, con la conversación entera; en el escritorio, siempre.
+// Entonces las sugerencias pasan al final de la conversación, como en las pruebas urbanas
+function aplicarModo() {
+  const on = !!state.speaker && (!mobile() || SH.size === 'max'), sg = $('#sugs');
+  sheet.classList.toggle('inmersiva', on);
+  if (on && sg.parentNode !== log) log.append(sg);
+  if (!on && sg.parentNode === log) sheet.insertBefore(sg, $('#ask'));
+}
 function setSheet(size = SH.size) {
-  SH.size = size; sheet.dataset.size = size;
+  SH.size = size; sheet.dataset.size = size; aplicarModo();
   if (!mobile()) { sheet.style.height = ''; SH.h = 0; document.documentElement.style.setProperty('--sheetH', '0px'); return; }
   SH.h = Math.round(sheetHeights()[size]); sheet.style.height = SH.h + 'px';
   document.documentElement.style.setProperty('--sheetH', SH.h + 'px');
@@ -507,6 +544,8 @@ function sheetUp(e) {
     // Un toque: en el tirador sube un paso (o baja desde arriba); en la ficha asomada, la abre
     if (e.target.closest('#grab')) return setSheet(SH.size === 'max' ? 'min' : SIZES[SIZES.indexOf(SH.size) + 1]);
     if (SH.size === 'peek') setSheet('min');
+    // Tocar la ficha de la pieza abierta la pone a pantalla
+    else if (SH.size === 'min' && state.speaker && e.target.closest('#card')) setSheet('max');
     return;
   }
   const hs = sheetHeights(), h = sheet.offsetHeight;
@@ -604,8 +643,8 @@ const cookie = (() => { let d = ''; for (let i = 0; i <= 144; i++) { const a = i
 const AV = `<svg class="av" viewBox="0 0 28 28" aria-hidden="true"><path d="${cookie}" fill="#dcff85"/></svg>`;
 const log = $('#log');
 // Cada pieza tiene su propia conversación, y el guía la suya: al cambiar de quien habla se ve solo la de ahora
-const thread = key => { let t = [...log.children].find(x => x.dataset.k === key); if (!t) { t = document.createElement('div'); t.className = 'th'; t.dataset.k = key; log.append(t); } return t; };
-function showThread(key) { const t = thread(key); for (const x of log.children) x.hidden = x !== t; requestAnimationFrame(() => log.scrollTop = log.scrollHeight); }
+const thread = key => { let t = [...log.querySelectorAll(':scope>.th')].find(x => x.dataset.k === key); if (!t) { t = document.createElement('div'); t.className = 'th'; t.dataset.k = key; log.insertBefore(t, $('#sugs').parentNode === log ? $('#sugs') : null); } return t; };
+function showThread(key) { const t = thread(key); for (const x of log.querySelectorAll(':scope>.th')) x.hidden = x !== t; requestAnimationFrame(() => log.scrollTop = log.scrollHeight); }
 function addMsg(kind, html, who) {
   const d = document.createElement('div');
   d.className = kind === 'note' ? 'note' : 'msg ' + kind;
@@ -654,7 +693,9 @@ function greet() {
 function renderCard(p) {
   $('#card').innerHTML = `<div class="card">${avatar(p, 'xl', 500)}
     <div><h2>${esc(p.name)}</h2><div class="meta">${esc(metaLine(p))}</div>${p.her[0] ? `<span class="her">${esc(cap(p.her[0]))}</span>` : ''}</div>
+    <button type="button" class="x" id="bajar" aria-label="Bajar la conversación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
     <button type="button" class="x" id="toGuide">Guía</button></div>`;
+  $('#fondo').innerHTML = p.img ? `<img src="${esc(thumb(p, 500))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
 }
 async function openPlace(id) {
   const p = state.byId.get(id); if (!p || state.busy) return;
@@ -774,8 +815,8 @@ $('#filt').addEventListener('click', e => {
   if (a === 'clear') setFilter(null);
   if (a === 'route' && state.filter) { if (state.speaker) toGuide(); ask(`Propónme un recorrido por «${state.filter.value}».`); }
 });
-log.addEventListener('click', e => { const c = e.target.closest('.pc'); if (c) openPlace(c.dataset.id); if (e.target.id === 'retry') { log.innerHTML = ''; load(); } });
-$('#card').addEventListener('click', e => { if (e.target.closest('#toGuide')) toGuide(); });
+log.addEventListener('click', e => { const c = e.target.closest('.pc'); if (c) openPlace(c.dataset.id); if (e.target.id === 'retry') { log.querySelectorAll(':scope>.th').forEach(x => x.remove()); load(); } });
+$('#card').addEventListener('click', e => { if (e.target.closest('#toGuide')) toGuide(); if (e.target.closest('#bajar')) setSheet('min'); });
 $('#sugs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
 $('#ask').addEventListener('submit', e => { e.preventDefault(); ask($('#q').value); });
 $('#q').addEventListener('focus', () => { if (mobile()) setSheet('max'); });
