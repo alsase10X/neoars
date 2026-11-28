@@ -45,6 +45,14 @@ main{position:relative;overflow:hidden}
 .tile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .tile span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;font:500 13px/1.2 'Roboto Flex',sans-serif;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.72));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.on>div{outline:3px solid var(--lime);outline-offset:-3px}
+/* Diseño nuevo (?diseno=nuevo): el muro solo de fotos, en mosaico; en el mapa, los avatares redondos de la ficha */
+body.nuevo .tile{padding:0}
+body.nuevo .tile>div{border-radius:18px}
+body.nuevo .tile img{transition:opacity .4s}
+body.nuevo #filt .f{background:none;color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.mav{background:none;border:0}
+.mav .ph{width:100%;height:100%;border-radius:50%;font-size:13px;box-shadow:0 0 0 2px var(--ink),0 3px 10px rgba(0,0,0,.55)}
+.mav.sel .ph{font-size:18px;box-shadow:0 0 0 3px var(--lime),0 0 0 8px rgba(220,255,133,.22),0 4px 14px rgba(0,0,0,.6)}
 .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);padding:24px;text-align:center}
 #filt{flex:1 0 100%;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 #filt:empty{display:none}
@@ -214,6 +222,9 @@ const cap = s => s ? s[0].toLocaleUpperCase('es') + s.slice(1) : s;
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
 const params = new URLSearchParams(location.search);
+// Diseño nuevo, a prueba: ?diseno=nuevo
+const NUEVO = params.get('diseno') === 'nuevo';
+if (NUEVO) document.body.classList.add('nuevo');
 const saved = LS.get('hh.museo', {});
 const cfg = { provincia: params.get('provincia') || 'Provincia de Cádiz', modelo: ['haiku', 'sonnet'].includes(params.get('modelo')) ? params.get('modelo') : saved.modelo === 'sonnet' ? 'sonnet' : 'haiku' };
 // El intermediario de artmedium (intermediario/worker.js): guarda las claves y llama a Haiku o Sonnet por Perplexity
@@ -448,7 +459,49 @@ async function load() {
 /* ---------- Muro ---------- */
 const muro = $('#muro'), tilesEl = $('#tiles');
 const W = { ox: 0, oy: 0, vx: 0, vy: 0, list: [], C: 1, R: 1, S: 150, nodes: new Map(), drag: null, raf: 0 };
+// Mosaico (diseño nuevo): columnas de fotos con su proporción, desplazadas entre sí; se arrastra en todas direcciones
+// y no se acaba: las columnas se repiten a lo ancho y cada una se repite hacia abajo con su propio ritmo
+const ratio = p => p.r ? Math.min(1.5, Math.max(.66, p.r)) : [1.33, 1, .75, 1.25][hash(p.id) % 4];
+let saveT = 0;
+// La proporción real se aprende al cargar cada foto y se guarda: la próxima vez el mosaico ya la usa
+const learn = (p, img) => { if (p.r || !img.naturalWidth) return; p.r = +(img.naturalHeight / img.naturalWidth).toFixed(3); clearTimeout(saveT); saveT = setTimeout(saveCache, 3000); };
+function setWallM() {
+  W.list = visible().filter(p => p.img).sort((a, b) => hash(a.id) - hash(b.id));
+  const n = W.list.length, w = muro.clientWidth || innerWidth, G = w < 600 ? 8 : 12;
+  const CW = w < 600 ? Math.floor((w - G * 3) / 2) : 220, NC = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.2))));
+  const cols = Array.from({ length: NC }, () => ({ items: [], H: 0 }));
+  W.list.forEach((p, k) => { const c = cols[k % NC], h = Math.round(CW * ratio(p)); c.items.push({ p, h, top: c.H }); c.H += h + G; });
+  cols.forEach((c, k) => c.off = Math.round((hash('col' + k) % 1000) / 1000 * c.H));
+  Object.assign(W, { cols, CW, G, NC, w0: w });
+  tilesEl.innerHTML = ''; W.nodes.clear();
+  drawWall();
+}
+function drawWallM() {
+  if (muro.clientWidth && muro.clientWidth !== W.w0) return setWallM();
+  const { cols, CW, G, NC } = W, w = muro.clientWidth, h = muro.clientHeight, step = CW + G, keep = new Set();
+  const i0 = Math.floor(-W.ox / step) - 1, i1 = i0 + Math.ceil(w / step) + 2;
+  for (let i = i0; i <= i1; i++) {
+    const c = cols[mod(i, NC)]; if (!c.H) continue;
+    const x = i * step + W.ox + G, base = W.oy - c.off;
+    for (let r = Math.floor(-base / c.H) - 1; base + r * c.H < h; r++) c.items.forEach((it, j) => {
+      const y = base + r * c.H + it.top + G; if (y + it.h < -40 || y > h + 40) return;
+      const k = i + ',' + r + ',' + j; keep.add(k);
+      let el = W.nodes.get(k);
+      if (!el) {
+        const p = it.p;
+        el = document.createElement('button'); el.type = 'button'; el.className = 'tile' + (state.sel === p ? ' on' : ''); el.dataset.id = p.id;
+        el.style.width = CW + 'px'; el.style.height = it.h + 'px'; el.setAttribute('aria-label', p.name);
+        el.innerHTML = `<div><img src="${esc(thumb(p, 400))}" alt="" draggable="false" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>`;
+        el.querySelector('img').addEventListener('load', e => learn(p, e.target), { once: true });
+        tilesEl.append(el); W.nodes.set(k, el);
+      }
+      el.style.transform = `translate3d(${x}px,${y}px,0)`;
+    });
+  }
+  for (const [k, el] of W.nodes) if (!keep.has(k)) { el.remove(); W.nodes.delete(k); }
+}
 function setWall() {
+  if (NUEVO) return setWallM();
   // Orden estable pero mezclado: cada pieza tiene su sitio en el muro y las vecinas son de temas distintos
   W.list = visible().filter(p => p.img).sort((a, b) => hash(a.id) - hash(b.id));
   const n = W.list.length;
@@ -460,6 +513,7 @@ function setWall() {
 function drawWall() {
   const n = W.list.length;
   if (!n) { if (!tilesEl.firstChild) tilesEl.innerHTML = `<p class="empty">${state.places.length ? 'Ninguna pieza con foto en este filtro.' : 'Cargando las piezas…'}</p>`; return; }
+  if (NUEVO) return drawWallM();
   const S = W.S, w = muro.clientWidth, h = muro.clientHeight;
   const i0 = Math.floor(-W.ox / S) - 1, j0 = Math.floor(-W.oy / S) - 1, i1 = i0 + Math.ceil(w / S) + 2, j1 = j0 + Math.ceil(h / S) + 2, keep = new Set();
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -565,7 +619,26 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, att
 new ResizeObserver(() => map.invalidateSize()).observe($('#map'));
 const layer = L.layerGroup().addTo(map), hl = L.layerGroup().addTo(map), selLayer = L.layerGroup().addTo(map);
 const sheetPx = () => mobile() ? SH.h + 10 : 20;
+// Diseño nuevo: sobre los puntos, los avatares redondos de las piezas más documentadas que quepan sin taparse;
+// al acercarse caben más. La elegida, más grande y con el aro lima
+const avLayer = L.layerGroup().addTo(map), AV_ON = new Map();
+function drawAvatars() {
+  if (!NUEVO || state.view !== 'mapa' || !state.places.length) return;
+  const b = map.getBounds().pad(.1), placed = [], want = new Map();
+  const cands = visible().filter(p => p !== state.sel && b.contains([p.lat, p.lon])).sort((a, c) => (c.imp + (c.img ? 2 : 0)) - (a.imp + (a.img ? 2 : 0)));
+  for (const p of cands) {
+    if (want.size >= 45) break;
+    const pt = map.latLngToContainerPoint([p.lat, p.lon]);
+    if (placed.some(q => Math.abs(q.x - pt.x) < 48 && Math.abs(q.y - pt.y) < 48)) continue;
+    placed.push(pt); want.set(p.id, p);
+  }
+  for (const [id, m] of AV_ON) if (!want.has(id)) { avLayer.removeLayer(m); AV_ON.delete(id); }
+  for (const [id, p] of want) if (!AV_ON.has(id))
+    AV_ON.set(id, L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'mav', html: avatar(p, '', 160), iconSize: [40, 40] }), title: p.name, keyboard: false }).on('click', () => openPlace(p.id)).addTo(avLayer));
+}
+map.on('moveend', drawAvatars);
 function drawMarkers() {
+  if (NUEVO) { avLayer.clearLayers(); AV_ON.clear(); setTimeout(drawAvatars); }
   layer.clearLayers();
   for (const p of visible()) {
     const big = p.imp >= 5;
@@ -576,8 +649,9 @@ function drawMarkers() {
 function markSel(p) {
   selLayer.clearLayers();
   document.querySelectorAll('.tile.on').forEach(t => t.classList.remove('on'));
-  if (!p) return;
+  if (!p) { if (NUEVO) drawAvatars(); return; }
   document.querySelectorAll(`.tile[data-id="${CSS.escape(p.id)}"]`).forEach(t => t.classList.add('on'));
+  if (NUEVO) { L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'mav sel', html: avatar(p, '', 200), iconSize: [56, 56] }), zIndexOffset: 1000, keyboard: false, interactive: false }).addTo(selLayer); if (AV_ON.has(p.id)) { avLayer.removeLayer(AV_ON.get(p.id)); AV_ON.delete(p.id); } drawAvatars(); return; }
   L.circleMarker([p.lat, p.lon], { radius: 13, weight: 3, color: '#dcff85', fill: false, interactive: false }).addTo(selLayer);
 }
 function showOnMap(ps) {
@@ -632,7 +706,7 @@ function showView(v) {
   document.body.classList.toggle('v-temas', v === 'temas');
   document.body.classList.toggle('v-mapa', v === 'mapa');
   if (v === 'muro') drawWall();
-  if (v === 'mapa') map.invalidateSize();
+  if (v === 'mapa') { map.invalidateSize(); drawAvatars(); }
   drawFilter();
   if (mobile()) { $('#q').blur(); setSheet(v === 'temas' ? 'peek' : SH.size === 'max' ? 'min' : SH.size); }
 }
