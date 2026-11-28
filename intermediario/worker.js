@@ -2,6 +2,7 @@
 // Guarda las claves y reenvía a los proveedores lo que pide la sala:
 //   POST /       {input: [{role, content}, ...], modelo?}  → texto de Perplexity (Agent API); en la cabecera X-Modelo, el modelo que ha respondido
 //                modelo (opcional): 'haiku' o 'sonnet'. Sin él, el de la variable MODELO o, si no hay, Haiku
+//                stream (opcional): true → el texto llega a trozos según lo escribe el modelo, en vez de todo al final
 //   POST /voz    {texto, voz}                      → audio mp3 de Mistral (Voxtral TTS 3)
 //   POST /voz    {texto, voz: 'gemini:Charon', estilo} → audio wav de Google (Gemini TTS); estilo, en lenguaje natural
 //   GET  /voces  ?language=es&gender=&query=       → lista de voces predefinidas de Mistral (JSON)
@@ -214,11 +215,19 @@ export default {
 
     const modelo = (Object.hasOwn(MODELOS, datos.modelo) && MODELOS[datos.modelo]) || env.MODELO || MODELO;
     const base = {model: modelo, max_output_tokens: MAX_SALIDA, reasoning: {effort: env.RAZONAR || 'none'}};
+    const enTexto = turnos.map(t => (t.role === 'assistant' ? 'Respuesta anterior: ' : '') + t.content).join('\n\n');
+    // A trozos: Perplexity manda sucesos (Server-Sent Events) y aquí se pasa solo el texto, tal cual llega, a la página
+    if (datos.stream === true) {
+      let r = await pedir(env, {...base, input: turnos, stream: true});
+      if (r.status === 400 || r.status === 422) r = await pedir(env, {...base, input: enTexto, stream: true});
+      if (!r.ok || !r.body) return texto('El modelo no ha respondido (' + r.status + ')', 502);
+      const {readable, writable} = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
+      trozos(r.body, t => w.write(enc.encode(t))).catch(() => {}).finally(() => w.close().catch(() => {}));
+      return new Response(readable, {headers: {...cors, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Modelo': modelo}});
+    }
     // Primero, la conversación con sus papeles; si la API no la acepta así, la misma conversación en un solo texto
     let r = await pedir(env, {...base, input: turnos});
-    if (r.status === 400 || r.status === 422) {
-      r = await pedir(env, {...base, input: turnos.map(t => (t.role === 'assistant' ? 'Respuesta anterior: ' : '') + t.content).join('\n\n')});
-    }
+    if (r.status === 400 || r.status === 422) r = await pedir(env, {...base, input: enTexto});
     if (!r.ok) return texto('El modelo no ha respondido (' + r.status + ')', 502);
 
     const j = await r.json();
@@ -235,6 +244,27 @@ const pedir = (env, cuerpo) => fetch('https://api.perplexity.ai/v1/agent', {
   headers: {'Authorization': 'Bearer ' + env.PERPLEXITY_API_KEY, 'Content-Type': 'application/json'},
   body: JSON.stringify(cuerpo)
 });
+
+// Lee los sucesos de Perplexity y entrega solo los trozos de texto de la respuesta (response.output_text.delta).
+// Un suceso termina en una línea en blanco y puede llegar partido entre dos lecturas
+async function trozos(cuerpo, alTexto) {
+  const rd = cuerpo.getReader(), dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const {value, done} = await rd.read();
+    buf += done ? dec.decode() : dec.decode(value, {stream: true});
+    buf = buf.replace(/\r\n?/g, '\n');
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0 || (done && buf.trim() && (i = buf.length) >= 0)) {
+      const suceso = buf.slice(0, i); buf = buf.slice(i + 2);
+      const datos = suceso.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).replace(/^ /, '')).join('\n');
+      if (!datos || datos === '[DONE]') continue;
+      let e; try { e = JSON.parse(datos); } catch (x) { continue; }
+      if (e && e.type === 'response.output_text.delta' && typeof e.delta === 'string' && e.delta) await alTexto(e.delta);
+    }
+    if (done) break;
+  }
+}
 
 // Cabecera WAV para PCM de 16 bits, mono
 function conCabeceraWav(pcm, hz) {
