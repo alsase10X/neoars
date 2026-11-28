@@ -270,7 +270,7 @@ textarea.campo{resize:vertical;min-height:84px}
 #obraV.conversa .sring .sf{display:none}
 #obraV.conversa .sello.late .sb{animation:late .36s ease-out}
 @keyframes late{from{stroke:var(--fg);stroke-width:5.5}to{stroke:var(--hair);stroke-width:2.4}}
-.pista{font-size:.92rem;line-height:1.4;color:color-mix(in srgb,var(--fg) 82%,transparent);text-align:center;min-height:2.8em;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-width:36ch;padding:0 8px}
+.pista{font-size:.92rem;line-height:1.4;color:color-mix(in srgb,var(--fg) 82%,transparent);text-align:center;min-height:1.4em;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-width:36ch;padding:0 8px}
 .pista .lk{padding:2px 0;align-self:auto}
 .mandos{display:flex;align-items:center;justify-content:center;gap:22px}
 .sq{width:60px;height:60px;border:1px solid var(--hair);display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--bg) 55%,transparent)}
@@ -1649,7 +1649,7 @@ function estado(){
   let p;
   if(V.classList.contains('mirando')) p = `Levanta la vista y mira ${PIEZA()} <button class="lk" type="button" id="yaB">Ya he mirado →</button>`;
   else if(U.pensando) p = ESP.lista[ESP.i] || ESPERA[0];
-  else p = 'Pulse el micrófono o use el teclado para enviar un mensaje.';
+  else p = U.pregunto || st.get('am.sala.pregunto', '0') === '1' ? '' : 'Pregúntale hablando o escribiendo.';
   $('pista').innerHTML = p;
   $('sello').setAttribute('aria-label', U.playing ? 'Pausar la visita' : U.fin ? 'Escucharla desde el principio' : 'Seguir la visita');
   pintarEstado();
@@ -2341,6 +2341,8 @@ function imagenesPrompt(){
 }
 async function preguntarIA(q, abre = false){
   q = q.replace(/\s+/g, ' ').trim().slice(0, 300); if(!q) return;
+  // Ya sabe cómo se pregunta: la pista de abajo deja de explicarlo
+  if(!abre && !U.pregunto){ U.pregunto = true; st.set('am.sala.pregunto', '1'); }
   const listo = IA.modo ? IA.asegurar() : null;   // primero, para que el inicio de sesión de Puter salga dentro del gesto
   if(listo) listo.catch(() => {});
   U.asked.add(q);
@@ -3010,14 +3012,22 @@ if(!SALA_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').tex
   if(PANEL_MODO) return;   // dentro del panel, la pieza y las reglas se eligen en el panel
   let L = {piezas:[{id:PIEZA_ID, n:PIEZA_ID}], reglas:[{id:REGLAS_ID, n:REGLAS_ID}]};
   try{ L = await fetch('pruebas.json').then(r => r.json()); }catch(e){}
+  // Plegada en una pastilla abajo a la izquierda, para no tapar el micrófono; al tocarla se abren los selectores
   const b = document.createElement('div'); b.id = 'pruebasBarra';
-  b.style.cssText = 'position:fixed;left:8px;bottom:8px;max-width:calc(100% - 16px);z-index:2147483000;display:flex;flex-wrap:wrap;gap:6px;font:12px/1.2 system-ui,sans-serif;opacity:.85';
-  const sel = (k, lista, actual) => `<select data-k="${k}" style="font:inherit;padding:4px 6px;background:#000c;color:#fff;border:1px solid #fff6;border-radius:0">` + lista.map(x => `<option value="${x.id}"${x.id === actual ? ' selected' : ''}>${x.n}</option>`).join('') + '</select>';
+  b.style.cssText = 'position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;font:12px/1.2 system-ui,sans-serif';
+  const sel = (k, lista, actual) => `<select data-k="${k}" style="font:inherit;width:100%;padding:6px;background:#000;color:#fff;border:1px solid #fff6;border-radius:0">` + lista.map(x => `<option value="${x.id}"${x.id === actual ? ' selected' : ''}>${x.n}</option>`).join('') + '</select>';
   const modelos = [{id:'', n:'Modelo: el del intermediario'}, ...Object.entries(MODELOS_PRUEBA).map(([id, n]) => ({id, n:'Modelo: ' + n}))];
-  b.innerHTML = sel('pieza', L.piezas, PIEZA_ID) + sel('reglas', L.reglas, REGLAS_ID) + sel('modelo', modelos, MODELO_ID || '') +
+  const abierta = st.get('am.pruebas.abierta', '0') === '1';
+  b.innerHTML = `<button type="button" id="pruebasB" aria-expanded="${abierta}" style="font:inherit;padding:4px 10px;background:#000a;color:#fffc;border:1px solid #fff4;border-radius:999px">Pruebas ${abierta ? '▾' : '▴'}</button>` +
+    `<div id="pruebasP"${abierta ? '' : ' hidden'} style="width:min(360px,calc(100vw - 16px));display:grid;gap:6px;padding:8px;background:#000e;border:1px solid #fff4">` +
+    sel('pieza', L.piezas, PIEZA_ID) + sel('reglas', L.reglas, REGLAS_ID) + sel('modelo', modelos, MODELO_ID || '') +
     sel('inicio', [{id:'', n:'Inicio: el escrito, si lo hay'}, {id:'libre', n:'Inicio: libre (lo escribe el modelo)'}], INICIO_LIBRE ? 'libre' : '') +
-    '<span id="pruebasModelo" hidden style="align-self:center;padding:4px 6px;background:#000c;color:#fff"></span>';
+    '<span id="pruebasModelo" hidden style="padding:2px 0;color:#fffc"></span></div>';
   b.addEventListener('change', e => { const u = new URL(location.href), k = e.target.dataset.k; if(e.target.value) u.searchParams.set(k, e.target.value); else u.searchParams.delete(k); u.hash = ''; location.href = u.href; });
+  b.querySelector('#pruebasB').addEventListener('click', e => {
+    const P = b.querySelector('#pruebasP'), abre = P.hidden; P.hidden = !abre; st.set('am.pruebas.abierta', abre ? '1' : '0');
+    e.currentTarget.setAttribute('aria-expanded', abre); e.currentTarget.textContent = 'Pruebas ' + (abre ? '▾' : '▴');
+  });
   document.body.appendChild(b);
 })();
 cargarSala().then(() => { pintarSala(); desdeEnlace(); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = '<li class="pie">No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.</li>'; });
