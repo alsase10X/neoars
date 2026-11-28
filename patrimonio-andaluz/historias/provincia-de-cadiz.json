@@ -335,28 +335,22 @@
   {
    "id": "garum",
    "titulo": "Garum",
-   "subtitulo": "La salsa de pescado que hizo famosa a Cádiz en todo el Imperio romano.",
+   "subtitulo": "Durante mil años, esta costa vivió de convertir el mar en algo que pudiera viajar.",
    "portada": {
     "img": "File:Baelo claudia factoria.jpg",
     "buscar": "Baelo Claudia factoría salazones"
    },
    "texto": [
     {
-     "t": "Pescado fermentado en sal hasta volverse salsa. En Roma estaba en todas las casas, como el aceite, y había calidades para todos los bolsillos. La de Cádiz era la más apreciada: llegaba a la mesa de los emperadores.",
+     "t": "El garum era pescado fermentado en sal hasta volverse salsa. En Roma estaba en todas las casas, y el de Cádiz era el más apreciado: llegaba a la mesa de los emperadores.",
      "fuente": "https://www.directoalpaladar.com/cultura-gastronomica/retorno-garum-estos-arqueologos-gaditanos-estan-recreando-condimento-apreciado-antigua-roma"
     },
     {
-     "t": "Esta costa salaba pescado mucho antes de Roma. En El Puerto de Santa María se excavó una fábrica de salazones que trabajó desde el siglo V antes de Cristo. Y Gadir puso atunes en sus monedas.",
+     "t": "Detrás de cada ánfora había una cadena: salar, envasar, embarcar y tirar lo que sobraba. Empezó antes de Roma, en la Gadir púnica del siglo V antes de Cristo, y siguió hasta el V después. Sus ánforas aparecen de Egipto a Alemania.",
      "fuente": [
       "https://ariasmontano.uhu.es/bitstreams/a226c118-fa90-44bc-b6d4-3674086787ad/download",
-      "https://labap.uca.es/wp-content/uploads/2025/09/SECTION-6.pdf"
-     ]
-    },
-    {
-     "t": "Ánforas con salazones de la bahía aparecen en yacimientos de Egipto, Siria, Alemania o Argelia. Y hace unos años, investigadores de la Universidad de Cádiz volvieron a hacer garum a partir de restos hallados en Pompeya.",
-     "fuente": [
-      "https://www.directoalpaladar.com/cultura-gastronomica/retorno-garum-estos-arqueologos-gaditanos-estan-recreando-condimento-apreciado-antigua-roma",
-      "https://www.eldiario.es/consumoclaro/comer/garum-puedes-probar-receta-recuperada-antiguedad_1_8184833.amp.html"
+      "https://commons.wikimedia.org/wiki/File:Piletas_Parque_Smith_Algeciras_(2).JPG",
+      "https://www.directoalpaladar.com/cultura-gastronomica/retorno-garum-estos-arqueologos-gaditanos-estan-recreando-condimento-apreciado-antigua-roma"
      ]
     }
    ],
@@ -370,34 +364,9 @@
       "etiqueta": "Factoría de salazones"
      },
      "buscar": "factoría de salazones Cádiz",
-     "texto": "Apareció en 1995, al derribar el antiguo Teatro Andalucía, en la calle Sacramento. Una parte de la fábrica romana se conserva en el sótano del edificio que se levantó encima. La entrada es gratuita.",
-     "fuente": "https://www.andalucia.org/en/cadiz-cultural-tourism-enclave-arqueologico-factoria-de-salazones"
-    },
-    {
-     "pieza": {
-      "nombre": "testaccio|olivillo",
-      "mun": "Cádiz",
-      "lat": 36.5345,
-      "lon": -6.3025,
-      "etiqueta": "Testaccio haliéutico de Gades"
-     },
-     "buscar": "Olivillo Cádiz",
-     "texto": "Bajo El Olivillo, a unos metros de La Caleta, está el gran vertedero de la pesca romana. Sus espinas cuentan que primero se pescaban atunes y caballas y, desde el siglo III, peces cada vez más pequeños: los caladeros se agotaban.",
-     "fuente": "https://books.ub.uni-heidelberg.de/propylaeum/catalog/view/999/1703/100915"
-    },
-    {
-     "pieza": {
-      "articulo": "Horno Romano de El Gallinero",
-      "nombre": "gallinero",
-      "mun": "Puerto Real",
-      "lat": 36.53,
-      "lon": -6.1997,
-      "etiqueta": "Horno romano de El Gallinero"
-     },
-     "img": "File:Hornogallinero.jpg",
-     "buscar": "horno romano Puerto Real",
-     "texto": "Las salazones viajaban en ánforas, y la bahía estaba llena de hornos para hacerlas. En El Gallinero, hoy en pleno Puerto Real, queda uno, rodeado de capas de ánforas defectuosas. Ánforas de Puerto Real han aparecido en el sur de Inglaterra.",
-     "fuente": "https://juntadeandalucia.es/cultura/tabula/bitstream/20.500.11947/7469/1/AAA_1994_153_garc%c3%adavargas_-_c%c3%a1diz.pdf"
+     "texto": "Aquí se salaba. Bajo un edificio de la calle Sacramento quedan las piletas de una fábrica romana, aparecidas en 1995 al derribar el antiguo Teatro Andalucía. La entrada es gratuita.",
+     "fuente": "https://www.andalucia.org/en/cadiz-cultural-tourism-enclave-arqueologico-factoria-de-salazones",
+     "paso": "Salar"
     },
     {
      "pieza": {
@@ -409,8 +378,9 @@
       "lugar": "Tarifa"
      },
      "buscar": "Baelo Claudia",
-     "texto": "Su factoría de salazones fue una de las más importantes del Occidente romano. En algunas de sus piletas, los arqueólogos encontraron restos de garum de verdad, junto a restos de atún muy bien conservados.",
-     "fuente": "https://juntadeandalucia.es/cultura/tabula/bitstream/20.500.11947/19843/1/AAA_2014_023_bernalcasasola_PGIeconomiamaritimafase4_cadiz_borrador.pdf"
+     "texto": "Aquí, una ciudad entera vivía de ello: su factoría de salazones fue de las más importantes del Occidente romano. En algunas piletas aún quedaban restos de garum, junto a restos de atún.",
+     "fuente": "https://juntadeandalucia.es/cultura/tabula/bitstream/20.500.11947/19843/1/AAA_2014_023_bernalcasasola_PGIeconomiamaritimafase4_cadiz_borrador.pdf",
+     "paso": "Una ciudad entera"
     },
     {
      "pieza": {
@@ -423,8 +393,37 @@
      },
      "img": "File:Piletas Parque Smith Algeciras (2).JPG",
      "buscar": "factoría salazones Algeciras",
-     "texto": "En la Villa Vieja de Algeciras, la romana Iulia Traducta, las piletas de salazón trabajaron del siglo I al V. Su barrio conservero es de los mejor conocidos de todo el Mediterráneo occidental.",
-     "fuente": "https://juntadeandalucia.es/cultura/tabula/bitstream/20.500.11947/3890/1/AAA_2007_1293_garciapantoja_carteia.pdf"
+     "texto": "En Iulia Traducta, la Algeciras romana, todo un barrio se dedicaba a las conservas: uno de los mejor conocidos del Mediterráneo occidental. Sus piletas trabajaron del siglo I al V, el final de los mil años.",
+     "fuente": "https://juntadeandalucia.es/cultura/tabula/bitstream/20.500.11947/3890/1/AAA_2007_1293_garciapantoja_carteia.pdf",
+     "paso": "Un barrio entero"
+    },
+    {
+     "pieza": {
+      "articulo": "Horno Romano de El Gallinero",
+      "nombre": "gallinero",
+      "mun": "Puerto Real",
+      "lat": 36.53,
+      "lon": -6.1997,
+      "etiqueta": "Horno romano de El Gallinero"
+     },
+     "img": "File:Hornogallinero.jpg",
+     "buscar": "horno romano Puerto Real",
+     "texto": "Para viajar, el mar necesitaba ánforas, y la bahía se llenó de hornos. En El Gallinero, hoy en pleno Puerto Real, queda uno, rodeado de ánforas defectuosas. Ánforas de Puerto Real han aparecido en el sur de Inglaterra.",
+     "fuente": "https://juntadeandalucia.es/cultura/tabula/bitstream/20.500.11947/7469/1/AAA_1994_153_garc%c3%adavargas_-_c%c3%a1diz.pdf",
+     "paso": "Envasar"
+    },
+    {
+     "pieza": {
+      "nombre": "testaccio|olivillo",
+      "mun": "Cádiz",
+      "lat": 36.5345,
+      "lon": -6.3025,
+      "etiqueta": "Testaccio haliéutico de Gades"
+     },
+     "buscar": "Olivillo Cádiz",
+     "texto": "Y esto es lo que sobraba: un vertedero romano bajo El Olivillo, junto a La Caleta. Sus espinas cuentan que primero se pescaban atunes y caballas y, desde el siglo III, peces cada vez más pequeños: el mar se agotaba.",
+     "fuente": "https://books.ub.uni-heidelberg.de/propylaeum/catalog/view/999/1703/100915",
+     "paso": "Lo que sobraba"
     }
    ],
    "historias": [
@@ -441,12 +440,22 @@
     "https://labap.uca.es/wp-content/uploads/2025/09/SECTION-6.pdf",
     "https://revistas-new.uam.es/cupauam/article/download/1258/1232/2968",
     "https://revistas.um.es/apa/article/download/230401/177841/811381",
+    "https://www.andalucia.org/articles/post/la-costa-de-cadiz-celebra-en-mayo-la-llegada-del-atun-rojo/",
     "https://www.andalucia.org/en/cadiz-cultural-tourism-enclave-arqueologico-factoria-de-salazones",
     "https://www.diariobahiadecadiz.com/cadiz/los-restos-del-vertedero-romano-de-gades-hallados-durante-la-rehabilitacion-de-el-olivillo-ya-estan-musealizados-y-listos-para-las-visitas",
     "https://www.directoalpaladar.com/cultura-gastronomica/retorno-garum-estos-arqueologos-gaditanos-estan-recreando-condimento-apreciado-antigua-roma",
     "https://www.eldiario.es/consumoclaro/comer/garum-puedes-probar-receta-recuperada-antiguedad_1_8184833.amp.html",
     "https://www.juntadeandalucia.es/cultura/enclaves/sites/default/files/FOLLETO GADES WEB ING_1.pdf"
-   ]
+   ],
+   "seccion": {
+    "titulo": "La cadena, lugar por lugar",
+    "sub": "Cada sitio es un eslabón. «Pregúntale» y te habla la pieza."
+   },
+   "cierre": {
+    "t": "El mar ya se agotaba hace unos mil ochocientos años. Hoy el atún rojo sigue pasando cada primavera por el Estrecho, y en esta costa lo siguen esperando con la almadraba.",
+    "fuente": "https://www.andalucia.org/articles/post/la-costa-de-cadiz-celebra-en-mayo-la-llegada-del-atun-rojo/"
+   },
+   "pregunta": "¿Cómo se hacía el garum?"
   }
  ]
 }
