@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deméter con antorcha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+<style>
+/* VOICE: sala de museo, callada; la pieza habla y el 3D señala.
+   IDEA: la pantalla clásica de Ask Mona, con la escultura en 3D como avatar que se gira hacia lo que nombra.
+   PICTURE: el modelo de la Deméter sobre su altar, en un escenario de luz suave.
+   COLOUR and TYPE: piedra clara o sala en penumbra; acento verde de campo (Deméter, el grano). Inter en todo.
+   LAYOUT: una columna de móvil: escenario 3D, texto sincronizado, sugerencias, controles al alcance del pulgar. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3f1ec,#161718);--ink:light-dark(#1d1c1a,#f1efea);--soft:light-dark(#57544f,#b3afa8);
+ --line:light-dark(#dcd8cf,#2e2f31);--card:light-dark(#ffffff,#202123);--acc:light-dark(#4b6a29,#a9c47f);
+ --onacc:light-dark(#fff,#18200d);--stage:light-dark(radial-gradient(ellipse at 50% 35%,#fbfaf7,#e6e2d9 75%),radial-gradient(ellipse at 50% 35%,#2b2c2e,#161718 75%));
+ --sans:'Inter',system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:3px}
+.app{max-width:440px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px;min-height:48px}
+.top .name{flex:1;font-weight:600;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;visibility:hidden}
+[data-scr=call] .top .name{visibility:visible}
+.ico{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--soft);flex:none}
+.ico svg{width:22px;height:22px}
+#endBtn{visibility:hidden;height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:15px;flex:none}
+[data-scr=call] #endBtn{visibility:visible}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+.screen[hidden]{display:none}
+.stage{position:relative;border-radius:28px;background:var(--stage);overflow:hidden;flex:none}
+#cover .stage{flex:1 1 auto;min-height:240px}
+#call{overflow:hidden}
+#call .stage{height:clamp(190px,34vh,330px);transition:height .35s ease}
+#call .stage.small{height:clamp(120px,19vh,180px)}
+.read{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.stage model-viewer{position:absolute;inset:0;width:100%;height:100%;background:transparent;--poster-color:transparent;--progress-bar-color:var(--acc)}
+.pill{position:absolute;left:12px;bottom:12px;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--card);box-shadow:0 1px 0 var(--line);display:flex;align-items:center;gap:7px}
+.pill[hidden],.left[hidden]{display:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--soft)}
+[data-s=speaking] .dot{background:var(--acc);animation:pulse .9s ease-in-out infinite alternate}
+[data-s=listening] .dot{background:#c2410c;animation:pulse .6s ease-in-out infinite alternate}
+[data-s=thinking] .dot{background:var(--acc);animation:pulse .35s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(.7);opacity:.5}to{transform:scale(1.2);opacity:1}}
+.left{position:absolute;right:12px;top:12px;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--acc);color:var(--onacc);font-variant-numeric:tabular-nums}
+.credit{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--soft)}
+.cbody{padding:16px 2px 2px;display:flex;flex-direction:column;gap:6px}
+.chip{align-self:flex-start;margin:0;font-size:13px;font-weight:500;padding:5px 11px;border-radius:8px;border:1px solid var(--line);color:var(--soft)}
+h1{font:700 clamp(28px,8vw,34px)/1.08 var(--sans);margin:6px 0 0;letter-spacing:-.015em;text-wrap:balance}
+.sub{margin:0;color:var(--soft);font-size:15px}
+.hook{margin:8px 0 6px;font-size:19px;line-height:1.35;text-wrap:pretty}
+.big{height:60px;border:0;border-radius:30px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s}
+.big:active{transform:scale(.97)}
+.big svg{width:20px;height:20px}
+.cap{padding:14px 2px 6px;position:relative}
+.cap p{margin:0}
+.full{font-size:clamp(19px,5.3vw,21px);line-height:1.42;font-weight:450}
+.full .todo{color:var(--soft)}
+.yo{font-size:19px;font-style:italic;color:var(--soft)}
+.note{font-size:15px;color:var(--soft)}
+.sugs{display:flex;flex-direction:column;gap:7px;margin:8px 0 10px}
+.sugs.off .sug{opacity:.45;pointer-events:none}
+.sug{min-height:46px;text-align:left;padding:10px 16px;border:0;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;line-height:1.35}
+.sug.sk{height:46px;animation:sk 1.1s ease-in-out infinite alternate}
+@keyframes sk{from{opacity:.75}to{opacity:.3}}
+.hint{margin:0 0 10px;text-align:center;color:var(--soft);font-size:14px}
+.type{display:flex;gap:8px;margin-bottom:10px}
+.type[hidden],.hint[hidden]{display:none}
+.type input{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 18px;font:16px var(--sans)}
+.type button{height:48px;padding:0 18px;border-radius:24px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.ctrl{display:flex;justify-content:center;align-items:center;gap:22px;flex:none;padding-top:8px}
+.rb{width:58px;height:58px;border-radius:50%;border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;position:relative;flex:none}
+.rb svg{width:25px;height:25px}
+.rb.main{width:76px;height:76px;background:var(--ink);color:var(--bg);box-shadow:none}
+.rb.main svg{width:30px;height:30px}
+[data-s=listening] .rb.main{background:#c2410c;color:#fff}
+.rb[aria-pressed=true]::after{content:"";position:absolute;width:32px;height:2px;background:currentColor;transform:rotate(-45deg)}
+.nodic #micBtn{display:none}
+.nodic #kbBtn{width:76px;height:76px;background:var(--ink);color:var(--bg);box-shadow:none}
+#end{gap:0}
+#end h2{font:700 24px/1.15 var(--sans);margin:18px 0 4px}
+#end .state{margin:0;color:var(--soft);font-size:14px}
+.tk{list-style:none;margin:6px 0 0;padding:0}
+.tk li{padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}
+.coll{display:flex;gap:14px;align-items:center;margin-top:18px;padding:12px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.coll .thumb{width:72px;height:72px;border-radius:14px;background:var(--stage);flex:none;overflow:hidden}
+.coll .thumb img{width:100%;height:100%;object-fit:contain}
+.coll b{display:block;font-size:16px}.coll span{font-size:14px;color:var(--soft)}
+.acts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.ghost{height:52px;border-radius:26px;border:1px solid var(--line);background:none;font-weight:600;font-size:16px}
+.menu{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.3);padding:16px 20px calc(18px + env(safe-area-inset-bottom));z-index:10}
+.menu[hidden]{display:none}
+.mh{display:flex;justify-content:space-between;align-items:center}
+.menu h3{font:700 20px var(--sans);margin:0}
+.seg{display:flex;gap:8px;margin:10px 0}
+.seg button,.mrow button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:none;font-size:15px;padding:0 14px}
+.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.st{font-size:13px;color:var(--soft);margin:4px 0 0}
+.st a{color:inherit}
+@media (max-height:700px){#call .stage{height:26vh}#call .stage.small{height:16vh}.sug{min-height:42px;padding:8px 14px;font-size:15px}.rb{width:52px;height:52px}.rb.main,.nodic #kbBtn{width:66px;height:66px}.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-scr="cover" data-s="idle">
+  <header class="top">
+    <button id="endBtn" type="button">Terminar</button>
+    <div class="name">Deméter con antorcha</div>
+    <button class="ico" id="menuBtn" type="button" aria-label="Opciones de la prueba"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </header>
+
+  <section class="screen" id="cover">
+    <div class="stage" id="stageCover"></div>
+    <div class="cbody">
+      <p class="chip">Habla una IA · unos 3 minutos</p>
+      <h1>Deméter con antorcha</h1>
+      <p class="sub">Romana, siglo II · British Museum, Londres</p>
+      <p class="hook">Una diosa con una antorcha, de pie sobre el altar funerario de otra mujer.</p>
+      <button class="big" id="listenBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Escuchar</button>
+    </div>
+  </section>
+
+  <section class="screen" id="call" hidden>
+    <div class="stage" id="stageCall">
+      <div class="pill" id="pill"><span class="dot"></span><span id="stateTxt"></span></div>
+      <div class="left" id="left" hidden></div>
+    </div>
+    <div class="read" id="read">
+      <div class="cap" id="cap" aria-live="polite"></div>
+      <div class="sugs" id="sugs"></div>
+      <form class="type" id="typeForm" hidden><input id="q" type="text" autocomplete="off" placeholder="Escríbele…" aria-label="Escribe tu pregunta"><button type="submit">Enviar</button></form>
+      <p class="hint" id="hint">Pregúntale hablando o escribiendo.</p>
+    </div>
+    <div class="ctrl">
+      <button class="rb" id="kbBtn" type="button" aria-label="Escribir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></svg></button>
+      <button class="rb main" id="micBtn" type="button" aria-label="Hablar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+      <button class="rb" id="muteBtn" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/></svg></button>
+    </div>
+  </section>
+
+  <section class="screen" id="end" hidden>
+    <p class="state"><span id="endLbl">Conversación terminada</span> · <span id="dur">00:00</span></p>
+    <h2>Lo que te llevas</h2>
+    <ul class="tk" id="temas"></ul>
+    <div class="coll"><div class="thumb"><img id="thumb" alt="Deméter con antorcha, en 3D"></div><div><b>Deméter con antorcha</b><span>Añadida a tu colección. Puedes girarla y seguir hablando con ella desde casa.</span></div></div>
+    <div class="acts">
+      <button class="big" id="homeBtn" type="button">Seguir desde casa</button>
+      <button class="ghost" id="againBtn" type="button">Volver a escuchar</button>
+    </div>
+  </section>
+
+  <div class="menu" id="menu" hidden>
+    <div class="mh"><h3>Prueba</h3><button class="ico" id="closeMenu" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="seg"><button type="button" data-av="3d">Avatar 3D</button><button type="button" data-av="fija">Imagen fija</button></div>
+    <div class="mrow"><button type="button" id="resetBtn">Volver a empezar</button><button type="button" id="forgetBtn">Borrar colección</button></div>
+    <div class="mrow" style="flex-direction:column;align-items:stretch"><label class="st" for="gkey">Clave de la API de Gemini (para que conteste)</label><input id="gkey" type="password" autocomplete="off" placeholder="Pega aquí tu clave" style="height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);padding:0 12px;font:16px var(--sans)"><label class="st" for="gmodel">Modelo</label><input id="gmodel" type="text" autocomplete="off" style="height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);padding:0 12px;font:16px var(--sans)"><button type="button" id="gsave">Guardar</button></div>
+    <p class="st" id="st1"></p><p class="st" id="st2"></p>
+    <p class="st">Versión para GitHub Pages: voz y dictado del navegador; respuestas con tu clave de Gemini, que se guarda solo en este navegador. Prototipo. El inicio lo he escrito yo y es provisional. Modelo 3D: Scan the World (MyMiniFactory), licencia CC BY-NC-SA 4.0, aligerado para la web. La estatua está en el British Museum (1836,1008.2).</p>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const app=$('app'),read=$('read'),stageCall=$('stageCall'),cap=$('cap'),sugs=$('sugs'),stateTxt=$('stateTxt'),typeForm=$('typeForm'),q=$('q'),hint=$('hint');
+const INICIO=[
+ {t:'Soy una Deméter de mármol, romana, con una antorcha en la mano izquierda.',m:'antorcha'},
+ {t:'Mírame la cara: la nariz no es mía, me la pusieron siglos después.',m:'cara'},
+ {t:'Y mira lo que piso: no es mi pedestal.',m:'altar'},
+ {t:'Es el altar que un hijo le hizo a su madre, en Roma.',m:'altar'},
+ {t:'Al altar y a mí nos juntaron mucho después.',m:'entera'}];
+const INICIO_TXT=INICIO.map(x=>x.t).join(' ');
+const VISTAS={entera:[250,82,1.8,0],cara:[252,84,.37,.43],antorcha:[222,80,.84,.17],altar:[252,86,.95,-.28],lado:[318,84,.95,-.28]};
+const SITIO='Alguien se ha detenido, de pie, delante de mí, y me escucha. Quizá no sabe nada de mí.';
+const CASA='Alguien que estuvo delante de mí sigue hablando conmigo desde casa. Me ve en una copia en 3D en su pantalla.';
+const MATERIAL=`ASÍ ERES
+- Una estatua pequeña de mármol de Deméter, romana, del siglo II d. C. Mides unos 90 cm.
+- Llevas una antorcha en la mano izquierda.
+- Tu nariz y la diadema que llevas en la cabeza (la stephane) son restauraciones posteriores, no son originales.
+- Estás de pie sobre un altar funerario romano que no se hizo para ti.
+- El altar tiene en el frente un marco con dos columnas de estrías en espiral, con capiteles de delfines de los que cuelga una parra que rodea la inscripción; debajo, una pantera junto a un cuerno para beber con cabeza de cabra. A cada lado, un grifo grande junto a un carcaj y un laurel.
+
+LO QUE SE SABE DE TI
+- Se cree que vienes de Atenas, donde te encontraron junto a estatuas de Poseidón y de Cibeles.
+- J. S. Gaskoin te regaló al British Museum en 1836.
+- El altar se encontró hacia 1510 en una viña junto a la Puerta Apia, en Roma. Es del siglo II. Estuvo en la colección del duque de Blacas.
+- La inscripción dice: «A Annia Isias, madre dulcísima, Sergio Asinio Faino [hizo este monumento]».
+- Annia Isias había sido esclava de la familia Annia y fue liberada. Su hijo, Sergio Asinio Faino, también nació esclavo y fue liberado.
+- Poner estatuas sobre altares antiguos fue una moda de coleccionistas. En Gran Bretaña, Charles Townley (1737-1805) fue de los primeros en hacerlo en su casa de Londres.
+- Deméter es la diosa del grano, de la cosecha y de la fertilidad de la tierra, y del ciclo de las estaciones.
+- Se la representa con antorcha porque buscó de noche a su hija Perséfone, raptada por Hades. Según el Himno homérico a Deméter, la buscó nueve días por la tierra con antorchas encendidas.
+- Deméter y Perséfone eran el centro de los Misterios de Eleusis, cerca de Atenas.
+- Su equivalente romana es Ceres. De Ceres viene la palabra «cereal».
+
+LO QUE YA SE HA VISTO AL JUNTAR
+- Coincide que tú, una madre que buscó a su hija, estás sobre la tumba que un hijo hizo para su madre. No se hicieron para estar juntas: os juntaron siglos después.
+- Coincide que una de las estatuas con las que te encontraron era Cibeles, la misma diosa de la fuente de Cibeles de Madrid.
+
+LO QUE TAMBIÉN SE SABE, POR SI TE PREGUNTAN
+- Tu número en el British Museum es 1836,1008.2.`;
+const MAT_SITIO='- Quien está delante puede leer la inscripción en el frente del altar.';
+const MAT_CASA='- En la copia 3D que ve la persona, la inscripción del altar no se lee: el escaneo no la recoge.';
+const FORMATO=`CÓMO CONTESTAS
+Cuando la persona no sabe qué preguntarte, le ofreces algo tuyo.
+Responde solo con un objeto JSON, sin nada fuera de él:
+{"texto":"…","sugerencias":["…","…","…"],"tema":"…","idioma":"…","mirar":"…"}
+- texto: lo que dices en voz alta, en el idioma de la persona, en frases que se oyen bien, sin markdown ni listas. A veces terminas con algo dicho que deja una pregunta en el aire.
+- sugerencias: tres preguntas que despierta lo que acabas de decir, escritas como las diría esta persona y en su idioma. La tercera puede abrir otro hilo.
+- tema: de dos a cinco palabras con lo que ha descubierto en este turno, en su idioma.
+- idioma: el código del idioma de la persona, como «es» o «en».
+- mirar: si lo que dices señala una parte de ti, una de estas: entera, cara, antorcha, altar, lado. Si no, vacío.`;
+const fijo=modo=>`Soy una escultura: «Deméter con antorcha», romana, en el British Museum de Londres.
+Miro a quien pasa con los ojos de Tilden: en cada detalle, una vida.
+${modo==='casa'?CASA:SITIO}
+
+${MATERIAL}
+${modo==='casa'?MAT_CASA:MAT_SITIO}
+
+${FORMATO}`;
+
+const CAP=180,KH='hh-demeter-v1';
+let tts=null,dic=null,smp=null,dicKnown=false,smpP=null,synth=('speechSynthesis' in window)?window.speechSynthesis:null;
+let modo='sitio',av='3d',hist=[],preguntas=[],temas=[],sugsNow=[],cur=null,tok=0,busy=false,started=false,listening=false,buf='',interim='',pendingQ='',note='',muted=false,t0=0,clk=0,silT=0,quietT=0,actos=0,silencioHecho=false,endPending=false,vistaPend=null;
+
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const frases=t=>(String(t).match(/[^.!?…]+(?:[.!?…]+["»”)]*|$)/g)||[String(t)]).map(s=>s.trim()).filter(Boolean);
+const guardar=()=>{try{localStorage.setItem(KH,JSON.stringify({hist,preguntas,temas,sugsNow,coleccion:true}))}catch(e){}};
+const leer=()=>{try{return JSON.parse(localStorage.getItem(KH)||'null')}catch(e){return null}};
+function show(id){app.dataset.scr=id;for(const s of ['cover','call','end'])$(s).hidden=s!==id;ponerVisor(id)}
+
+/* ---------- 3D ---------- */
+const mv=document.createElement('model-viewer');
+mv.setAttribute('src','torch.glb');mv.setAttribute('alt','Deméter con antorcha sobre su altar, en 3D');
+mv.setAttribute('camera-orbit','250deg 82deg auto');mv.setAttribute('field-of-view','30deg');mv.setAttribute('min-camera-orbit','auto auto 1m');mv.setAttribute('min-field-of-view','10deg');
+mv.setAttribute('interaction-prompt','none');mv.setAttribute('shadow-intensity','0.8');mv.setAttribute('exposure','1.05');mv.setAttribute('interpolation-decay','120');mv.setAttribute('touch-action','pan-y');
+let mvListo=false,toqueT=0,ultToque=0;
+mv.addEventListener('load',()=>{mvListo=true;mirar('entera',true);setTimeout(()=>{try{$('thumb').src=mv.toDataURL('image/png')}catch(e){}},400)});
+mv.addEventListener('pointerdown',()=>{ultToque=Date.now()});
+function ponerVisor(id){const st=id==='cover'?$('stageCover'):id==='call'?$('stageCall'):null;if(st&&mv.parentNode!==st)st.prepend(mv);aplicarAvatar()}
+function aplicarAvatar(){
+  const tres=av==='3d';
+  if(tres){mv.setAttribute('camera-controls','');}else{mv.removeAttribute('camera-controls');}
+  const giro=tres&&app.dataset.scr==='cover';if(giro){mv.setAttribute('auto-rotate','');mv.setAttribute('rotation-per-second','12deg')}else mv.removeAttribute('auto-rotate');
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',String(b.dataset.av===av));
+}
+function mirar(v,salto){
+  if(!mvListo||!VISTAS[v])return;if(av!=='3d'&&!salto)v='entera';
+  if(Date.now()-ultToque<5000&&!salto)return;
+  const[t,ph,rf,yf]=VISTAS[v],c=mv.getBoundingBoxCenter(),d=mv.getDimensions();
+  mv.cameraTarget=`${c.x}m ${c.y+d.y*yf}m ${c.z}m`;mv.cameraOrbit=`${t}deg ${ph}deg ${d.y*rf}m`;mv.fieldOfView='30deg';
+  if(salto)mv.jumpCameraToGoal();
+  else if(v!=='entera'&&app.dataset.scr==='call'){senalando=true;stageCall.classList.remove('small');clearTimeout(senalaT);senalaT=setTimeout(()=>{senalando=false;ajustar()},4500)}
+}
+
+/* ---------- texto y estado ---------- */
+function setState(s){app.dataset.s=s;stateTxt.textContent={speaking:'Hablando…',listening:'Te escucho…',thinking:'Pensando…',idle:modo==='casa'?'Desde casa':'En la sala'}[s]||'';drawCap()}
+function drawCap(){
+  cap.textContent='';
+  if(listening){cap.append(el('p','yo',(buf+' '+interim).trim()||'Te escucho…'));return}
+  if(pendingQ){cap.append(el('p','yo','«'+pendingQ+'»'));return}
+  if(note){cap.append(el('p','note',note));return}
+  if(!cur)return;
+  const p=el('p','full');cur.f.forEach((s,i)=>{const done=cur.i>=cur.f.length||i<=cur.i;p.append(el('span',done?'said':'todo',s+' '))});cap.append(p);
+  const said=p.querySelectorAll('.said');if(said.length&&cur.i<cur.f.length){const sp=said[said.length-1];read.scrollTop=Math.max(0,sp.offsetTop+sp.offsetHeight-read.clientHeight+12)}else if(cur.i<0)read.scrollTop=0;
+  ajustar();
+}
+let senalaT=0,senalando=false;
+function ajustar(){requestAnimationFrame(()=>{const desborda=read.scrollHeight>read.clientHeight+6;stageCall.classList.toggle('small',desborda&&!senalando)})}
+read.addEventListener('scroll',()=>{if(read.scrollTop>8&&!senalando)stageCall.classList.add('small')},{passive:true});
+function renderSugs(list,loading){
+  sugs.textContent='';sugs.classList.toggle('off',busy);
+  if(loading){for(let i=0;i<3;i++)sugs.append(el('div','sug sk'));return}
+  for(const t of list){const b=el('button','sug',t);b.type='button';b.onclick=()=>preguntar(t);sugs.append(b)}
+}
+
+/* ---------- voz ---------- */
+function callar(){clearTimeout(quietT);tok++;try{tts&&tts.stop()}catch(e){}try{synth&&synth.cancel()}catch(e){}if(cur)cur.i=cur.f.length}
+function vozNav(lang){const vs=synth.getVoices(),l=lang==='es'?'es-ES':lang;return vs.find(v=>v.lang===l)||vs.find(v=>v.lang&&v.lang.startsWith(lang))||null}
+function hablarNav(f,lang,my,onI){return new Promise(res=>{let i=0;const next=()=>{if(my!==tok||i>=f.length)return res();const u=new SpeechSynthesisUtterance(f[i]);u.lang=lang==='es'?'es-ES':lang;const v=vozNav(lang);if(v)u.voice=v;u.onstart=()=>{if(my===tok)onI(i)};u.onend=u.onerror=()=>{i++;next()};synth.speak(u)};next()})}
+let alLinea=null;
+async function decir(text,lang,vistas){
+  const my=++tok;note='';pendingQ='';lang=(lang||'es').slice(0,5);
+  cur={f:Array.isArray(text)?text:frases(text),i:-1};
+  const enLinea=i=>{if(my!==tok)return;cur.i=i;drawCap();const v=vistas&&vistas[i];if(v)mirar(v)};
+  if(vistas&&vistas[0])mirar(vistas[0]);
+  if(muted||(!tts&&!synth)){cur.i=cur.f.length;setState('idle');return fin(my)}
+  cur.i=0;setState('speaking');enLinea(0);
+  if(tts){alLinea=enLinea;try{await tts.speak(cur.f.map((s,i)=>({text:s,language:lang,id:String(i)})))}catch(e){if(e&&e.code==='not_granted'){tts=null;estado()}}}
+  else await hablarNav(cur.f,lang,my,enLinea);
+  if(my===tok){cur.i=cur.f.length;setState('idle');fin(my)}
+}
+function fin(my){if(my!==tok)return;if(endPending)setTimeout(()=>{if(endPending&&!$('call').hidden&&!busy&&!listening)colgar()},1500);else vigilarSilencio()}
+
+/* ---------- motor ---------- */
+function parse(s){const m=String(s).match(/\{[\s\S]*\}/);if(!m)return{texto:String(s)};try{return JSON.parse(m[0])}catch(e){return{texto:String(s)}}}
+function norm(o){o=o||{};return{texto:String(o.texto||'').trim(),sugerencias:(Array.isArray(o.sugerencias)?o.sugerencias:[]).map(String).map(s=>s.trim()).filter(Boolean).slice(0,3),tema:String(o.tema||'').trim(),idioma:String(o.idioma||'es').trim()||'es',mirar:String(o.mirar||'').trim().toLowerCase()}}
+async function pedir(turno){
+  const msgs=[{role:'user',content:fijo(modo)+'\n\nAlguien acaba de empezar a escucharte.'},{role:'assistant',content:JSON.stringify({texto:INICIO_TXT,sugerencias:[],tema:'',idioma:'es',mirar:''})}].concat(hist.slice(-10),[{role:'user',content:turno}]);
+  let out;
+  if(typeof smp.json==='function')out=await smp.json(msgs,{modelTier:'default'});else out=(await smp(msgs,{modelTier:'default'})).text;
+  return norm(typeof out==='string'?parse(out):out);
+}
+async function primeras(){
+  renderSugs([],true);const s=smp||(smpP&&await smpP);if(!s){renderSugs([]);return}
+  try{const r=await pedir('LA PERSONA\n- Todavía no te ha dicho nada.\n\nTodavía no te ha dicho nada. Deja el texto vacío y escribe solo las tres primeras sugerencias.');if(!preguntas.length){sugsNow=r.sugerencias;renderSugs(sugsNow)}}catch(e){if(!preguntas.length)renderSugs([])}
+}
+async function preguntar(text){
+  text=String(text||'').trim();if(!text||busy)return;
+  if(!started)arrancar(false);
+  busy=true;callar();preguntas.push(text);hint.hidden=true;typeForm.hidden=true;pendingQ=text;setState('thinking');renderSugs(sugsNow);
+  const ultimo=modo==='sitio'&&Date.now()-t0>=(CAP-40)*1000;if(ultimo)endPending=true;
+  const turno='LA PERSONA\n- Lo que ya te ha preguntado: '+(preguntas.slice(0,-1).join(' / ')||'nada todavía')+(ultimo?'\n- Os queda menos de un minuto: este es tu último turno.':'')+'\n\nLO QUE TE DICE AHORA: '+text;
+  try{
+    if(!smp)throw{code:'none'};
+    const r=await pedir(turno);
+    hist.push({role:'user',content:turno},{role:'assistant',content:JSON.stringify(r)});
+    if(r.tema&&!temas.includes(r.tema))temas.push(r.tema);
+    if(r.sugerencias.length)sugsNow=r.sugerencias;
+    busy=false;renderSugs(sugsNow);guardar();
+    if(r.texto)decir(r.texto,r.idioma,r.mirar?[r.mirar]:null);else{pendingQ='';setState('idle')}
+  }catch(e){
+    busy=false;pendingQ='';preguntas.pop();
+    note=e&&e.code==='rate_limited'?'Demasiadas preguntas seguidas. Espera un momento y vuelve a probar.':e&&e.code==='no_key'?'Para que conteste, pon tu clave de Gemini en el menú ⋯. Se guarda solo en este navegador.':'No he podido conectar con el motor de respuestas. Vuelve a probar.';
+    setState('idle');renderSugs(sugsNow);
+  }
+}
+function vigilarSilencio(){clearTimeout(quietT);if(endPending||silencioHecho||!started||muted||(!tts&&!synth)||!smp)return;quietT=setTimeout(silencio,10000)}
+async function silencio(){
+  if(silencioHecho||busy||listening||!typeForm.hidden||app.dataset.s!=='idle'||$('call').hidden)return;
+  silencioHecho=true;const a0=actos;
+  const turno='LA PERSONA\n- Lo que ya te ha preguntado: '+(preguntas.join(' / ')||'nada todavía')+'\n\nLO QUE TE DICE AHORA: (nada; lleva un rato en silencio delante de ti)';
+  try{const r=await pedir(turno);if(a0!==actos||busy||listening||app.dataset.s!=='idle'||$('call').hidden)return;
+    hist.push({role:'user',content:turno},{role:'assistant',content:JSON.stringify(r)});if(r.tema&&!temas.includes(r.tema))temas.push(r.tema);
+    if(r.sugerencias.length){sugsNow=r.sugerencias;renderSugs(sugsNow)}if(r.texto)decir(r.texto,r.idioma,r.mirar?[r.mirar]:null)}catch(e){}
+}
+function tono(sube){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime;(sube?[587,880]:[784,523]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s0=t+i*.11;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.1,s0+.02);g.gain.exponentialRampToValueAtTime(.001,s0+.16);o.connect(g);g.connect(ac.destination);o.start(s0);o.stop(s0+.18)})}catch(e){}try{navigator.vibrate&&navigator.vibrate(sube?30:15)}catch(e){}}
+let ac=null;
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{actos++;clearTimeout(quietT)},true);
+
+/* ---------- flujo ---------- */
+function tick(){const ms=Date.now()-t0;if(modo!=='sitio')return;const left=Math.max(0,CAP*1000-ms),L=$('left');
+  if(left<=30000&&!$('call').hidden){L.textContent='Quedan '+mmss(left);L.hidden=false}else L.hidden=true;
+  if(left<=0&&!busy&&!listening&&typeForm.hidden&&app.dataset.s==='idle'&&!$('call').hidden)colgar()}
+function arrancar(hablar){started=true;t0=Date.now();clearInterval(clk);clk=setInterval(tick,1000);if(hablar!==false&&modo==='sitio')decir(INICIO.map(x=>x.t),'es',INICIO.map(x=>x.m));primeras()}
+function empezar(){modo='sitio';hist=[];preguntas=[];temas=[];sugsNow=[];silencioHecho=false;endPending=false;show('call');hint.hidden=false;hint.textContent=textoAviso();stageCall.classList.remove('small');renderSugs([],true);arrancar()}
+function colgar(){callar();silencioHecho=true;endPending=false;$('left').hidden=true;if(listening){listening=false;try{dic.stop()}catch(e){}}clearInterval(clk);
+  $('endLbl').textContent=modo==='casa'?'Conversación desde casa':'Conversación terminada';$('dur').textContent=mmss(Date.now()-t0);
+  const ul=$('temas');ul.textContent='';if(temas.length)for(const t of temas)ul.append(el('li','',t));else ul.append(el('li','',preguntas.length?'Esta vez no ha salido ningún tema nuevo.':'No le preguntaste nada esta vez.'));
+  guardar();show('end');mirar('entera',true)}
+function desdeCasa(){
+  modo='casa';silencioHecho=true;endPending=false;show('call');t0=Date.now();started=true;clearInterval(clk);
+  cur=null;note='Desde casa. La tienes en 3D: gírala con el dedo y sigue preguntándole.';hint.hidden=true;setState('idle');renderSugs(sugsNow);mirar('entera',true);
+}
+function reset(){callar();if(listening){listening=false;try{dic.stop()}catch(e){}}clearInterval(clk);modo='sitio';hist=[];preguntas=[];temas=[];sugsNow=[];cur=null;note='';pendingQ='';busy=false;started=false;buf='';interim='';silencioHecho=false;endPending=false;$('left').hidden=true;typeForm.hidden=true;setState('idle');show('cover');mirar('entera',true)}
+function cerrarDictado(){if(!listening)return;listening=false;clearTimeout(silT);const t=(buf+' '+interim).trim();buf='';interim='';if(t){tono(false);preguntar(t)}else setState('idle')}
+async function pararDictado(){clearTimeout(silT);try{await dic.stop()}catch(e){}cerrarDictado()}
+function armar(){clearTimeout(silT);silT=setTimeout(()=>{if(listening&&(buf||interim))pararDictado()},2200)}
+function abrirTeclado(sinDictado){typeForm.hidden=false;q.placeholder=sinDictado?'Aquí no hay dictado: escríbele…':'Escríbele…';q.focus()}
+function estado(){$('st1').textContent='Voz: '+(tts?'de Claude':synth?'del navegador':'sin voz (solo texto)')+' · Dictado: '+(dic?'sí':dicKnown?'no, solo teclado':'comprobando…');$('st2').textContent='Respuestas: '+(smp?(window.claude?'generadas por Claude':(lget(GK,'')?'con Gemini ('+lget(GM,GDEF)+')':'falta la clave de Gemini')):'no disponibles aquí')+' · 3D: '+(mvListo?'cargado':'cargando…')}
+function textoAviso(){return dicKnown&&!dic?'Escríbele o toca una sugerencia.':'Pregúntale hablando o escribiendo.'}
+function micState(){app.classList.toggle('nodic',dicKnown&&!dic);hint.textContent=textoAviso()}
+
+$('listenBtn').onclick=empezar;
+$('endBtn').onclick=colgar;
+$('againBtn').onclick=empezar;
+$('homeBtn').onclick=desdeCasa;
+$('micBtn').onclick=()=>{
+  if(!dic){abrirTeclado(true);return}
+  if(listening){pararDictado();return}
+  if(busy)return;
+  callar();buf='';interim='';tono(true);
+  let p;try{p=dic.start()}catch(e){abrirTeclado(true);return}
+  listening=true;typeForm.hidden=true;setState('listening');
+  Promise.resolve(p).catch(e=>{listening=false;setState('idle');if(e&&e.code==='not_granted'){dic=null;micState();estado();abrirTeclado(true)}});
+};
+$('kbBtn').onclick=()=>{if(!typeForm.hidden){typeForm.hidden=true;return}if(!busy){callar();if(cur)setState('idle')}abrirTeclado(dicKnown&&!dic)};
+typeForm.onsubmit=e=>{e.preventDefault();const t=q.value;q.value='';preguntar(t)};
+$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').setAttribute('aria-pressed',String(muted));if(muted){callar();setState('idle')}};
+$('menuBtn').onclick=()=>{estado();$('menu').hidden=!$('menu').hidden};
+$('closeMenu').onclick=()=>{$('menu').hidden=true};
+$('resetBtn').onclick=()=>{$('menu').hidden=true;reset()};
+$('forgetBtn').onclick=()=>{try{localStorage.removeItem(KH)}catch(e){}$('menu').hidden=true;reset()};
+for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{av=b.dataset.av;aplicarAvatar();mirar('entera',true)};
+
+function enchufarDictado(d){dic=d;try{d.onPartial(({text})=>{if(!listening)return;interim=text||'';drawCap();armar()});d.onFinal(({text})=>{if(!listening)return;buf=(buf+' '+(text||'')).trim();interim='';drawCap();armar()});d.onState(({state})=>{if(state==='idle')cerrarDictado()})}catch(e){}}
+let iniciado=false;
+function conectar(){
+  if(iniciado||!(window.claude&&window.claude.use))return false;iniciado=true;
+  const use=n=>Promise.resolve().then(()=>window.claude.use(n)).catch(()=>null);
+  use('tts').then(t=>{if(t){tts=t;try{t.onLine(({id})=>{if(id!=null&&alLinea)alLinea(+id)})}catch(e){}}estado()});
+  use('dictation').then(d=>{dicKnown=true;if(d)enchufarDictado(d);micState();estado()});
+  smpP=use('sample').then(s=>{smp=s;estado();return s});
+  return true;
+}
+function dictadoLocal(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let r=null,cbP=()=>{},cbF=()=>{},cbS=()=>{};
+  return{start(){r=new SR();r.lang='es-ES';r.interimResults=true;r.continuous=true;
+      r.onresult=e=>{let f='',pa='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)f+=x[0].transcript;else pa+=x[0].transcript}if(f)cbF({text:f});if(pa)cbP({text:pa})};
+      r.onend=()=>cbS({state:'idle',reason:'stopped'});r.onerror=ev=>cbS({state:'idle',reason:ev.error});r.start();cbS({state:'listening'});return Promise.resolve()},
+    stop(){try{r&&r.stop()}catch(e){}return Promise.resolve()},onPartial(f){cbP=f},onFinal(f){cbF=f},onState(f){cbS=f}}}
+const GK='hh-gemini-key',GM='hh-gemini-model',GDEF='gemini-3.8-flash';
+const lget=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+function geminiLocal(){return async(msgs)=>{const key=lget(GK,'');if(!key)throw{code:'no_key'};
+  const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{responseMimeType:'application/json',temperature:0.9}};
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(lget(GM,GDEF))+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw{code:'red'}}
+  if(r.status===429)throw{code:'rate_limited'};if(!r.ok)throw{code:'http_'+r.status};
+  const j=await r.json();const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];return{text:parts.map(p=>p.text||'').join('')}}}
+function modoLocal(){if(iniciado)return;iniciado=true;const d=dictadoLocal();dicKnown=true;if(d)enchufarDictado(d);smp=geminiLocal();smpP=Promise.resolve(smp);micState();estado()}
+$('gkey').value=lget(GK,'');$('gmodel').value=lget(GM,GDEF);
+$('gsave').onclick=()=>{try{localStorage.setItem(GK,$('gkey').value.trim());localStorage.setItem(GM,$('gmodel').value.trim()||GDEF)}catch(e){}$('gsave').textContent='Guardado';setTimeout(()=>{$('gsave').textContent='Guardar'},1500);estado()};
+if(!conectar()){addEventListener('load',()=>{if(!conectar())setTimeout(()=>{if(!conectar())modoLocal()},1500)})}
+if(synth){try{synth.getVoices()}catch(e){}}
+const prev=leer();if(prev&&prev.coleccion){hist=prev.hist||[];preguntas=prev.preguntas||[];temas=prev.temas||[];sugsNow=prev.sugsNow||[]}
+show('cover');setState('idle');estado();
+if(prev&&prev.coleccion){const b=el('button','ghost','Seguir hablando desde casa');b.type='button';b.style.marginTop='8px';b.onclick=desdeCasa;document.querySelector('#cover .cbody').append(b)}
+}
+</script>
+</body>
+</html>
