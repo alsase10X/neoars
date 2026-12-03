@@ -72,6 +72,10 @@
   {
    "id": "fueros-v7-1",
    "n": "Fueros · v7-1 (tema, tres subtemas y el resto al fondo)"
+  },
+  {
+   "id": "fueros-v8a",
+   "n": "Fueros · v8a (v7-1 + para qué me hicieron y qué me pasa hoy)"
   }
  ],
  "reglas": [
@@ -194,6 +198,10 @@
   {
    "id": "v7-1",
    "n": "Reglas: v7-1 (v7 + hechos agrupados bajo los subtemas)"
+  },
+  {
+   "id": "v8",
+   "n": "Reglas: v8 (identidad: para qué me hicieron, tema y hoy; sin Tilden)"
   }
  ]
 }
