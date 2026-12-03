@@ -68,6 +68,10 @@
   {
    "id": "fueros-v7",
    "n": "Fueros · v7 (fueros-chispas con tema)"
+  },
+  {
+   "id": "fueros-v7-1",
+   "n": "Fueros · v7-1 (tema, tres subtemas y el resto al fondo)"
   }
  ],
  "reglas": [
@@ -186,6 +190,10 @@
   {
    "id": "v7",
    "n": "Reglas: v7 (2.0 + tema: lo que la pieza cree de sí misma)"
+  },
+  {
+   "id": "v7-1",
+   "n": "Reglas: v7-1 (v7 + hechos agrupados bajo los subtemas)"
   }
  ]
 }
