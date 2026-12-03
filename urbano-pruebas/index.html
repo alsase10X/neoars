@@ -2284,6 +2284,7 @@ function promptChat(){
     // Pruebas: la descripción de la pieza y sus hechos tal cual, sin identificadores ni fuentes y sin caer en la ficha si no hay base
     descripcion:OBRA.descripcion || '', dentro:OBRA.dentro || '',
     hechos:hechosPrompt().map(b => `- ${b.t}`).join('\n'),
+    hechosTema:hechosTemaPrompt(),   // pruebas v7-1: los mismos hechos, agrupados bajo los subtemas de la pieza
     fondo:fondoPrompt().map(b => `- ${b.t}`).join('\n'),   // pruebas: lo que se sabe responder si preguntan (no es la imagen de fondo de la pieza)
     relaciones:(OBRA.relaciones || []).map(r => `- ${r.t || r}`).join('\n'),   // pruebas v2b: relaciones comprobadas, como material
     rol:MED(MEDG()).rol || R.rolPorDefecto || '',
@@ -2304,6 +2305,15 @@ function hechosPrompt(){
   const P = OBRA._personaje, usa = new Set(OBRA.usa || []);
   const t = (OBRA.base || []).filter(x => x && x.t && x.uso !== 'fondo').concat(P ? (P.hechos || []).filter(x => x.uso === 'ficha' || usa.has(x.id)) : []);
   return t.filter(x => x.uso === 'ficha').concat(t.filter(x => x.uso !== 'ficha'));
+}
+// Pruebas v7-1: cada subtema de la pieza (OBRA.subtemas) va como una línea, con sus hechos debajo: los que llevan «sub»,
+// contando desde 1. Los hechos sin subtema van primero, sin encabezado. Una pieza sin subtemas da lo mismo que {hechos}.
+function hechosTemaPrompt(){
+  const H = hechosPrompt(), S = OBRA.subtemas || [], linea = b => `- ${b.t}`;
+  if(!S.length) return H.map(linea).join('\n');
+  const sueltos = H.filter(b => !(b.sub >= 1 && b.sub <= S.length)).map(linea).join('\n');
+  const grupos = S.map((s, i) => [String(s.t || s), ...H.filter(b => b.sub === i + 1).map(linea)].join('\n'));
+  return [sueltos, ...grupos].filter(Boolean).join('\n\n');
 }
 function fondoPrompt(){
   const b = (OBRA.base || []).filter(x => x && x.t && x.uso === 'fondo'), P = OBRA._personaje, usa = new Set(OBRA.usa || []);
