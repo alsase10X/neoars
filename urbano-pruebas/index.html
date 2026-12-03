@@ -2277,6 +2277,7 @@ function promptChat(){
   const R = REGLAS(); if(!R) return '';
   const d = {
     titulo:OBRA.titulo, autor:OBRA.autor, fecha:OBRA.fecha, tema:OBRA.tema || '',
+    para:OBRA.para || '', hoy:OBRA.hoy || '',   // pruebas v8: para qué hicieron la pieza y qué le pasa hoy a eso
     pieza:OBRA.pieza || '', lugar:(OBRA.lugar && OBRA.lugar.dir) || OBRA.dir || '', representa:OBRA.representa || '',
     zonas:Object.values(OBRA.zonas).map(z => `- ${z.n}${z.vista ? ': ' + z.vista : ''}`).join('\n'),
     base:BASE().map(b => `[${b.id}] ${b.f}: ${b.t}`).join('\n'),
