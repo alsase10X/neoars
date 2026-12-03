@@ -64,6 +64,10 @@
   {
    "id": "santa-sabina-met",
    "n": "Santa Sabina (Met) · fuentes públicas, para comparar"
+  },
+  {
+   "id": "fueros-v7",
+   "n": "Fueros · v7 (fueros-chispas con tema)"
   }
  ],
  "reglas": [
@@ -178,6 +182,10 @@
   {
    "id": "v2-0",
    "n": "Reglas: 2.0 (plantilla del poema + material + fondo)"
+  },
+  {
+   "id": "v7",
+   "n": "Reglas: v7 (2.0 + tema: lo que la pieza cree de sí misma)"
   }
  ]
 }
