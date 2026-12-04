@@ -23,6 +23,13 @@ header.barra button{padding:.35rem .8rem}
 .ed{max-width:44rem}
 .ed label{font-size:.85rem}
 .ed textarea{field-sizing:content;min-height:5rem}
+header.barra a[role=button]{padding:.35rem .8rem;font-size:.85rem;margin:0}
+#gUnidades{display:flex;flex-direction:column;gap:.3rem;margin:.4rem 0 .6rem}
+#gUnidades label{display:flex;gap:.6rem;align-items:center;padding:.35rem .6rem;border:1px solid var(--pico-muted-border-color);border-radius:var(--pico-border-radius);margin:0;font-size:.9rem;cursor:pointer}
+#gUnidades input{margin:0;flex:none}
+#gUnidades .av{width:2rem;height:2rem;border-radius:50%;object-fit:cover;flex:none;background:var(--pico-muted-border-color);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+#gUnidades .n{flex:1}
+#gUnidades small{font-size:.78rem;color:var(--pico-del-color)}
 #cLogoVer{display:flex;align-items:center;gap:.8rem;margin:.3rem 0 .6rem}
 #cLogoVer img{max-height:4.5rem;max-width:14rem;background:#fff;padding:.3rem;border-radius:.4rem;border:1px solid var(--pico-muted-border-color)}
 #cLogoVer button{width:auto;margin:0;padding:.2rem .65rem;font-size:.8rem}
@@ -126,9 +133,35 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
     </header>
     <div class="cab"><h2>Unidades</h2></div>
     <div id="filas"></div>
+    <div class="cab"><h2>Grupos</h2><button type="button" class="secondary outline" id="nuevoGrupo">Nuevo grupo</button></div>
+    <p class="nota" style="margin:.2rem 0 0">Rutas o conjuntos de piezas con un tema. Son solo de la app: desde cualquier pieza del grupo, la flecha lleva a su lista y su mapa.</p>
+    <div class="filas" id="grupos"></div>
     <div class="cab"><h2>Clientes</h2><button type="button" class="secondary outline" id="nuevoCliente">Nuevo cliente</button></div>
     <p class="nota" style="margin:.2rem 0 0">Quien encarga las piezas. Su logo y su presentación salen en la app, en los grupos de sus piezas.</p>
     <div class="filas" id="clientes"></div>
+  </section>
+
+  <!-- ======================= Un grupo ======================= -->
+  <section id="grupoEd" class="ed" hidden>
+    <header class="barra">
+      <h1 id="gTitulo">Grupo</h1>
+      <div class="acc">
+        <button type="button" class="secondary" id="gInicio">← Inicio</button>
+        <button type="button" id="gGuardar">Guardar</button>
+        <button type="button" class="secondary outline" id="gBorrar">Borrar</button>
+        <a role="button" class="secondary outline" id="gApp" href="#" target="_blank" rel="noopener" hidden>Ver en la app</a>
+        <a role="button" class="secondary outline" id="gPrevia" href="#" target="_blank" rel="noopener" hidden>Vista previa</a>
+      </div>
+    </header>
+    <label>Nombre <input id="gNombre" autocomplete="off" placeholder="Esculturas de la Ciudadela"></label>
+    <label>Tema <textarea id="gTema" rows="3" placeholder="Siete esculturas repartidas por el parque de la Ciudadela, de la muralla a los jardines…"></textarea></label>
+    <p class="nota">Lo que lee el visitante encima de la lista y del mapa: de qué va esta selección.</p>
+    <label>Cómo se ve <select id="gVista"><option value="ambas">Lista y mapa</option><option value="lista">Solo lista</option><option value="mapa">Solo mapa</option></select></label>
+    <div class="cab"><h2>Piezas</h2><span id="gCuenta"></span></div>
+    <p class="nota" style="margin:.2rem 0 0">Una pieza puede estar en varios grupos. En la app salen las publicadas; en el mapa, las que tienen punto. «Vista previa» enseña también las que están sin publicar.</p>
+    <div id="gUnidades"></div>
+    <p class="nota" id="gMarca"></p>
+    <p class="estado" id="gEstado"></p>
   </section>
 
   <!-- ======================= Un cliente ======================= -->
@@ -1200,12 +1233,14 @@ $('ubiYo').onclick = () => {
 };
 $('ubiQuitar').onclick = () => { const d = $('ubiDir').value.trim(); U.ubicacion = d ? {dir:d} : null; pintarUbicacion(); cambio(); };
 // Los clientes, de su lista (urbano-pruebas/clientes.json)
-async function cargarClientes(){
+// Las listas de clientes y de grupos: por el intermediario (al día) o, sin contraseña, la que sirve GitHub Pages
+async function leerListaDe(nombre){
   let l = null;
-  try{ const f = await leerArchivo(RAIZ + 'clientes.json'); if(f) l = f.datos; }catch(e){}
-  if(!l) try{ l = await fetch('../clientes.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null); }catch(e){}
-  CLIENTES = (l && Array.isArray(l.clientes)) ? l.clientes : [];
+  try{ const f = await leerArchivo(`${RAIZ}${nombre}.json`); if(f) l = f.datos; }catch(e){}
+  if(!l) try{ l = await fetch(`../${nombre}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : null); }catch(e){}
+  return (l && Array.isArray(l[nombre])) ? l[nombre] : [];
 }
+async function cargarClientes(){ CLIENTES = await leerListaDe('clientes'); }
 function pintarClientes(){
   const ids = new Set(CLIENTES.map(c => c.id));
   $('cliente').innerHTML = '<option value="">Ninguno</option>' + CLIENTES.map(c => `<option value="${esc(c.id)}">${esc(c.nombre || c.id)}</option>`).join('')
@@ -1213,6 +1248,102 @@ function pintarClientes(){
   $('cliente').value = U.cliente || '';
 }
 $('cliente').onchange = () => { U.cliente = $('cliente').value; cambio(); };
+
+/* ======================= Los grupos ======================= */
+// Cada grupo en urbano-pruebas/grupos/<id>.json: {id, nombre, tema, vista, unidades}. Su lista, grupos.json, lleva también
+// el tema y las piezas: con ella el intermediario dice a la app en qué grupos está cada pieza. El modelo nunca ve los grupos
+let GRUPOS = [], G = {id:''}, GSHA = null, GGUARD = '';
+async function cargarGrupos(){ GRUPOS = await leerListaDe('grupos'); }
+const corto = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+function grupoFila(g){
+  const n = (g.unidades || []).length;
+  return `<div class="fila" data-id="${esc(g.id)}"><div class="info"><b>${esc(g.nombre || g.id)}</b><small>${esc([corto(g.tema, 110), n + (n === 1 ? ' pieza' : ' piezas')].filter(Boolean).join(' · '))}</small></div>
+    <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button><a class="app" href="../?grupo=${encodeURIComponent(g.id)}" target="_blank" rel="noopener">Ver en la app</a></div></div>`;
+}
+function pintarGruposInicio(){
+  $('grupos').innerHTML = GRUPOS.length ? GRUPOS.map(grupoFila).join('') : '<p class="nota" style="margin:0">Ningún grupo todavía.</p>';
+}
+$('nuevoGrupo').onclick = () => { location.hash = 'nuevo-grupo'; };
+$('grupos').onclick = async ev => {
+  const b = ev.target.closest('button[data-a]'); if(!b) return;
+  const id = b.closest('.fila').dataset.id, g = GRUPOS.find(x => x.id === id); if(!g) return;
+  if(b.dataset.a === 'abrir') location.hash = 'g=' + id;
+  else if(await borrarGrupo(id, g.nombre || id, b)) pintarGruposInicio();
+};
+async function abrirGrupo(id){
+  G = {id:'', nombre:'', tema:'', vista:'ambas', unidades:[]}; GSHA = null; $('gEstado').textContent = '';
+  await Promise.all([cargarLista(), cargarClientes(), cargarGrupos()]);
+  // Las unidades guardadas antes de que la lista dijera si están publicadas: se leen para poder avisar
+  await Promise.all(LISTA.filter(e => !e.guardada && !EXTRA[e.id]).map(completar));
+  if(id){
+    let f = null;
+    try{ f = await leerArchivo(`${RAIZ}grupos/${id}.json`); }catch(e){}
+    if(f){ G = {...G, ...f.datos, id}; GSHA = f.sha; }
+    else { const e = GRUPOS.find(g => g.id === id); if(e) G = {...G, ...e, id}; else $('gEstado').textContent = 'No se ha encontrado este grupo.'; }
+  }
+  $('gNombre').value = G.nombre || ''; $('gTema').value = G.tema || ''; $('gVista').value = ['ambas', 'lista', 'mapa'].includes(G.vista) ? G.vista : 'ambas';
+  const dentro = new Set(G.unidades || []);
+  $('gUnidades').innerHTML = LISTA.length ? LISTA.map(e => {
+    const d = datosFila(e), n = e.nombre || e.id, ini = esc(n.charAt(0).toUpperCase());
+    const av = d.avatar ? `<img class="av" src="${esc('../../' + d.avatar)}" alt="" data-ini="${ini}" onerror="const s = document.createElement('span'); s.className = 'av'; s.textContent = this.dataset.ini; this.replaceWith(s)">` : `<span class="av">${ini}</span>`;
+    const faltas = [!d.publicada && (e.guardada || d.listo) ? 'sin publicar: no sale en la app' : '', !e.ubicada ? 'sin punto en el mapa' : ''].filter(Boolean).join(' · ');
+    return `<label data-id="${esc(e.id)}"><input type="checkbox" value="${esc(e.id)}"${dentro.has(e.id) ? ' checked' : ''}>${av}<span class="n">${esc(n)}</span>${faltas ? `<small>${esc(faltas)}</small>` : ''}</label>`;
+  }).join('') : '<p class="nota">Todavía no hay unidades.</p>';
+  GGUARD = JSON.stringify(datosGrupo());
+  pintarGrupo();
+}
+const marcadas = () => [...$('gUnidades').querySelectorAll('input:checked')].map(i => i.value);
+const datosGrupo = () => ({id:G.id, nombre:$('gNombre').value.trim(), tema:$('gTema').value.trim(), vista:$('gVista').value, unidades:marcadas()});
+function pintarGrupo(){
+  $('gTitulo').textContent = G.id ? 'Grupo · ' + (G.nombre || G.id) : 'Grupo nuevo';
+  const u = encodeURIComponent(G.id || '');
+  $('gApp').hidden = $('gPrevia').hidden = !G.id;
+  $('gApp').setAttribute('href', `../?grupo=${u}`); $('gPrevia').setAttribute('href', `../?grupo=${u}&previa=1`);
+  const m = marcadas(), n = m.length;
+  $('gCuenta').textContent = n ? n + (n === 1 ? ' marcada' : ' marcadas') : 'ninguna marcada';
+  // La marca del grupo en la app es la del cliente de sus piezas (la primera que tenga cliente)
+  const ids = [...new Set(m.map(id => (LISTA.find(e => e.id === id) || {}).cliente).filter(Boolean))];
+  const nombre = id => (CLIENTES.find(c => c.id === id) || {}).nombre || id;
+  $('gMarca').textContent = !ids.length ? 'Ninguna pieza tiene cliente: la app enseña el grupo con el aspecto general de Hello Heritage.'
+    : ids.length === 1 ? `En la app, el grupo lleva el logo y la presentación de ${nombre(ids[0])}, el cliente de sus piezas.`
+    : `Sus piezas son de clientes distintos (${ids.map(nombre).join(', ')}): la app usa el de la primera, ${nombre(ids[0])}.`;
+}
+$('gUnidades').onchange = pintarGrupo;
+$('gGuardar').onclick = async () => {
+  const d = datosGrupo();
+  if(!d.nombre){ alert('Ponle un nombre al grupo.'); return; }
+  const nuevo = !G.id, id = G.id || slug(d.nombre);
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  if(nuevo && GRUPOS.some(g => g.id === id)){ alert('Ya hay un grupo con ese nombre.'); return; }
+  const b = $('gGuardar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const datos = {...d, id};
+    const r = await guardarArchivo(`${RAIZ}grupos/${id}.json`, aJSON(datos), `Panel libre: grupo ${d.nombre}`, nuevo ? 'nuevo' : GSHA);
+    const x = {id, nombre:d.nombre, tema:d.tema, unidades:d.unidades};
+    GRUPOS = await cambiarListaDe('grupos', l => { const e = l.find(g => g.id === id); if(e) Object.assign(e, x); else l.push(x); }, 'Panel libre: lista de grupos', GRUPOS);
+    G = datos; GSHA = r.sha; GGUARD = JSON.stringify(datosGrupo());
+    if(location.hash !== '#g=' + id) history.replaceState(null, '', '#g=' + id);
+    pintarGrupo();
+    $('gEstado').textContent = 'Guardado ahora. La app lo ve en menos de un minuto.';
+  }catch(e){ alert('No se ha guardado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+$('gInicio').onclick = () => { if(JSON.stringify(datosGrupo()) !== GGUARD && !confirm('Hay cambios sin guardar en este grupo. ¿Salir igualmente?')) return; location.hash = ''; };
+// Borrar un grupo no toca sus piezas: solo dejan de enseñarlo
+async function borrarGrupo(id, nombre, boton){
+  if(!confirm(`¿Borrar el grupo «${nombre}»? Sus piezas no se tocan: solo dejan de enseñar este grupo en la app.`)) return false;
+  if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
+  try{
+    await borrarArchivo(`${RAIZ}grupos/${id}.json`, `Panel libre: borra el grupo ${nombre}`);
+    GRUPOS = await cambiarListaDe('grupos', l => { const i = l.findIndex(g => g.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${nombre} de los grupos`, GRUPOS);
+    return true;
+  }catch(e){ alert('No se ha borrado: ' + e.message); return false; }
+  finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
+}
+$('gBorrar').onclick = async () => {
+  if(!G.id){ location.hash = ''; return; }
+  if(await borrarGrupo(G.id, G.nombre || G.id, $('gBorrar'))){ G = {id:''}; location.hash = ''; }
+};
 
 /* ======================= Los clientes ======================= */
 // Cada cliente en urbano-pruebas/clientes/<id>.json: {id, nombre, logo, presentacion}; su logo en img/clientes/<id>.<ext>
@@ -1308,20 +1439,23 @@ $('cBorrar').onclick = async () => {
 };
 
 /* ======================= El inicio ======================= */
-// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad> o #nueva, una unidad; #c=<cliente> o #nuevo-cliente, un cliente
+// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad> o #nueva, una unidad; #g=<grupo> o #nuevo-grupo, un grupo;
+// #c=<cliente> o #nuevo-cliente, un cliente
 const EXTRA = {};   // lo que no está en la lista (unidades guardadas antes): avatar, modelo y publicación, leídos de la propia unidad
 function vista(){
   const h = decodeURIComponent(location.hash.slice(1));
   return h === 'nueva' ? {que:'unidad', id:''} : h.startsWith('u=') ? {que:'unidad', id:h.slice(2)}
-    : h === 'nuevo-cliente' ? {que:'cliente', id:''} : h.startsWith('c=') ? {que:'cliente', id:h.slice(2)} : {que:'inicio'};
+    : h === 'nuevo-cliente' ? {que:'cliente', id:''} : h.startsWith('c=') ? {que:'cliente', id:h.slice(2)}
+    : h === 'nuevo-grupo' ? {que:'grupo', id:''} : h.startsWith('g=') ? {que:'grupo', id:h.slice(2)} : {que:'inicio'};
 }
 let EN_EDITOR = false;
 async function mostrar(){
   const v = vista();
-  $('inicio').hidden = v.que !== 'inicio'; $('editor').hidden = v.que !== 'unidad'; $('clienteEd').hidden = v.que !== 'cliente';
+  $('inicio').hidden = v.que !== 'inicio'; $('editor').hidden = v.que !== 'unidad'; $('clienteEd').hidden = v.que !== 'cliente'; $('grupoEd').hidden = v.que !== 'grupo';
   if(v.que === 'unidad'){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; iniciarMapaUbi(); return; }
   EN_EDITOR = false;
-  if(v.que === 'cliente'){ if(v.id !== (C.id || '') || !v.id) await abrirCliente(v.id); }
+  if(v.que === 'cliente') await abrirCliente(v.id);
+  else if(v.que === 'grupo') await abrirGrupo(v.id);
   else await pintarInicio();
 }
 $('aInicio').onclick = () => { location.hash = ''; };
@@ -1344,7 +1478,7 @@ async function pintarInicio(){
   await cargarLista();
   $('filas').innerHTML = LISTA.length ? LISTA.map(filaHTML).join('') : '<p class="nota">Todavía no hay ninguna unidad. Empieza con «Nueva unidad».</p>';
   LISTA.filter(e => !e.guardada && !EXTRA[e.id]).forEach(completar);
-  await cargarClientes(); pintarClientesInicio();
+  await Promise.all([cargarClientes(), cargarGrupos()]); pintarGruposInicio(); pintarClientesInicio();
 }
 // Las unidades guardadas antes de que la lista llevara estos datos: se leen una vez
 async function completar(e){
