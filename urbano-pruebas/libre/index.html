@@ -17,6 +17,14 @@ header.barra .acc{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end}
 header.barra label,header.barra button,header.barra select{margin:0;font-size:.85rem}
 header.barra select{padding-block:.35rem;width:auto;min-width:13rem}
 header.barra button{padding:.35rem .8rem}
+#filas{display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem}
+.fila{display:flex;flex-wrap:wrap;gap:.6rem .9rem;align-items:center;padding:.6rem .8rem;border:1px solid var(--pico-muted-border-color);border-radius:var(--pico-border-radius)}
+.fila .av{width:3.2rem;height:3.2rem;border-radius:50%;object-fit:cover;flex:none;background:var(--pico-muted-border-color);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
+.fila .info{flex:1;min-width:12rem}
+.fila .info b{display:block}
+.fila .info small{display:block;color:var(--pico-muted-color);font-size:.8rem}
+.fila .acc{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.fila .acc button,.fila .acc a{margin:0;width:auto;padding:.2rem .65rem;font-size:.8rem}
 .estado{font-size:.85rem;color:var(--pico-muted-color);margin:0 0 1rem}
 .estado button{padding:.1rem .6rem;font-size:.8rem;margin:0 0 0 .5rem;width:auto}
 .aviso{border-left:3px solid var(--pico-del-color);padding:.5rem .8rem;font-size:.88rem;margin-bottom:1rem}
@@ -98,9 +106,21 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
 </head>
 <body>
 <main class="container-fluid">
+  <!-- ======================= El inicio: las unidades ======================= -->
+  <section id="inicio" hidden>
+    <header class="barra">
+      <h1>Hello Heritage · panel</h1>
+      <div class="acc"><button type="button" id="nuevaInicio">Nueva unidad</button></div>
+    </header>
+    <div class="cab"><h2>Unidades</h2></div>
+    <div id="filas"></div>
+  </section>
+
+  <div id="editor" hidden>
   <header class="barra">
     <h1>Unidades · panel libre</h1>
     <div class="acc">
+      <button type="button" class="secondary" id="aInicio">← Inicio</button>
       <label>Unidad <select id="unidad"></select></label>
       <button type="button" class="secondary outline" id="nueva">Nueva unidad</button>
       <button type="button" class="secondary outline" id="duplicar">Duplicar</button>
@@ -248,6 +268,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
         <pre id="enviadoT">Todavía no se ha enviado nada.</pre>
       </details>
     </section>
+  </div>
   </div>
 </main>
 
@@ -562,19 +583,12 @@ async function guardarUnidad(){
     }
     const datos = {...U, id, actualizada: hoy()};
     const r = await guardarArchivo(`${RAIZ}unidades/${id}.json`, aJSON(datos), `Panel libre: ${U.nombre}`, nueva ? 'nuevo' : USHA);
-    if(nueva || !LISTA.some(u => u.id === id && u.nombre === U.nombre)){
-      // La lista se relee justo antes de guardarla para no pisar otra unidad añadida mientras tanto
-      let l = null, sha = null;
-      try{ const f = await leerArchivo(RAIZ + 'unidades.json'); if(f){ l = f.datos; sha = f.sha; } }catch(e){}
-      l = (l && Array.isArray(l.unidades)) ? l : {unidades: LISTA.slice()};
-      const i = l.unidades.findIndex(u => u.id === id);
-      if(i >= 0) l.unidades[i].nombre = U.nombre; else l.unidades.push({id, nombre:U.nombre});
-      await guardarArchivo(RAIZ + 'unidades.json', aJSON(l), `Panel libre: lista de unidades`, sha);
-      LISTA = l.unidades;
-    }
+    // La lista se pone al día (nombre, avatar, modelo y cuándo se guardó) para que el inicio lo enseñe
+    await anotar(id, {nombre:U.nombre, avatar:datos.avatar || '', modelo:U.modelo, guardada:new Date().toISOString()}, `Panel libre: lista de unidades`);
     st.set(kB(U.id), null); st.set(kB(id), null);
     U = {...U, id}; delete U.actualizada; FOTO = null; USHA = r.sha; GUARDADA = JSON.stringify(U);
     st.set('am.libre.actual', id);
+    if(location.hash !== '#u=' + id) history.replaceState(null, '', '#u=' + id);
     pintarLista(); pintarEstado(); pintarFoto();
     $('estado').textContent += ' Guardado ahora (GitHub Pages tarda un minuto en servirlo).';
     return true;
@@ -609,46 +623,52 @@ $('publicar').onclick = async () => {
     const datos = {...U, publicada: new Date().toISOString()};
     await guardarArchivo(`${RAIZ}publicadas/${U.id}.json`, aJSON(datos), `Panel libre: publica ${U.nombre}`);
     PUB = datos; pintarEstado();
+    await anotar(U.id, {publicada:datos.publicada}, `Panel libre: lista de unidades`);
   }catch(e){ alert('No se ha publicado: ' + e.message); }
   finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
 };
-$('unidad').onchange = e => abrir(e.target.value);
-$('nueva').onclick = () => abrir('');
-// Duplicar: una unidad nueva con todo lo de esta (las imágenes y audios se comparten, no se copian), guardada al momento
-$('duplicar').onclick = async () => {
-  if(!U.id){ alert('Guarda antes esta unidad para poder duplicarla.'); return; }
-  const nombre = (window.prompt('Nombre de la copia', U.nombre + ' (copia)') || '').trim(); if(!nombre) return;
+$('unidad').onchange = e => { location.hash = e.target.value ? 'u=' + e.target.value : 'nueva'; };
+$('nueva').onclick = () => { location.hash = 'nueva'; };
+// Duplicar: una unidad nueva con todo lo de otra (las imágenes y audios se comparten, no se copian), guardada al momento y abierta
+async function duplicar(datos, boton){
+  const nombre = (window.prompt('Nombre de la copia', datos.nombre + ' (copia)') || '').trim(); if(!nombre) return;
   const id = slug(nombre);
   if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
   if(LISTA.some(u => u.id === id)){ alert('Ya hay una unidad con ese nombre.'); return; }
-  const b = $('duplicar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
   try{
-    const copia = {...JSON.parse(JSON.stringify(U)), id, nombre, actualizada: hoy()};
-    await guardarArchivo(`${RAIZ}unidades/${id}.json`, aJSON(copia), `Panel libre: ${nombre} (copia de ${U.nombre})`, 'nuevo');
-    await cambiarLista(l => l.push({id, nombre}), 'Panel libre: lista de unidades');
-    await abrir(id);
+    const {publicada, actualizada, ...resto} = JSON.parse(JSON.stringify(datos));
+    const copia = {...resto, id, nombre, actualizada: hoy()};
+    await guardarArchivo(`${RAIZ}unidades/${id}.json`, aJSON(copia), `Panel libre: ${nombre} (copia de ${datos.nombre})`, 'nuevo');
+    await cambiarLista(l => l.push({id, nombre, avatar:copia.avatar || '', modelo:copia.modelo, guardada:new Date().toISOString()}), 'Panel libre: lista de unidades');
+    location.hash = 'u=' + id;
   }catch(e){ alert('No se ha duplicado: ' + e.message); }
-  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
-};
-// Borrar: el archivo de la unidad y su línea de la lista. Sus imágenes y audios se quedan en el repositorio (otras copias pueden usarlos)
-$('borrar').onclick = async () => {
-  if(!U.id){ if(confirm('¿Descartar esta unidad sin guardar?')){ st.set(kB(''), null); abrir(''); } return; }
-  if(!confirm(`¿Borrar la unidad «${U.nombre}»?${PUB ? ' Está publicada: dejará de oírse en la app.' : ''} Sus imágenes y audios se quedan en el repositorio.`)) return;
-  const b = $('borrar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
+}
+$('duplicar').onclick = () => { if(!U.id){ alert('Guarda antes esta unidad para poder duplicarla.'); return; } duplicar(U, $('duplicar')); };
+// Borrar: el archivo de la unidad, su versión publicada (la app deja de abrirla) y su línea de la lista.
+// Sus imágenes y audios se quedan en el repositorio (otras copias pueden usarlos)
+async function borrarUnidad(id, nombre, publicada, boton){
+  if(!confirm(`¿Borrar la unidad «${nombre}»?${publicada ? ' Está publicada: dejará de oírse en la app.' : ''} Sus imágenes y audios se quedan en el repositorio.`)) return false;
+  if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
   try{
     const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
-    const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}unidades/${U.id}.json`, mensaje:`Panel libre: borra ${U.nombre}`})});
+    const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}unidades/${id}.json`, mensaje:`Panel libre: borra ${nombre}`})});
     if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
     if(!r.ok && r.status !== 404) throw new Error(await r.text());
-    // Y su versión publicada, si la tiene: la app deja de abrirla
-    try{ await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}publicadas/${U.id}.json`, mensaje:`Panel libre: retira ${U.nombre}`})}); }catch(e){}
-    const id = U.id;
-    await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${U.nombre} de la lista`);
-    st.set(kB(id), null);
-    await abrir('');
-  }catch(e){ alert('No se ha borrado: ' + e.message); }
-  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+    try{ await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}publicadas/${id}.json`, mensaje:`Panel libre: retira ${nombre}`})}); }catch(e){}
+    await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${nombre} de la lista`);
+    st.set(kB(id), null); delete EXTRA[id];
+    return true;
+  }catch(e){ alert('No se ha borrado: ' + e.message); return false; }
+  finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
+}
+$('borrar').onclick = async () => {
+  if(!U.id){ if(confirm('¿Descartar esta unidad sin guardar?')){ st.set(kB(''), null); U = VACIA(); location.hash = ''; } return; }
+  if(await borrarUnidad(U.id, U.nombre, !!PUB, $('borrar'))){ U = VACIA(); location.hash = ''; }
 };
+// Lo que se apunta en la lista al guardar o publicar, para que el inicio lo enseñe sin abrir cada unidad
+const anotar = (id, cambios, mensaje) => cambiarLista(l => { const e = l.find(u => u.id === id); if(e) Object.assign(e, cambios); else l.push({id, ...cambios}); }, mensaje);
 // La lista de unidades se relee justo antes de cambiarla, para no pisar otra unidad añadida mientras tanto
 async function cambiarLista(cambia, mensaje){
   let l = null, sha = null;
@@ -1062,11 +1082,66 @@ $('otra').onclick = () => {
 $('reiniciar').onclick = () => { if(ENVIANDO) return; CHAT = []; pintarChat(); };
 $('empezarApp').onclick = () => { if(ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:AM_UNIDAD.PRIMER_MENSAJE}); responder(); };
 
+/* ======================= El inicio ======================= */
+// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad>, su editor; #nueva, una unidad nueva
+const EXTRA = {};   // lo que no está en la lista (unidades guardadas antes): avatar, modelo y publicación, leídos de la propia unidad
+function vista(){ const h = decodeURIComponent(location.hash.slice(1)); return h === 'nueva' ? {editor:true, id:''} : h.startsWith('u=') ? {editor:true, id:h.slice(2)} : {editor:false}; }
+let EN_EDITOR = false;
+async function mostrar(){
+  const v = vista();
+  $('inicio').hidden = v.editor; $('editor').hidden = !v.editor;
+  if(v.editor){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; }
+  else { EN_EDITOR = false; await pintarInicio(); }
+}
+$('aInicio').onclick = () => { location.hash = ''; };
+$('nuevaInicio').onclick = () => { location.hash = 'nueva'; };
+const datosFila = e => { const d = {...(EXTRA[e.id] || {})}; for(const k in e) if(e[k] != null) d[k] = e[k]; return d; };
+const fecha = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-ES', {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}); };
+function filaHTML(e){
+  const d = datosFila(e), n = e.nombre || e.id;
+  const ini = esc(n.charAt(0).toUpperCase());
+  // Si la imagen no carga, la inicial, como en las unidades sin avatar
+  const av = d.avatar ? `<img class="av" src="${esc('../../' + d.avatar)}" alt="" data-ini="${ini}" onerror="const s = document.createElement('span'); s.className = 'av'; s.textContent = this.dataset.ini; this.replaceWith(s)">` : `<span class="av">${ini}</span>`;
+  const mod = d.modelo ? (MODELOS.find(m => m.id === d.modelo) || {nombre:d.modelo}).nombre : '';
+  let estado = d.publicada ? `Publicada el ${fecha(d.publicada)}` + (d.guardada && d.guardada > d.publicada ? '. Hay cambios sin publicar' : '')
+    : (e.guardada || (EXTRA[e.id] || {}).listo ? 'Sin publicar' : '…');
+  if(st.get(kB(e.id))) estado += '. Hay un borrador sin guardar en este navegador';
+  return `<div class="fila" data-id="${esc(e.id)}">${av}<div class="info"><b>${esc(n)}</b><small>${esc([mod, estado].filter(Boolean).join(' · '))}</small></div>
+    <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="duplicar">Duplicar</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button>${d.publicada ? `<a class="app" href="../?unidad=${encodeURIComponent(e.id)}" target="_blank" rel="noopener">Ver en la app</a>` : ''}</div></div>`;
+}
+async function pintarInicio(){
+  await cargarLista();
+  $('filas').innerHTML = LISTA.length ? LISTA.map(filaHTML).join('') : '<p class="nota">Todavía no hay ninguna unidad. Empieza con «Nueva unidad».</p>';
+  LISTA.filter(e => !e.guardada && !EXTRA[e.id]).forEach(completar);
+}
+// Las unidades guardadas antes de que la lista llevara estos datos: se leen una vez
+async function completar(e){
+  const x = EXTRA[e.id] = {};
+  try{ const r = await fetch(`${IA}/unidad?id=${encodeURIComponent(e.id)}&previa=1`); if(r.ok){ const u = await r.json(); x.avatar = u.avatar || ''; x.modelo = u.modelo; } }catch(err){}
+  try{ const r = await fetch(`${IA}/unidad?id=${encodeURIComponent(e.id)}`); if(r.ok) x.publicada = (await r.json()).publicada; }catch(err){}
+  x.listo = true;
+  const f = $('filas').querySelector(`.fila[data-id="${CSS.escape(e.id)}"]`); if(f) f.outerHTML = filaHTML(e);
+}
+$('filas').onclick = async ev => {
+  const b = ev.target.closest('button[data-a]'); if(!b) return;
+  const id = b.closest('.fila').dataset.id, e = LISTA.find(u => u.id === id); if(!e) return;
+  if(b.dataset.a === 'abrir') location.hash = 'u=' + id;
+  else if(b.dataset.a === 'duplicar'){
+    let datos = null;
+    try{ const f = await leerArchivo(`${RAIZ}unidades/${id}.json`); if(f) datos = f.datos; }catch(err){}
+    if(!datos) try{ const r = await fetch(`${IA}/unidad?id=${encodeURIComponent(id)}&previa=1`); if(r.ok) datos = await r.json(); }catch(err){}
+    if(!datos){ alert('No se ha podido leer la unidad.'); return; }
+    duplicar({...datos, id, nombre:datos.nombre || e.nombre}, b);
+  }
+  else if(b.dataset.a === 'borrar'){ if(await borrarUnidad(id, e.nombre || id, !!datosFila(e).publicada, b)) pintarInicio(); }
+};
+
 /* ======================= Arranque ======================= */
 (async () => {
   pintarFicha(); pintarChat();
   await cargarLista();
-  await abrir(st.get('am.libre.actual') || '');
+  await mostrar();
+  addEventListener('hashchange', mostrar);
   await cargarFragmentos();
 })();
 </script>
