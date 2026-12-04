@@ -30,6 +30,8 @@ header.barra button{padding:.35rem .8rem}
 .cab h2{font-size:.95rem;margin:0}
 .cab span{font-size:.78rem;color:var(--pico-muted-color)}
 .cab button{padding:.15rem .6rem;font-size:.78rem;margin:0;width:auto}
+.cab .guia{display:flex;gap:.4rem;align-items:center}
+.cab select{margin:0;width:auto;padding:.15rem 2rem .15rem .5rem;font-size:.78rem;height:auto}
 .foto{display:flex;gap:1rem;align-items:center;margin-bottom:.7rem}
 .foto img{width:6rem;height:6rem;object-fit:cover;border-radius:50%;border:2px solid var(--pico-muted-border-color);background:#222;flex:none}
 .foto input{margin:0}
@@ -76,11 +78,11 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
         <label style="flex:1">Imagen del avatar <input type="file" id="foto" accept="image/jpeg,image/png,image/webp"></label>
       </div>
 
-      <div class="cab"><h2>Identidad</h2><span id="cuentaId"></span><button type="button" class="secondary outline" data-guia="identidad">Insertar guía</button></div>
+      <div class="cab"><h2>Identidad</h2><span id="cuentaId"></span><span class="guia"><select data-sel="identidad" aria-label="Guía de identidad"></select><button type="button" class="secondary outline" data-guia="identidad">Insertar guía</button></span></div>
       <p class="nota">Va como instrucciones de sistema, tal cual. Quién es la pieza y cómo habla.</p>
       <textarea id="identidad" spellcheck="true"></textarea>
 
-      <div class="cab"><h2>Contexto</h2><span id="cuentaCx"></span><button type="button" class="secondary outline" data-guia="contexto">Insertar guía</button></div>
+      <div class="cab"><h2>Contexto</h2><span id="cuentaCx"></span><span class="guia"><select data-sel="contexto" aria-label="Guía de contexto"></select><button type="button" class="secondary outline" data-guia="contexto">Insertar guía</button></span></div>
       <p class="nota">Va detrás de la identidad, en las mismas instrucciones. Lo que la pieza sabe y puede usar.</p>
       <textarea id="contexto" spellcheck="true"></textarea>
 
@@ -152,9 +154,12 @@ const MODELOS = [
 ];
 const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
 
-// La guía: apartados posibles, nada obligatorio. Se ven en gris con la caja vacía y se pueden insertar para rellenarlos o borrarlos
-const GUIA = {
-  identidad: `## Quién habla y desde dónde
+// Las guías: apartados posibles, nada obligatorio. Se ven en gris con la caja vacía y se pueden insertar para rellenarlos o borrarlos.
+// Además de la nuestra, las de otros sistemas de creación de personajes, para comparar la misma pieza ordenada de otra manera.
+// Son sus apartados, no su sistema: aquí todo viaja como texto en las instrucciones
+const GUIAS = {
+  identidad: [
+    {id:'hh', nombre:'Hello Heritage', texto:`## Quién habla y desde dónde
 (La obra, la figura o la materia.) Para qué me hicieron, dónde estoy y qué me pasa hoy.
 
 ## El tema
@@ -174,8 +179,56 @@ A alguien que está de pie delante de mí y me escucha o me lee en el móvil.
 <examples>
 <example>
 </example>
-</examples>`,
-  contexto: `## Lo que se ve
+</examples>`},
+    {id:'inworld', nombre:'Inworld', texto:`## Descripción central
+Quién soy, mis circunstancias de hoy, mi historia, mi carácter y cómo me presento. Lo que soy y lo que quiero, no lo que sé.
+
+## Motivaciones
+De dos a cuatro frases: lo que me mueve y lo que quiero.
+
+## Defectos
+Una frase: lo que me frena, lo que temo o lo que me hace reaccionar mal.
+
+## Estilo de diálogo
+Cómo hablo: registro, ritmo, expresiones mías.
+
+## Diálogos de ejemplo
+Visitante: 
+Pieza: `},
+    {id:'cai', nombre:'Character.AI', texto:`## Nombre
+
+## Eslogan
+Unas pocas palabras: cómo me describiría yo.
+
+## Descripción
+Un resumen corto de quién soy (hasta 500 caracteres).
+
+## Saludo
+Lo primero que digo a quien se para delante. Me sitúa en un lugar, un momento y una situación.
+
+## Definición
+Quién soy con detalle, cómo hablo y lo que sé.
+
+Diálogos de ejemplo:
+Visitante: 
+Pieza: `},
+    {id:'eleven', nombre:'ElevenLabs (agente de voz)', texto:`## Personalidad
+Nombre, rasgos, papel y trasfondo.
+
+## Entorno
+Dónde y cómo ocurre la conversación: el lugar, el canal y la situación.
+
+## Tono
+Estilo de lengua, forma de hablar y longitud de las respuestas.
+
+## Objetivo
+Hacia dónde llevo la conversación.
+
+## Límites
+Lo que queda fuera de la conversación.`}
+  ],
+  contexto: [
+    {id:'hh', nombre:'Hello Heritage', texto:`## Lo que se ve
 Forma, materia, escala, detalles e inscripciones.
 
 ## Lo que sé con certeza
@@ -183,8 +236,22 @@ Cada hecho, con su fuente.
 
 ## Lo que se interpreta o se discute
 
-## Lo que no se sabe`
+## Lo que no se sabe`},
+    {id:'inworld', nombre:'Inworld', texto:`## Conocimiento propio
+Lo que sé yo, como pieza: hechos, recuerdos, secretos. Una idea por línea.
+
+## Conocimiento común
+Lo que sabría cualquiera del lugar.`},
+    {id:'lorebook', nombre:'Lorebook (Character.AI)', texto:`## Entrada: (tema)
+Palabras clave: 
+Texto: 
+
+## Entrada: (tema)
+Palabras clave: 
+Texto: `}
+  ]
 };
+const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
 const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null});
@@ -302,8 +369,11 @@ let tBorrador = null;
 function cambio(){
   pintarCuentas(); pintarModelo(); pintarEstado();
   clearTimeout(tBorrador);
-  tBorrador = setTimeout(() => { if(hayCambios()) st.set(kB(U.id), JSON.stringify({u:U, foto:FOTO})); else st.set(kB(U.id), null); }, 400);
+  tBorrador = setTimeout(guardarBorrador, 400);
 }
+function guardarBorrador(){ clearTimeout(tBorrador); if(hayCambios()) st.set(kB(U.id), JSON.stringify({u:U, foto:FOTO})); else st.set(kB(U.id), null); }
+// Al cerrar o recargar la página, el borrador se guarda ya, sin esperar
+addEventListener('pagehide', guardarBorrador);
 $('nombre').oninput = e => { U.nombre = e.target.value; cambio(); if(!U.id) pintarLista(); };
 $('identidad').oninput = e => { U.identidad = e.target.value; cambio(); };
 $('contexto').oninput = e => { U.contexto = e.target.value; cambio(); };
@@ -313,12 +383,17 @@ $('maxSalida').onchange = e => { U.max_salida = Math.min(4000, Math.max(50, pars
 $('conTemp').onchange = e => { U.temperatura = e.target.checked ? (parseFloat($('temp').value) || 1) : null; cambio(); pintarFicha(); };
 $('temp').onchange = e => { if($('conTemp').checked){ U.temperatura = Math.min(2, Math.max(0, parseFloat(e.target.value) || 0)); e.target.value = U.temperatura; cambio(); } };
 document.querySelectorAll('[data-guia]').forEach(b => b.onclick = () => {
-  const k = b.dataset.guia, t = $(k);
-  U[k] = t.value.trim() ? t.value.replace(/\s*$/, '') + '\n\n' + GUIA[k] : GUIA[k];
+  const k = b.dataset.guia, t = $(k), g = guiaDe(k).texto;
+  U[k] = t.value.trim() ? t.value.replace(/\s*$/, '') + '\n\n' + g : g;
   t.value = U[k]; t.focus(); cambio();
 });
-$('identidad').placeholder = GUIA.identidad;
-$('contexto').placeholder = GUIA.contexto;
+// El selector de cada caja: qué guía se ve en gris y cuál se inserta. Se recuerda en este navegador
+document.querySelectorAll('[data-sel]').forEach(sel => {
+  const k = sel.dataset.sel;
+  sel.innerHTML = GUIAS[k].map(g => `<option value="${g.id}">${esc(g.nombre)}</option>`).join('');
+  sel.value = guiaDe(k).id; $(k).placeholder = guiaDe(k).texto;
+  sel.onchange = () => { st.set('am.libre.guia.' + k, sel.value); $(k).placeholder = guiaDe(k).texto; };
+});
 $('modelo').innerHTML = MODELOS.map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('');
 
 // La imagen del avatar se reduce a 800 px de lado como mucho, en JPEG, antes de guardarla
