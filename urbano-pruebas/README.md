@@ -14,6 +14,22 @@ Banco de pruebas para encontrar el prompt maestro de las piezas urbanas: una sol
 | `piezas/` | Las piezas de prueba, con el mismo formato que `unidad/obras/calle/`. |
 | `reglas/` | Las versiones de reglas. `actual` es copia de `unidad/prompt.json`. |
 | `pruebas.json` | Lo que ofrece la barra. Para añadir una pieza o unas reglas: su archivo y una línea aquí. |
+| `libre/` | El panel libre: crear una unidad (escultura o estatua) y probarla sin plantillas. Ver abajo. |
+| `unidades/`, `unidades.json` | Las unidades que guarda el panel libre, y su lista. |
+
+## El panel libre
+
+[alsase10x.github.io/neoars/urbano-pruebas/libre/](https://alsase10x.github.io/neoars/urbano-pruebas/libre/). Sirve para encontrar prompts que funcionen antes de hacer plantillas. No toca el motor ni el otro panel.
+
+- **Identidad y contexto**, dos cajas de texto libre. Viajan juntas, la identidad primero, como instrucciones de sistema: nada más, ni envoltorios ni reglas escondidas. «Insertar guía» escribe los apartados posibles para rellenarlos o borrarlos; con la caja vacía se ven en gris. Ninguno es obligatorio.
+- **Imagen del avatar**: se reduce a 800 px y se guarda en `img/unidades/`.
+- **Modelo y parámetros**: diez modelos de Anthropic, OpenAI, Google y xAI, todos por Perplexity con la misma clave; razonamiento; longitud máxima; temperatura solo en los modelos que la aceptan.
+- **Probar**: el visitante escribe (para que empiece la pieza, una acotación como «(Alguien se para delante)»). Bajo cada respuesta, el modelo que respondió, el tiempo, los tokens y el coste aproximado. «Ver lo que se ha enviado» enseña exactamente lo que ha recibido el modelo. «Otra respuesta» repite la última con lo mismo.
+- **Guardar la unidad**: con la contraseña del panel. Lo que no se ha guardado se queda en este navegador.
+
+La llamada es la misma que hará la unidad publicada: `POST` al intermediario con `{instrucciones, input, modelo, razonar, max_salida, temperatura?}`. Lo que funcione aquí funcionará igual en la calle.
+
+Necesita el intermediario nuevo (`intermediario/worker.js`) publicado en Cloudflare. Con el antiguo, el panel avisa: la pieza contesta sin identidad ni contexto y con Haiku.
 
 ## Las versiones de reglas
 

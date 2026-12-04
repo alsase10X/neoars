@@ -3,6 +3,11 @@
 //   POST /       {input: [{role, content}, ...], modelo?}  → texto de Perplexity (Agent API); en la cabecera X-Modelo, el modelo que ha respondido
 //                modelo (opcional): 'haiku' o 'sonnet'. Sin él, el de la variable MODELO o, si no hay, Haiku
 //                stream (opcional): true → el texto llega a trozos según lo escribe el modelo, en vez de todo al final
+//                instrucciones (opcional): texto que va como instrucciones de sistema (identidad y contexto de la unidad)
+//                razonar (opcional): none, minimal, low, medium o high; 'modelo' deja el del modelo. Sin él, el de RAZONAR
+//                max_salida (opcional): tokens de respuesta, hasta 1500 (hasta 4000 desde el panel)
+//                Desde el panel libre, con la contraseña en X-Panel-Clave: modelo con su nombre completo (MODELOS_PANEL),
+//                temperatura (0 a 2) y conversaciones más largas. Devuelve además X-Uso (tokens) y X-Instrucciones: si
 //   POST /voz    {texto, voz}                      → audio mp3 de Mistral (Voxtral TTS 3)
 //   POST /voz    {texto, voz: 'gemini:Charon', estilo} → audio wav de Google (Gemini TTS); estilo, en lenguaje natural
 //   GET  /voces  ?language=es&gender=&query=       → lista de voces predefinidas de Mistral (JSON)
@@ -37,6 +42,16 @@
 const MODELO = 'anthropic/claude-haiku-5-5';
 // Los modelos que puede pedir la página, y solo estos: así nadie puede usar el intermediario con uno caro
 const MODELOS = {haiku: 'anthropic/claude-haiku-5-5', sonnet: 'anthropic/claude-sonnet-5-5'};
+// Los que puede pedir el panel libre (con contraseña), por su nombre en Perplexity. Algunos son caros: solo para probar
+const MODELOS_PANEL = [
+  'anthropic/claude-fable-5-1', 'anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-haiku-5-5',
+  'openai/gpt-6-astra', 'openai/gpt-6.1-sol', 'openai/gpt-6-luna',
+  'google/gemini-4-argon', 'google/gemini-3.8-flash', 'xai/grok-4.7'
+];
+const RAZONES = ['none', 'minimal', 'low', 'medium', 'high'];
+const MAX_CUERPO_PANEL = 200000; // el panel puede mandar una identidad y un contexto largos
+const MAX_TURNOS_PANEL = 40;
+const MAX_SALIDA_PANEL = 4000;
 const MODELO_VOZ = 'voxtral-mini-tts-3-0';
 const MODELO_VOZ_GEMINI = 'gemini-3.8-flash-tts';
 const ORIGENES = 'https://alsase10x.github.io';
@@ -50,7 +65,7 @@ const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen e
 // Lo que se puede pedir a la API del IAPH: búsquedas, fichas, imágenes y municipios. Nada que escriba ni la lista entera del localizador
 const IAPH = 'https://guiadigital.iaph.es';
 const IAPH_OK = /^(busqueda\/(inmaterial|inmueble|mueble|paisaje|ruta|municipio|imagen)\/q=[^#]{1,400}|bien\/(inmueble|mueble|inmaterial)(\/enriquecido)?\/[\w-]+(\/[\w-]+)?|termino\/municipio\/[^/]{1,60}|municipio\/\d+|ruta\/\d+|paisaje\/\d+|repositorio\/imagen\/[\w-]+|localizador\/[\w-]+|tesauro(\/[\w.]+)?)$/;
-const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|(piezas|reglas)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp))$/;
+const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|unidades\.json|(piezas|reglas|unidades)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp))$/;
 
 export default {
   async fetch(req, env) {
@@ -60,7 +75,7 @@ export default {
       'Access-Control-Allow-Origin': permitidos.includes(origen) ? origen : permitidos[0],
       'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-Panel-Clave',
-      'Access-Control-Expose-Headers': 'X-Sha, X-Modelo',
+      'Access-Control-Expose-Headers': 'X-Sha, X-Modelo, X-Uso, X-Instrucciones',
       'Vary': 'Origin'
     };
     const texto = (t, status = 200) => new Response(t, {status, headers: {...cors, 'Content-Type': 'text/plain; charset=utf-8'}});
@@ -158,8 +173,13 @@ export default {
     if (req.method !== 'POST') return texto('Método no permitido', 405);
     if (!permitidos.includes(origen)) return texto('Origen no permitido', 403);
 
+    // El panel libre manda la contraseña: con ella puede elegir más modelos y parámetros. Si la manda mal, se dice
+    const claveEnviada = req.headers.get('X-Panel-Clave');
+    const enPanel = !!(claveEnviada && env.PANEL_CLAVE && claveEnviada === env.PANEL_CLAVE);
+    if (claveEnviada && !enPanel && ruta === '/') return texto('Contraseña incorrecta', 401);
+
     const cuerpo = await req.text();
-    if (cuerpo.length > MAX_CUERPO) return texto('Demasiado largo', 413);
+    if (cuerpo.length > (enPanel ? MAX_CUERPO_PANEL : MAX_CUERPO)) return texto('Demasiado largo', 413);
     let datos;
     try { datos = JSON.parse(cuerpo); } catch (e) { return texto('JSON no válido', 400); }
 
@@ -208,34 +228,55 @@ export default {
 
     if (!env.PERPLEXITY_API_KEY) return texto('Falta la clave', 500);
     const turnos = Array.isArray(datos.input)
-      ? datos.input.filter(t => t && typeof t.content === 'string' && t.content.trim()).slice(-MAX_TURNOS)
+      ? datos.input.filter(t => t && typeof t.content === 'string' && t.content.trim()).slice(-(enPanel ? MAX_TURNOS_PANEL : MAX_TURNOS))
           .map(t => ({role: t.role === 'assistant' ? 'assistant' : 'user', content: t.content}))
       : [];
     if (!turnos.length) return texto('Falta la conversación', 400);
 
-    const modelo = (Object.hasOwn(MODELOS, datos.modelo) && MODELOS[datos.modelo]) || env.MODELO || MODELO;
-    const base = {model: modelo, max_output_tokens: MAX_SALIDA, reasoning: {effort: env.RAZONAR || 'none'}};
+    let modelo = (Object.hasOwn(MODELOS, datos.modelo) && MODELOS[datos.modelo]) || env.MODELO || MODELO;
+    if (enPanel && typeof datos.modelo === 'string' && datos.modelo.includes('/')) {
+      if (!MODELOS_PANEL.includes(datos.modelo)) return texto('Modelo no permitido: ' + datos.modelo.slice(0, 60), 400);
+      modelo = datos.modelo;
+    }
+    const tope = enPanel ? MAX_SALIDA_PANEL : MAX_SALIDA;
+    const salidaPedida = Number.isInteger(datos.max_salida) ? Math.min(Math.max(datos.max_salida, 50), tope) : MAX_SALIDA;
+    const base = {model: modelo, max_output_tokens: salidaPedida};
+    // Cuánto razona: el que pide la página, el de RAZONAR o ninguno. 'modelo' no lo manda y deja el que traiga el modelo
+    if (RAZONES.includes(datos.razonar)) base.reasoning = {effort: datos.razonar};
+    else if (datos.razonar !== 'modelo') base.reasoning = {effort: env.RAZONAR || 'none'};
+    // Las instrucciones de sistema: la identidad y el contexto de la unidad, tal cual los escribe el panel
+    const instrucciones = typeof datos.instrucciones === 'string' ? datos.instrucciones.trim() : '';
+    if (instrucciones) base.instructions = instrucciones;
+    if (enPanel && typeof datos.temperatura === 'number' && datos.temperatura >= 0 && datos.temperatura <= 2) base.temperature = datos.temperatura;
+    const extra = {'X-Modelo': modelo, 'X-Instrucciones': 'si'};
     const enTexto = turnos.map(t => (t.role === 'assistant' ? 'Respuesta anterior: ' : '') + t.content).join('\n\n');
     // A trozos: Perplexity manda sucesos (Server-Sent Events) y aquí se pasa solo el texto, tal cual llega, a la página
     if (datos.stream === true) {
       let r = await pedir(env, {...base, input: turnos, stream: true});
       if (r.status === 400 || r.status === 422) r = await pedir(env, {...base, input: enTexto, stream: true});
-      if (!r.ok || !r.body) return texto('El modelo no ha respondido (' + r.status + ')', 502);
+      if (!r.ok || !r.body) return texto('El modelo no ha respondido (' + r.status + '): ' + (await r.text().catch(() => '')).slice(0, 300), 502);
       const {readable, writable} = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
       trozos(r.body, t => w.write(enc.encode(t))).catch(() => {}).finally(() => w.close().catch(() => {}));
-      return new Response(readable, {headers: {...cors, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Modelo': modelo}});
+      return new Response(readable, {headers: {...cors, ...extra, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'}});
     }
     // Primero, la conversación con sus papeles; si la API no la acepta así, la misma conversación en un solo texto
     let r = await pedir(env, {...base, input: turnos});
-    if (r.status === 400 || r.status === 422) r = await pedir(env, {...base, input: enTexto});
-    if (!r.ok) return texto('El modelo no ha respondido (' + r.status + ')', 502);
+    if (r.status === 400 || r.status === 422) {
+      const motivo = await r.text().catch(() => '');
+      r = await pedir(env, {...base, input: enTexto});
+      if (!r.ok) return texto('El modelo no ha respondido (' + r.status + '): ' + (motivo || await r.text().catch(() => '')).slice(0, 400), 502);
+    }
+    if (!r.ok) return texto('El modelo no ha respondido (' + r.status + '): ' + (await r.text().catch(() => '')).slice(0, 400), 502);
 
     const j = await r.json();
     const salida = (j.output || []).filter(o => o && o.type === 'message')
       .flatMap(o => o.content || []).filter(c => c && c.type === 'output_text').map(c => c.text).join('') || j.output_text || '';
     // Si no hay texto (p. ej. se le acabaron los tokens razonando), se dice por qué en vez de devolver nada
     if (!salida) return texto('Respuesta vacía del modelo: ' + JSON.stringify({estado: j.status, motivo: j.incomplete_details, tipos: (j.output || []).map(o => o && o.type), uso: j.usage}).slice(0, 600), 502);
-    return new Response(salida, {headers: {...cors, 'Content-Type': 'text/plain; charset=utf-8', 'X-Modelo': modelo}});
+    // El modelo que dice la API que ha respondido y lo que ha gastado (tokens), para el panel
+    if (typeof j.model === 'string' && j.model) extra['X-Modelo'] = j.model.slice(0, 80);
+    if (j.usage) extra['X-Uso'] = JSON.stringify(j.usage).slice(0, 1500);
+    return new Response(salida, {headers: {...cors, ...extra, 'Content-Type': 'text/plain; charset=utf-8'}});
   }
 };
 

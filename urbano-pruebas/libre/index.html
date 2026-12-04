@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel libre · unidades</title>
+<!-- El aspecto es Pico CSS (picocss.com, licencia MIT), tal cual: el mismo archivo que los otros paneles -->
+<link rel="stylesheet" href="../../unidad/panel/pico.min.css">
+<style>
+:root{--pico-font-size:100%}
+[hidden]{display:none !important}
+main{padding-top:1rem}
+header.barra{display:flex;flex-wrap:wrap;gap:.8rem 1rem;align-items:end;justify-content:space-between;margin-bottom:1rem}
+header.barra h1{font-size:1.1rem;margin:0}
+header.barra .acc{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end}
+header.barra label,header.barra button,header.barra select{margin:0;font-size:.85rem}
+header.barra select{padding-block:.35rem;width:auto;min-width:13rem}
+header.barra button{padding:.35rem .8rem}
+.estado{font-size:.85rem;color:var(--pico-muted-color);margin:0 0 1rem}
+.estado button{padding:.1rem .6rem;font-size:.8rem;margin:0 0 0 .5rem;width:auto}
+.aviso{border-left:3px solid var(--pico-del-color);padding:.5rem .8rem;font-size:.88rem;margin-bottom:1rem}
+.rejilla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.5rem;align-items:start}
+@media (max-width:1000px){.rejilla{grid-template-columns:1fr}}
+.ficha label{font-size:.85rem}
+.ficha input,.ficha select,.ficha textarea{margin-bottom:.7rem}
+.ficha textarea{font-family:var(--pico-font-family-monospace);font-size:.82rem;line-height:1.45;field-sizing:content;min-height:9rem;max-height:40rem}
+.ficha textarea::placeholder{opacity:.55}
+.cab{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;margin-top:.3rem}
+.cab h2{font-size:.95rem;margin:0}
+.cab span{font-size:.78rem;color:var(--pico-muted-color)}
+.cab button{padding:.15rem .6rem;font-size:.78rem;margin:0;width:auto}
+.foto{display:flex;gap:1rem;align-items:center;margin-bottom:.7rem}
+.foto img{width:6rem;height:6rem;object-fit:cover;border-radius:50%;border:2px solid var(--pico-muted-border-color);background:#222;flex:none}
+.foto input{margin:0}
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:0 1rem}
+.nota{font-size:.8rem;color:var(--pico-muted-color);margin:-.4rem 0 .7rem}
+.probar{position:sticky;top:1rem}
+.chat{border:1px solid var(--pico-muted-border-color);border-radius:var(--pico-border-radius);padding:.8rem;height:min(60vh,40rem);overflow:auto;margin-bottom:.7rem}
+.chat .vacio{color:var(--pico-muted-color);font-size:.88rem}
+.msg{display:flex;gap:.6rem;margin-bottom:.9rem;align-items:flex-start}
+.msg img{width:2.2rem;height:2.2rem;border-radius:50%;object-fit:cover;flex:none;background:#222}
+.msg .t{white-space:pre-wrap;line-height:1.5}
+.msg.yo{justify-content:flex-end}
+.msg.yo .t{background:var(--pico-card-sectioning-background-color);padding:.4rem .7rem;border-radius:var(--pico-border-radius);max-width:85%}
+.msg .meta{font-size:.75rem;color:var(--pico-muted-color);margin-top:.25rem}
+.msg.error .t{color:var(--pico-del-color)}
+form.pregunta{display:flex;gap:.6rem;align-items:flex-end;margin:0}
+form.pregunta textarea{margin:0;field-sizing:content;min-height:2.6rem;max-height:10rem;resize:vertical}
+form.pregunta button{margin:0;width:auto;padding:.5rem 1rem}
+.mandos{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0}
+.mandos button{margin:0;width:auto;padding:.3rem .7rem;font-size:.82rem}
+details summary{font-size:.88rem}
+pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;font-size:.76rem;padding:.7rem}
+</style>
+</head>
+<body>
+<main class="container-fluid">
+  <header class="barra">
+    <h1>Unidades · panel libre</h1>
+    <div class="acc">
+      <label>Unidad <select id="unidad"></select></label>
+      <button type="button" class="secondary outline" id="nueva">Nueva unidad</button>
+      <button type="button" id="guardar">Guardar la unidad</button>
+    </div>
+  </header>
+  <p class="estado" id="estado"></p>
+  <div class="aviso" id="aviso" hidden></div>
+
+  <div class="rejilla">
+    <!-- ======================= La unidad ======================= -->
+    <section class="ficha">
+      <label>Nombre <input id="nombre" placeholder="Monumento a los Fueros"></label>
+      <div class="foto">
+        <img id="fotoVer" alt="">
+        <label style="flex:1">Imagen del avatar <input type="file" id="foto" accept="image/jpeg,image/png,image/webp"></label>
+      </div>
+
+      <div class="cab"><h2>Identidad</h2><span id="cuentaId"></span><button type="button" class="secondary outline" data-guia="identidad">Insertar guía</button></div>
+      <p class="nota">Va como instrucciones de sistema, tal cual. Quién es la pieza y cómo habla.</p>
+      <textarea id="identidad" spellcheck="true"></textarea>
+
+      <div class="cab"><h2>Contexto</h2><span id="cuentaCx"></span><button type="button" class="secondary outline" data-guia="contexto">Insertar guía</button></div>
+      <p class="nota">Va detrás de la identidad, en las mismas instrucciones. Lo que la pieza sabe y puede usar.</p>
+      <textarea id="contexto" spellcheck="true"></textarea>
+
+      <div class="cab"><h2>Modelo</h2><span id="precio"></span></div>
+      <div class="params">
+        <label>Modelo <select id="modelo"></select></label>
+        <label>Razonamiento
+          <select id="razonar">
+            <option value="modelo">El del modelo</option>
+            <option value="none">Ninguno</option>
+            <option value="low">Bajo</option>
+            <option value="medium">Medio</option>
+            <option value="high">Alto</option>
+          </select>
+        </label>
+        <label>Longitud máxima (tokens) <input type="number" id="maxSalida" min="50" max="4000" step="50"></label>
+        <label>Temperatura
+          <span style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" id="conTemp" role="switch" style="margin:0"><input type="number" id="temp" min="0" max="2" step="0.1" style="margin:0"></span>
+        </label>
+      </div>
+      <p class="nota" id="notaTemp"></p>
+    </section>
+
+    <!-- ======================= Probar ======================= -->
+    <section class="probar">
+      <div class="chat" id="chat"></div>
+      <form class="pregunta" id="form">
+        <textarea id="pregunta" rows="1" placeholder="Lo que dice el visitante… (Intro envía; Mayús+Intro, salto de línea)"></textarea>
+        <button type="submit" id="enviar">Enviar</button>
+      </form>
+      <div class="mandos">
+        <button type="button" class="secondary outline" id="otra">Otra respuesta</button>
+        <button type="button" class="secondary outline" id="reiniciar">Nueva conversación</button>
+      </div>
+      <details id="enviado">
+        <summary>Ver lo que se ha enviado</summary>
+        <p class="nota" id="enviadoM"></p>
+        <pre id="enviadoT">Todavía no se ha enviado nada.</pre>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const st = {get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k, v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }};
+const IA = 'https://artmedium-ia.alberto-studio76.workers.dev';   // el intermediario: tiene las claves y escribe en GitHub
+const RAIZ = 'urbano-pruebas/';
+const aJSON = o => JSON.stringify(o, null, 1) + '\n';
+const TOKENS = c => Math.round(c/2.8);   // medido en el Monumento a los Fueros: unos 2,8 caracteres por token en castellano
+const hoy = () => new Date().toISOString().slice(0, 10);
+const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const num = n => Math.round(n).toLocaleString('es-ES');
+
+// Los modelos, todos por Perplexity con la misma clave. Precios en $ por millón de tokens (entrada, entrada en caché, salida),
+// los de la página de modelos de Perplexity (diciembre de 2026). temp: si acepta temperatura según su fabricante
+const MODELOS = [
+  {id:'anthropic/claude-opus-5-5',   nombre:'Claude Opus 5.5',          p:[4, 0.20, 20],  temp:'no'},
+  {id:'anthropic/claude-sonnet-5-5', nombre:'Claude Sonnet 5.5',        p:[2, 0.10, 10],  temp:'no'},
+  {id:'anthropic/claude-haiku-5-5',  nombre:'Claude Haiku 5.5 · barato', p:[0.10, 0.01, 0.50], temp:'no'},
+  {id:'anthropic/claude-fable-5-1',  nombre:'Claude Fable 5.1 · caro',  p:[10, 0.25, 50], temp:'no'},
+  {id:'openai/gpt-6.1-sol',          nombre:'GPT-6.1 Sol',              p:[2, 0.10, 10],  temp:'sin-razonar'},
+  {id:'openai/gpt-6-luna',           nombre:'GPT-6 Luna · barato',      p:[0.10, 0.01, 0.50], temp:'sin-razonar'},
+  {id:'openai/gpt-6-astra',          nombre:'GPT-6 Astra · caro',       p:[10, 1, 50],    temp:'no'},
+  {id:'google/gemini-4-argon',       nombre:'Gemini 4 Argon',           p:[2, 0.10, 10],  temp:'ignorada'},
+  {id:'google/gemini-3.8-flash',     nombre:'Gemini 3.8 Flash',         p:[0.75, 0.075, 3.75], temp:'si'},
+  {id:'xai/grok-4.7',                nombre:'Grok 4.7',                 p:[2, 0.50, 6],   temp:'si'}
+];
+const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
+
+// La guía: apartados posibles, nada obligatorio. Se ven en gris con la caja vacía y se pueden insertar para rellenarlos o borrarlos
+const GUIA = {
+  identidad: `## Quién habla y desde dónde
+(La obra, la figura o la materia.) Para qué me hicieron, dónde estoy y qué me pasa hoy.
+
+## El tema
+La idea que sostengo, en una frase. Y los subtemas, si los hay.
+
+## Mi carácter
+Temperamento, en qué me fijo, qué opino y con quién me relaciono.
+
+## Qué quiero de quien se para delante (opcional)
+
+## Lo que me falta o me duele (opcional)
+
+## Cómo hablo y por qué
+A alguien que está de pie delante de mí y me escucha o me lee en el móvil.
+
+## Ejemplos de voz (opcional)
+<examples>
+<example>
+</example>
+</examples>`,
+  contexto: `## Lo que se ve
+Forma, materia, escala, detalles e inscripciones.
+
+## Lo que sé con certeza
+Cada hecho, con su fuente.
+
+## Lo que se interpreta o se discute
+
+## Lo que no se sabe`
+};
+
+/* ======================= Estado ======================= */
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null});
+let U = VACIA();          // la unidad que se edita
+let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
+let USHA = null;          // su sha en GitHub, para no pisar otra versión
+let FOTO = null;          // imagen nueva sin guardar, en dataURL
+let LISTA = [];           // [{id, nombre}] de unidades.json
+let CHAT = [];            // [{role, content, meta}]
+let ENVIANDO = false;
+const kB = id => 'am.libre.b.' + (id || '_nueva');
+
+/* ======================= Guardar y leer: el intermediario escribe en el repositorio ======================= */
+// La contraseña es la misma de los otros paneles: se pide una vez y se queda en este navegador
+function clave(pedir){
+  let c = st.get('am.panel.clave');
+  if(!c && pedir){ c = window.prompt('Contraseña del panel'); if(c){ c = c.trim(); st.set('am.panel.clave', c); } }
+  return c || '';
+}
+async function leerArchivo(ruta){
+  const c = clave(false); if(!c) return null;
+  const r = await fetch(`${IA}/archivo?ruta=${encodeURIComponent(ruta)}`, {headers:{'X-Panel-Clave':c}});
+  if(r.status === 401){ st.set('am.panel.clave', null); return null; }
+  if(!r.ok) return null;
+  return {sha:r.headers.get('X-Sha'), datos: await r.json()};
+}
+async function guardarArchivo(ruta, contenido, mensaje, sha, base64){
+  for(let intento = 0; intento < 2; intento++){
+    const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede guardar.');
+    let r;
+    try{ r = await fetch(`${IA}/archivo`, {method:'PUT', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta, contenido, mensaje, sha:sha || undefined, base64:!!base64})}); }
+    catch(e){ throw new Error('El intermediario no responde.'); }
+    if(r.status === 401){ st.set('am.panel.clave', null); if(intento) throw new Error('Contraseña incorrecta.'); continue; }
+    if(r.status === 409 && sha === 'nuevo') throw new Error(`Ya existe ${ruta}: elige otro nombre.`);
+    if(r.status === 400 && /Ruta no permitida/.test(await r.clone().text())) throw new Error('El intermediario de Cloudflare todavía es el antiguo: no sabe guardar unidades. Publica intermediario/worker.js.');
+    if(!r.ok) throw new Error(await r.text());
+    return r.json();
+  }
+}
+
+async function cargarLista(){
+  let l = null;
+  try{ const f = await leerArchivo(RAIZ + 'unidades.json'); if(f) l = f.datos; }catch(e){}
+  if(!l) try{ l = await fetch('../unidades.json', {cache:'no-cache'}).then(r => r.json()); }catch(e){}
+  LISTA = (l && Array.isArray(l.unidades)) ? l.unidades : [];
+}
+function pintarLista(){
+  const ids = new Set(LISTA.map(u => u.id));
+  let h = LISTA.map(u => `<option value="${esc(u.id)}">${esc(u.nombre || u.id)}</option>`).join('');
+  if(!U.id) h = `<option value="">${esc(U.nombre || 'Unidad nueva')} (sin guardar)</option>` + h;
+  else if(!ids.has(U.id)) h = `<option value="${esc(U.id)}">${esc(U.nombre || U.id)}</option>` + h;
+  $('unidad').innerHTML = h;
+  $('unidad').value = U.id;
+}
+
+async function abrir(id){
+  U = VACIA(); GUARDADA = null; USHA = null; FOTO = null;
+  if(id){
+    let f = null;
+    try{ f = await leerArchivo(`${RAIZ}unidades/${id}.json`); }catch(e){}
+    if(!f) try{ const d = await fetch(`../unidades/${id}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : null); if(d) f = {datos:d, sha:null}; }catch(e){}
+    if(f){ U = {...VACIA(), ...f.datos, id}; GUARDADA = JSON.stringify(U); USHA = f.sha; }
+    else U.id = id;
+  }
+  // Si hay un borrador en este navegador, se sigue con él
+  let b = null; try{ b = JSON.parse(st.get(kB(id))); }catch(e){}
+  if(b && b.u && JSON.stringify({...VACIA(), ...b.u, id:U.id || b.u.id}) !== GUARDADA){ U = {...VACIA(), ...b.u, id:U.id || b.u.id || ''}; FOTO = b.foto || null; }
+  st.set('am.libre.actual', U.id || '');
+  pintarFicha(); pintarLista(); pintarEstado();
+  CHAT = []; pintarChat();
+}
+
+/* ======================= La ficha ======================= */
+function pintarFicha(){
+  $('nombre').value = U.nombre;
+  $('identidad').value = U.identidad;
+  $('contexto').value = U.contexto;
+  $('modelo').value = modeloDe(U.modelo).id;
+  $('razonar').value = U.razonar;
+  $('maxSalida').value = U.max_salida;
+  $('conTemp').checked = U.temperatura != null;
+  $('temp').value = U.temperatura != null ? U.temperatura : 1;
+  pintarFoto(); pintarCuentas(); pintarModelo();
+}
+function fotoUrl(){ return FOTO || (U.avatar ? '../../' + U.avatar : ''); }
+function pintarFoto(){ const u = fotoUrl(); $('fotoVer').src = u || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; }
+function pintarCuentas(){
+  $('cuentaId').textContent = U.identidad ? `unos ${num(TOKENS(U.identidad.length))} tokens` : '';
+  $('cuentaCx').textContent = U.contexto ? `unos ${num(TOKENS(U.contexto.length))} tokens` : '';
+}
+// Si el modelo elegido acepta temperatura con el razonamiento elegido
+function tempVale(){ const m = modeloDe(U.modelo); return m.temp === 'si' || (m.temp === 'sin-razonar' && U.razonar === 'none'); }
+function pintarModelo(){
+  const m = modeloDe(U.modelo);
+  $('precio').textContent = `${m.p[0]} $ / ${m.p[2]} $ por millón (entrada / salida)`;
+  const sinRazonar = U.razonar === 'none', vale = tempVale();
+  $('conTemp').disabled = !vale; $('temp').disabled = !vale || !$('conTemp').checked;
+  $('notaTemp').textContent = {
+    no: 'Este modelo no acepta temperatura: solo la suya por defecto.',
+    ignorada: 'Este modelo ignora la temperatura.',
+    'sin-razonar': sinRazonar ? 'Acepta temperatura porque el razonamiento está en «Ninguno».' : 'Acepta temperatura solo con el razonamiento en «Ninguno».',
+    si: m.id.startsWith('google/') ? 'Acepta temperatura, aunque Google recomienda dejarla en 1.' : 'Acepta temperatura.'
+  }[m.temp] || '';
+}
+function hayCambios(){ return !!FOTO || JSON.stringify(U) !== GUARDADA; }
+function pintarEstado(){
+  const partes = [];
+  if(!U.id) partes.push('Unidad nueva, sin guardar.');
+  else partes.push(`Guardada en ${RAIZ}unidades/${U.id}.json.`);
+  if(U.id && hayCambios()) partes.push('Hay cambios sin guardar (se conservan en este navegador).');
+  $('estado').innerHTML = esc(partes.join(' ')) + (U.id && GUARDADA && hayCambios() ? '<button type="button" class="secondary outline" id="volver">Volver a lo guardado</button>' : '');
+  const v = $('volver'); if(v) v.onclick = () => { if(confirm('¿Descartar los cambios de este navegador?')){ st.set(kB(U.id), null); abrir(U.id); } };
+}
+let tBorrador = null;
+function cambio(){
+  pintarCuentas(); pintarModelo(); pintarEstado();
+  clearTimeout(tBorrador);
+  tBorrador = setTimeout(() => { if(hayCambios()) st.set(kB(U.id), JSON.stringify({u:U, foto:FOTO})); else st.set(kB(U.id), null); }, 400);
+}
+$('nombre').oninput = e => { U.nombre = e.target.value; cambio(); if(!U.id) pintarLista(); };
+$('identidad').oninput = e => { U.identidad = e.target.value; cambio(); };
+$('contexto').oninput = e => { U.contexto = e.target.value; cambio(); };
+$('modelo').onchange = e => { U.modelo = e.target.value; cambio(); pintarFicha(); };
+$('razonar').onchange = e => { U.razonar = e.target.value; cambio(); pintarFicha(); };
+$('maxSalida').onchange = e => { U.max_salida = Math.min(4000, Math.max(50, parseInt(e.target.value, 10) || 1500)); e.target.value = U.max_salida; cambio(); };
+$('conTemp').onchange = e => { U.temperatura = e.target.checked ? (parseFloat($('temp').value) || 1) : null; cambio(); pintarFicha(); };
+$('temp').onchange = e => { if($('conTemp').checked){ U.temperatura = Math.min(2, Math.max(0, parseFloat(e.target.value) || 0)); e.target.value = U.temperatura; cambio(); } };
+document.querySelectorAll('[data-guia]').forEach(b => b.onclick = () => {
+  const k = b.dataset.guia, t = $(k);
+  U[k] = t.value.trim() ? t.value.replace(/\s*$/, '') + '\n\n' + GUIA[k] : GUIA[k];
+  t.value = U[k]; t.focus(); cambio();
+});
+$('identidad').placeholder = GUIA.identidad;
+$('contexto').placeholder = GUIA.contexto;
+$('modelo').innerHTML = MODELOS.map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('');
+
+// La imagen del avatar se reduce a 800 px de lado como mucho, en JPEG, antes de guardarla
+$('foto').onchange = e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    FOTO = c.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(url);
+    pintarFoto(); pintarChat(); cambio();
+  };
+  img.src = url;
+};
+
+/* ======================= Guardar la unidad ======================= */
+$('guardar').onclick = async () => {
+  const b = $('guardar');
+  if(!U.nombre.trim()){ alert('Ponle un nombre a la unidad.'); $('nombre').focus(); return; }
+  const nueva = !U.id;
+  const id = U.id || slug(U.nombre);
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    if(FOTO){
+      const ruta = `img/unidades/${id}.jpg`;
+      await guardarArchivo(ruta, FOTO.split(',')[1], `Panel libre: imagen de ${U.nombre}`, undefined, true);
+      U.avatar = ruta;
+    }
+    const datos = {...U, id, actualizada: hoy()};
+    const r = await guardarArchivo(`${RAIZ}unidades/${id}.json`, aJSON(datos), `Panel libre: ${U.nombre}`, nueva ? 'nuevo' : USHA);
+    if(nueva || !LISTA.some(u => u.id === id && u.nombre === U.nombre)){
+      // La lista se relee justo antes de guardarla para no pisar otra unidad añadida mientras tanto
+      let l = null, sha = null;
+      try{ const f = await leerArchivo(RAIZ + 'unidades.json'); if(f){ l = f.datos; sha = f.sha; } }catch(e){}
+      l = (l && Array.isArray(l.unidades)) ? l : {unidades: LISTA.slice()};
+      const i = l.unidades.findIndex(u => u.id === id);
+      if(i >= 0) l.unidades[i].nombre = U.nombre; else l.unidades.push({id, nombre:U.nombre});
+      await guardarArchivo(RAIZ + 'unidades.json', aJSON(l), `Panel libre: lista de unidades`, sha);
+      LISTA = l.unidades;
+    }
+    st.set(kB(U.id), null); st.set(kB(id), null);
+    U = {...U, id}; delete U.actualizada; FOTO = null; USHA = r.sha; GUARDADA = JSON.stringify(U);
+    st.set('am.libre.actual', id);
+    pintarLista(); pintarEstado(); pintarFoto();
+    $('estado').textContent += ' Guardado ahora (GitHub Pages tarda un minuto en servirlo).';
+  }catch(e){ alert('No se ha guardado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+$('unidad').onchange = e => abrir(e.target.value);
+$('nueva').onclick = () => abrir('');
+
+/* ======================= Probar: la misma llamada que hará la unidad publicada ======================= */
+// Las instrucciones son la identidad y, detrás, el contexto. Nada más: ni envoltorios ni reglas escondidas
+const instrucciones = () => [U.identidad.trim(), U.contexto.trim()].filter(Boolean).join('\n\n');
+function peticion(){
+  const p = {instrucciones: instrucciones(), input: CHAT.map(m => ({role:m.role, content:m.content})), modelo: U.modelo, razonar: U.razonar, max_salida: U.max_salida};
+  if(U.temperatura != null && tempVale()) p.temperatura = U.temperatura;
+  return p;
+}
+function pintarChat(){
+  const ft = fotoUrl();
+  $('chat').innerHTML = CHAT.length ? CHAT.map(m => m.role === 'user'
+    ? `<div class="msg yo"><div class="t">${esc(m.content)}</div></div>`
+    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${esc(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}</div></div>`
+  ).join('') + (ENVIANDO ? '<p class="vacio" aria-busy="true">La pieza está pensando…</p>' : '')
+    : '<p class="vacio">Escribe lo que diría el visitante. Para que empiece la pieza, escribe una acotación, por ejemplo «(Alguien se para delante)».</p>';
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+function resumenUso(uso, m){
+  if(!uso) return '';
+  const ent = uso.input_tokens || uso.prompt_tokens || 0, sal = uso.output_tokens || uso.completion_tokens || 0;
+  const cache = (uso.input_tokens_details && uso.input_tokens_details.cached_tokens) || uso.cache_read_input_tokens || 0;
+  const raz = (uso.output_tokens_details && uso.output_tokens_details.reasoning_tokens) || 0;
+  const coste = (uso.cost && (uso.cost.total_cost ?? uso.cost.total)) ?? ((ent - cache) * m.p[0] + cache * m.p[1] + sal * m.p[2]) / 1e6;
+  return `${num(ent)} de entrada${cache ? ` (${num(cache)} en caché)` : ''} · ${num(sal)} de salida${raz ? ` (${num(raz)} razonando)` : ''} · ${(coste * 100).toFixed(2).replace('.', ',')} céntimos de $`;
+}
+async function responder(){
+  if(ENVIANDO) return;
+  if(!instrucciones()){ if(!confirm('La identidad y el contexto están vacíos: la pieza contestará como un modelo sin más. ¿Seguir?')) return; }
+  ENVIANDO = true; $('enviar').disabled = true; pintarChat();
+  const p = peticion(), m = modeloDe(U.modelo), t0 = performance.now();
+  // Lo mismo que viaja, pero legible: las instrucciones como texto, la conversación por turnos y el resto tal cual
+  const {instrucciones: ins, input, ...resto} = p;
+  $('enviadoT').textContent = `— Instrucciones de sistema —\n${ins || '(vacías)'}\n\n— Conversación —\n`
+    + input.map(x => (x.role === 'user' ? 'Visitante: ' : 'Pieza: ') + x.content).join('\n\n')
+    + `\n\n— Parámetros —\n${JSON.stringify(resto, null, 2)}`;
+  $('enviadoM').textContent = `Enviado a las ${new Date().toLocaleTimeString('es-ES')} · ${p.input.length} mensajes · instrucciones de unos ${num(TOKENS(p.instrucciones.length))} tokens`;
+  try{
+    let r;
+    for(let intento = 0; intento < 2; intento++){
+      const c = clave(true); if(!c) throw new Error('Sin contraseña el panel no puede elegir modelo.');
+      r = await fetch(IA, {method:'POST', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify(p)});
+      if(r.status === 401){ st.set('am.panel.clave', null); if(intento) throw new Error('Contraseña incorrecta.'); continue; }
+      break;
+    }
+    const texto = await r.text();
+    if(!r.ok) throw new Error(texto || ('Error ' + r.status));
+    const respondio = r.headers.get('X-Modelo') || '?';
+    let uso = null; try{ uso = JSON.parse(r.headers.get('X-Uso') || 'null'); }catch(e){}
+    const s = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',');
+    CHAT.push({role:'assistant', content:texto, meta:[respondio, s + ' s', resumenUso(uso, m)].filter(Boolean).join(' · ')});
+    $('enviadoM').textContent += ` · respondió ${respondio} en ${s} s`;
+    if(!r.headers.get('X-Instrucciones')){
+      $('aviso').hidden = false;
+      $('aviso').textContent = 'El intermediario de Cloudflare todavía es el antiguo: esta respuesta se ha generado sin la identidad ni el contexto, y con el modelo de siempre. Publica intermediario/worker.js en Cloudflare y vuelve a probar.';
+    } else $('aviso').hidden = true;
+  }catch(e){
+    CHAT.push({role:'assistant', content:'No ha contestado: ' + e.message, error:true});
+  }
+  ENVIANDO = false; $('enviar').disabled = false; pintarChat();
+}
+// Los mensajes de error no se mandan al modelo como si los hubiera dicho la pieza
+const limpiar = () => { CHAT = CHAT.filter(m => !m.error); };
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const q = $('pregunta').value.trim(); if(!q || ENVIANDO) return;
+  limpiar(); CHAT.push({role:'user', content:q}); $('pregunta').value = '';
+  responder();
+};
+$('pregunta').onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('form').requestSubmit(); } };
+$('otra').onclick = () => {
+  if(ENVIANDO) return; limpiar();
+  if(CHAT.length && CHAT[CHAT.length - 1].role === 'assistant') CHAT.pop();
+  if(CHAT.length && CHAT[CHAT.length - 1].role === 'user') responder();
+};
+$('reiniciar').onclick = () => { if(ENVIANDO) return; CHAT = []; pintarChat(); };
+
+/* ======================= Arranque ======================= */
+(async () => {
+  pintarFicha(); pintarChat();
+  await cargarLista();
+  await abrir(st.get('am.libre.actual') || '');
+})();
+</script>
+</body>
+</html>
