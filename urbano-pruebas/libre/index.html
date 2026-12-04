@@ -106,9 +106,11 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
       <button type="button" class="secondary outline" id="duplicar">Duplicar</button>
       <button type="button" class="secondary outline" id="borrar">Borrar</button>
       <button type="button" id="guardar">Guardar la unidad</button>
+      <button type="button" class="contrast" id="publicar" title="Guarda y deja una copia fija que es la que abre la app">Publicar</button>
     </div>
   </header>
   <p class="estado" id="estado"></p>
+  <p class="estado" id="estadoPub"></p>
   <div class="aviso" id="aviso" hidden></div>
 
   <div class="rejilla">
@@ -447,6 +449,7 @@ async function abrir(id){
   let b = null; try{ b = JSON.parse(st.get(kB(id))); }catch(e){}
   if(b && b.u && JSON.stringify(migrar({...VACIA(), ...b.u, id:U.id || b.u.id})) !== GUARDADA){ U = migrar({...VACIA(), ...b.u, id:U.id || b.u.id || ''}); FOTO = b.foto || null; }
   st.set('am.libre.actual', U.id || '');
+  await cargarPublicada(U.id);
   pintarFicha(); pintarLista(); pintarEstado();
   CHAT = []; pintarChat();
 }
@@ -495,6 +498,7 @@ function pintarEstado(){
   else partes.push(`Guardada en ${RAIZ}unidades/${U.id}.json.`);
   if(U.id && hayCambios()) partes.push('Hay cambios sin guardar (se conservan en este navegador).');
   $('estado').innerHTML = esc(partes.join(' ')) + (U.id && GUARDADA && hayCambios() ? '<button type="button" class="secondary outline" id="volver">Volver a lo guardado</button>' : '');
+  pintarPublicacion();
   const v = $('volver'); if(v) v.onclick = () => { if(confirm('¿Descartar los cambios de este navegador?')){ st.set(kB(U.id), null); abrir(U.id); } };
 }
 let tBorrador = null;
@@ -543,12 +547,12 @@ $('foto').onchange = e => {
 };
 
 /* ======================= Guardar la unidad ======================= */
-$('guardar').onclick = async () => {
+async function guardarUnidad(){
   const b = $('guardar');
-  if(!U.nombre.trim()){ alert('Ponle un nombre a la unidad.'); $('nombre').focus(); return; }
+  if(!U.nombre.trim()){ alert('Ponle un nombre a la unidad.'); $('nombre').focus(); return false; }
   const nueva = !U.id;
   const id = U.id || slug(U.nombre);
-  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return false; }
   b.setAttribute('aria-busy', 'true'); b.disabled = true;
   try{
     if(FOTO){
@@ -573,7 +577,39 @@ $('guardar').onclick = async () => {
     st.set('am.libre.actual', id);
     pintarLista(); pintarEstado(); pintarFoto();
     $('estado').textContent += ' Guardado ahora (GitHub Pages tarda un minuto en servirlo).';
-  }catch(e){ alert('No se ha guardado: ' + e.message); }
+    return true;
+  }catch(e){ alert('No se ha guardado: ' + e.message); return false; }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+}
+$('guardar').onclick = () => guardarUnidad();
+// Publicar: guarda lo que haya y deja una copia fija en publicadas/<unidad>.json, que es la que abre la app.
+// Guardar sigue siendo para trabajar y probar: lo que oye el visitante solo cambia al publicar
+let PUB = null;   // la versión publicada, o null
+async function cargarPublicada(id){
+  PUB = null; if(!id) return;
+  try{ const r = await fetch(`${IA}/unidad?id=${encodeURIComponent(id)}`); if(r.ok) PUB = await r.json(); }catch(e){}
+}
+const comparable = o => { const {publicada, actualizada, ...r} = migrar({...VACIA(), ...JSON.parse(JSON.stringify(o || {}))}); return JSON.stringify(r); };
+function pintarPublicacion(){
+  const e = $('estadoPub'); if(!U.id){ e.innerHTML = ''; return; }
+  const partes = [];
+  if(PUB){
+    const d = new Date(PUB.publicada);
+    partes.push(isNaN(d) ? 'Publicada.' : `Publicada el ${d.toLocaleDateString('es-ES', {day:'numeric', month:'long'})} a las ${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}.`);
+    if(FOTO || comparable(U) !== comparable(PUB)) partes.push('Hay cambios sin publicar.');
+  } else partes.push('Sin publicar.');
+  const u = encodeURIComponent(U.id);
+  e.innerHTML = esc(partes.join(' ')) + (PUB ? ` <a class="publicada" href="../?unidad=${u}" target="_blank" rel="noopener">Ver publicada</a>` : '')
+    + ` <a class="previa" href="../?unidad=${u}&amp;previa=1" target="_blank" rel="noopener">Vista previa</a>`;
+}
+$('publicar').onclick = async () => {
+  if(!U.id || hayCambios()){ if(!(await guardarUnidad())) return; }
+  const b = $('publicar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const datos = {...U, publicada: new Date().toISOString()};
+    await guardarArchivo(`${RAIZ}publicadas/${U.id}.json`, aJSON(datos), `Panel libre: publica ${U.nombre}`);
+    PUB = datos; pintarEstado();
+  }catch(e){ alert('No se ha publicado: ' + e.message); }
   finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
 };
 $('unidad').onchange = e => abrir(e.target.value);
@@ -597,13 +633,15 @@ $('duplicar').onclick = async () => {
 // Borrar: el archivo de la unidad y su línea de la lista. Sus imágenes y audios se quedan en el repositorio (otras copias pueden usarlos)
 $('borrar').onclick = async () => {
   if(!U.id){ if(confirm('¿Descartar esta unidad sin guardar?')){ st.set(kB(''), null); abrir(''); } return; }
-  if(!confirm(`¿Borrar la unidad «${U.nombre}»? Sus imágenes y audios se quedan en el repositorio.`)) return;
+  if(!confirm(`¿Borrar la unidad «${U.nombre}»?${PUB ? ' Está publicada: dejará de oírse en la app.' : ''} Sus imágenes y audios se quedan en el repositorio.`)) return;
   const b = $('borrar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
   try{
     const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
     const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}unidades/${U.id}.json`, mensaje:`Panel libre: borra ${U.nombre}`})});
     if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
     if(!r.ok && r.status !== 404) throw new Error(await r.text());
+    // Y su versión publicada, si la tiene: la app deja de abrirla
+    try{ await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}publicadas/${U.id}.json`, mensaje:`Panel libre: retira ${U.nombre}`})}); }catch(e){}
     const id = U.id;
     await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${U.nombre} de la lista`);
     st.set(kB(id), null);
