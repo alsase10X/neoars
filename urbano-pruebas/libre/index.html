@@ -18,7 +18,17 @@ header.barra label,header.barra button,header.barra select{margin:0;font-size:.8
 header.barra select{padding-block:.35rem;width:auto;min-width:13rem}
 header.barra button{padding:.35rem .8rem}
 #filas,.filas{display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem}
-#inicio .cab{margin-top:1.6rem}
+.pestanas{display:flex;justify-content:flex-start;gap:.2rem;border-bottom:1px solid var(--pico-muted-border-color);margin:0 0 1rem;overflow-x:auto}
+.pestanas a{margin:0 0 -1px;padding:.5rem .9rem;text-decoration:none;color:var(--pico-muted-color);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;font-weight:600;font-size:.92rem}
+.pestanas a:hover{color:var(--pico-color)}
+.pestanas a[aria-selected=true]{color:var(--pico-color);border-bottom-color:var(--pico-primary)}
+.pestanas .n{font-size:.75rem;font-weight:500;color:var(--pico-muted-color);margin-left:.3rem}
+.pestana .cab{align-items:center;flex-wrap:wrap}
+.pestana .cab button{padding:.35rem .8rem;font-size:.85rem}
+.filtros{display:flex;gap:.5rem;flex-wrap:wrap;flex:1}
+.filtros input,.filtros select{margin:0;width:auto;padding:.3rem .6rem;font-size:.85rem;height:auto}
+.filtros input{min-width:14rem}
+.filtros select{padding-right:2rem}
 .fila .av.logo{border-radius:.4rem;object-fit:contain;background:#fff;padding:.2rem}
 .ed{max-width:44rem}
 .ed label{font-size:.85rem}
@@ -127,18 +137,31 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
 <main class="container-fluid">
   <!-- ======================= El inicio: las unidades ======================= -->
   <section id="inicio" hidden>
-    <header class="barra">
-      <h1>Hello Heritage · panel</h1>
-      <div class="acc"><button type="button" id="nuevaInicio">Nueva unidad</button></div>
-    </header>
-    <div class="cab"><h2>Unidades</h2></div>
-    <div id="filas"></div>
-    <div class="cab"><h2>Grupos</h2><button type="button" class="secondary outline" id="nuevoGrupo">Nuevo grupo</button></div>
-    <p class="nota" style="margin:.2rem 0 0">Rutas o conjuntos de piezas con un tema. Son solo de la app: desde cualquier pieza del grupo, la flecha lleva a su lista y su mapa.</p>
-    <div class="filas" id="grupos"></div>
-    <div class="cab"><h2>Clientes</h2><button type="button" class="secondary outline" id="nuevoCliente">Nuevo cliente</button></div>
-    <p class="nota" style="margin:.2rem 0 0">Quien encarga las piezas. Su logo y su presentación salen en la app, en los grupos de sus piezas.</p>
-    <div class="filas" id="clientes"></div>
+    <header class="barra"><h1>Hello Heritage · panel</h1></header>
+    <nav class="pestanas" id="pestanas" role="tablist" aria-label="Apartados del panel">
+      <a href="#unidades" data-tab="unidades" role="tab">Unidades<span class="n" id="nU"></span></a>
+      <a href="#grupos" data-tab="grupos" role="tab">Grupos<span class="n" id="nG"></span></a>
+      <a href="#clientes" data-tab="clientes" role="tab">Clientes<span class="n" id="nC"></span></a>
+      <a href="#app" data-tab="app" role="tab">App</a>
+    </nav>
+    <div class="pestana" id="tUnidades" role="tabpanel">
+      <div class="cab">
+        <div class="filtros"><input type="search" id="buscar" placeholder="Buscar por nombre" autocomplete="off" aria-label="Buscar unidades"><select id="filtroCliente" aria-label="Filtrar por cliente"></select></div>
+        <button type="button" id="nuevaInicio">Nueva unidad</button>
+      </div>
+      <div id="filas"></div>
+    </div>
+    <div class="pestana" id="tGrupos" role="tabpanel" hidden>
+      <div class="cab"><p class="nota" style="margin:0;flex:1">Rutas o conjuntos de piezas con un tema. Son solo de la app: desde cualquier pieza del grupo, la flecha lleva a su lista y su mapa.</p><button type="button" id="nuevoGrupo">Nuevo grupo</button></div>
+      <div class="filas" id="grupos"></div>
+    </div>
+    <div class="pestana" id="tClientes" role="tabpanel" hidden>
+      <div class="cab"><p class="nota" style="margin:0;flex:1">Quien encarga las piezas. Su logo y su presentación salen en la app, con sus piezas y sus grupos.</p><button type="button" id="nuevoCliente">Nuevo cliente</button></div>
+      <div class="filas" id="clientes"></div>
+    </div>
+    <div class="pestana" id="tApp" role="tabpanel" hidden>
+      <p class="nota" style="margin:.4rem 0 0">Aquí irá el aspecto general de la app: plantilla, reproductor de la pieza, mapa y lista, con una vista previa del móvil. Es lo siguiente que se construye.</p>
+    </div>
   </section>
 
   <!-- ======================= Un grupo ======================= -->
@@ -146,7 +169,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
     <header class="barra">
       <h1 id="gTitulo">Grupo</h1>
       <div class="acc">
-        <button type="button" class="secondary" id="gInicio">← Inicio</button>
+        <button type="button" class="secondary" id="gInicio">← Grupos</button>
         <button type="button" id="gGuardar">Guardar</button>
         <button type="button" class="secondary outline" id="gBorrar">Borrar</button>
         <a role="button" class="secondary outline" id="gApp" href="#" target="_blank" rel="noopener" hidden>Ver en la app</a>
@@ -169,7 +192,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
     <header class="barra">
       <h1 id="cTitulo">Cliente</h1>
       <div class="acc">
-        <button type="button" class="secondary" id="cInicio">← Inicio</button>
+        <button type="button" class="secondary" id="cInicio">← Clientes</button>
         <button type="button" id="cGuardar">Guardar</button>
         <button type="button" class="secondary outline" id="cBorrar">Borrar</button>
       </div>
@@ -188,7 +211,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
   <header class="barra">
     <h1>Unidades · panel libre</h1>
     <div class="acc">
-      <button type="button" class="secondary" id="aInicio">← Inicio</button>
+      <button type="button" class="secondary" id="aInicio">← Unidades</button>
       <label>Unidad <select id="unidad"></select></label>
       <button type="button" class="secondary outline" id="nueva">Nueva unidad</button>
       <button type="button" class="secondary outline" id="duplicar">Duplicar</button>
@@ -1263,6 +1286,7 @@ function grupoFila(g){
     <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button><a class="app" href="../?grupo=${encodeURIComponent(g.id)}" target="_blank" rel="noopener">Ver en la app</a></div></div>`;
 }
 function pintarGruposInicio(){
+  $('nG').textContent = GRUPOS.length || '';
   $('grupos').innerHTML = GRUPOS.length ? GRUPOS.map(grupoFila).join('') : '<p class="nota" style="margin:0">Ningún grupo todavía.</p>';
 }
 $('nuevoGrupo').onclick = () => { location.hash = 'nuevo-grupo'; };
@@ -1330,7 +1354,7 @@ $('gGuardar').onclick = async () => {
   }catch(e){ alert('No se ha guardado: ' + e.message); }
   finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
 };
-$('gInicio').onclick = () => { if(JSON.stringify(datosGrupo()) !== GGUARD && !confirm('Hay cambios sin guardar en este grupo. ¿Salir igualmente?')) return; location.hash = ''; };
+$('gInicio').onclick = () => { if(JSON.stringify(datosGrupo()) !== GGUARD && !confirm('Hay cambios sin guardar en este grupo. ¿Salir igualmente?')) return; location.hash = 'grupos'; };
 // Borrar un grupo no toca sus piezas: solo dejan de enseñarlo
 async function borrarGrupo(id, nombre, boton){
   if(!confirm(`¿Borrar el grupo «${nombre}»? Sus piezas no se tocan: solo dejan de enseñar este grupo en la app.`)) return false;
@@ -1343,8 +1367,8 @@ async function borrarGrupo(id, nombre, boton){
   finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
 }
 $('gBorrar').onclick = async () => {
-  if(!G.id){ location.hash = ''; return; }
-  if(await borrarGrupo(G.id, G.nombre || G.id, $('gBorrar'))){ G = {id:''}; location.hash = ''; }
+  if(!G.id){ location.hash = 'grupos'; return; }
+  if(await borrarGrupo(G.id, G.nombre || G.id, $('gBorrar'))){ G = {id:''}; location.hash = 'grupos'; }
 };
 
 // Una unidad borrada sale de sus grupos: de cada archivo de grupo y de la lista
@@ -1372,6 +1396,7 @@ function clienteFila(c){
     <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button></div></div>`;
 }
 function pintarClientesInicio(){
+  $('nC').textContent = CLIENTES.length || '';
   $('clientes').innerHTML = CLIENTES.length ? CLIENTES.map(clienteFila).join('') : '<p class="nota" style="margin:0">Ningún cliente todavía.</p>';
 }
 $('nuevoCliente').onclick = () => { location.hash = 'nuevo-cliente'; };
@@ -1433,7 +1458,7 @@ $('cGuardar').onclick = async () => {
   }catch(e){ alert('No se ha guardado: ' + e.message); }
   finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
 };
-$('cInicio').onclick = () => { if(JSON.stringify(datosCliente()) !== CGUARD && !confirm('Hay cambios sin guardar en este cliente. ¿Salir igualmente?')) return; location.hash = ''; };
+$('cInicio').onclick = () => { if(JSON.stringify(datosCliente()) !== CGUARD && !confirm('Hay cambios sin guardar en este cliente. ¿Salir igualmente?')) return; location.hash = 'clientes'; };
 // Borrar: su archivo y su línea de la lista. Su logo se queda en el repositorio; las unidades que lo tenían se quedan sin él en la app
 async function borrarCliente(id, nombre, boton){
   const n = unidadesDe(id);
@@ -1447,29 +1472,32 @@ async function borrarCliente(id, nombre, boton){
   finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
 }
 $('cBorrar').onclick = async () => {
-  if(!C.id){ location.hash = ''; return; }
-  if(await borrarCliente(C.id, C.nombre || C.id, $('cBorrar'))){ C = {id:''}; location.hash = ''; }
+  if(!C.id){ location.hash = 'clientes'; return; }
+  if(await borrarCliente(C.id, C.nombre || C.id, $('cBorrar'))){ C = {id:''}; location.hash = 'clientes'; }
 };
 
 /* ======================= El inicio ======================= */
-// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad> o #nueva, una unidad; #g=<grupo> o #nuevo-grupo, un grupo;
-// #c=<cliente> o #nuevo-cliente, un cliente
+// La dirección dice qué se ve: sin nada o #unidades, #grupos, #clientes, #app, una pestaña del inicio;
+// #u=<unidad> o #nueva, una unidad; #g=<grupo> o #nuevo-grupo, un grupo; #c=<cliente> o #nuevo-cliente, un cliente
+const PESTANAS = ['unidades', 'grupos', 'clientes', 'app'];
+let ANTES = null;   // lo que se veía antes: entre pestañas no se vuelven a leer las listas
 const EXTRA = {};   // lo que no está en la lista (unidades guardadas antes): avatar, modelo y publicación, leídos de la propia unidad
 function vista(){
   const h = decodeURIComponent(location.hash.slice(1));
   return h === 'nueva' ? {que:'unidad', id:''} : h.startsWith('u=') ? {que:'unidad', id:h.slice(2)}
     : h === 'nuevo-cliente' ? {que:'cliente', id:''} : h.startsWith('c=') ? {que:'cliente', id:h.slice(2)}
-    : h === 'nuevo-grupo' ? {que:'grupo', id:''} : h.startsWith('g=') ? {que:'grupo', id:h.slice(2)} : {que:'inicio'};
+    : h === 'nuevo-grupo' ? {que:'grupo', id:''} : h.startsWith('g=') ? {que:'grupo', id:h.slice(2)} : {que:'inicio', tab:PESTANAS.includes(h) ? h : 'unidades'};
 }
 let EN_EDITOR = false;
 async function mostrar(){
   const v = vista();
   $('inicio').hidden = v.que !== 'inicio'; $('editor').hidden = v.que !== 'unidad'; $('clienteEd').hidden = v.que !== 'cliente'; $('grupoEd').hidden = v.que !== 'grupo';
-  if(v.que === 'unidad'){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; iniciarMapaUbi(); return; }
+  if(v.que === 'unidad'){ ANTES = 'unidad'; if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; iniciarMapaUbi(); return; }
   EN_EDITOR = false;
+  const antes = ANTES; ANTES = v.que;
   if(v.que === 'cliente') await abrirCliente(v.id);
   else if(v.que === 'grupo') await abrirGrupo(v.id);
-  else await pintarInicio();
+  else { pestana(v.tab); if(antes !== 'inicio') await pintarInicio(); }
 }
 $('aInicio').onclick = () => { location.hash = ''; };
 $('nuevaInicio').onclick = () => { location.hash = 'nueva'; };
@@ -1487,12 +1515,29 @@ function filaHTML(e){
   return `<div class="fila" data-id="${esc(e.id)}">${av}<div class="info"><b>${esc(n)}</b><small>${esc([mod, estado].filter(Boolean).join(' · '))}</small></div>
     <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="duplicar">Duplicar</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button>${d.publicada ? `<a class="app" href="../?unidad=${encodeURIComponent(e.id)}" target="_blank" rel="noopener">Ver en la app</a>` : ''}</div></div>`;
 }
-async function pintarInicio(){
-  await cargarLista();
-  $('filas').innerHTML = LISTA.length ? LISTA.map(filaHTML).join('') : '<p class="nota">Todavía no hay ninguna unidad. Empieza con «Nueva unidad».</p>';
-  LISTA.filter(e => !e.guardada && !EXTRA[e.id]).forEach(completar);
-  await Promise.all([cargarClientes(), cargarGrupos()]); pintarGruposInicio(); pintarClientesInicio();
+function pestana(t){
+  $('pestanas').querySelectorAll('[data-tab]').forEach(a => a.setAttribute('aria-selected', a.dataset.tab === t));
+  ['unidades', 'grupos', 'clientes', 'app'].forEach(k => { $('t' + k.charAt(0).toUpperCase() + k.slice(1)).hidden = k !== t; });
 }
+async function pintarInicio(){
+  await Promise.all([cargarLista(), cargarClientes(), cargarGrupos()]);
+  pintarFilas(); pintarGruposInicio(); pintarClientesInicio();
+  LISTA.filter(e => !e.guardada && !EXTRA[e.id]).forEach(completar);
+}
+// Las unidades, con el buscador (todas las palabras, en cualquier orden, sin importar tildes) y el filtro de cliente
+const normal = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function pintarFilas(){
+  const f = $('filtroCliente'), elegido = f.value;
+  f.innerHTML = '<option value="">Todos los clientes</option>' + CLIENTES.map(c => `<option value="${esc(c.id)}">${esc(c.nombre || c.id)}</option>`).join('') + '<option value="-">Sin cliente</option>';
+  f.value = [...f.options].some(o => o.value === elegido) ? elegido : '';
+  $('nU').textContent = LISTA.length || '';
+  const palabras = normal($('buscar').value).split(/\s+/).filter(Boolean), c = f.value;
+  const l = LISTA.filter(e => (!c || (c === '-' ? !e.cliente : e.cliente === c)) && palabras.every(p => normal(e.nombre + ' ' + e.id).includes(p)));
+  $('filas').innerHTML = !LISTA.length ? '<p class="nota">Todavía no hay ninguna unidad. Empieza con «Nueva unidad».</p>'
+    : l.length ? l.map(filaHTML).join('') : '<p class="nota">Ninguna unidad con ese nombre o ese cliente.</p>';
+}
+$('buscar').oninput = pintarFilas;
+$('filtroCliente').onchange = pintarFilas;
 // Las unidades guardadas antes de que la lista llevara estos datos: se leen una vez
 async function completar(e){
   const x = EXTRA[e.id] = {};
