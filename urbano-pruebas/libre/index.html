@@ -156,6 +156,7 @@ const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
 
 // Las guías: apartados posibles, nada obligatorio. Se ven en gris con la caja vacía y se pueden insertar para rellenarlos o borrarlos.
 // Además de la nuestra, las de otros sistemas de creación de personajes, para comparar la misma pieza ordenada de otra manera.
+// Inworld: los apartados de su plantilla actual (Agent Runtime; el antiguo Character Studio está retirado). Character.AI y ElevenLabs: sus campos de 2026
 // Son sus apartados, no su sistema: aquí todo viaja como texto en las instrucciones
 const GUIAS = {
   identidad: [
@@ -180,21 +181,20 @@ A alguien que está de pie delante de mí y me escucha o me lee en el móvil.
 <example>
 </example>
 </examples>`},
-    {id:'inworld', nombre:'Inworld', texto:`## Descripción central
-Quién soy, mis circunstancias de hoy, mi historia, mi carácter y cómo me presento. Lo que soy y lo que quiero, no lo que sé.
+    {id:'inworld', nombre:'Inworld (Runtime)', texto:`## Nombre y papel
+Quién soy y qué papel tengo aquí.
 
-## Motivaciones
-De dos a cuatro frases: lo que me mueve y lo que quiero.
+## Personalidad y trasfondo
+Mi carácter, mi historia y mis circunstancias de hoy.
+
+## Motivación
+Lo que me mueve y lo que quiero.
 
 ## Defectos
-Una frase: lo que me frena, lo que temo o lo que me hace reaccionar mal.
+Lo que me frena, lo que temo o lo que me hace reaccionar mal.
 
 ## Estilo de diálogo
-Cómo hablo: registro, ritmo, expresiones mías.
-
-## Diálogos de ejemplo
-Visitante: 
-Pieza: `},
+Cómo hablo: unos adjetivos de mi forma de hablar y expresiones mías.`},
     {id:'cai', nombre:'Character.AI', texto:`## Nombre
 
 ## Eslogan
@@ -237,11 +237,8 @@ Cada hecho, con su fuente.
 ## Lo que se interpreta o se discute
 
 ## Lo que no se sabe`},
-    {id:'inworld', nombre:'Inworld', texto:`## Conocimiento propio
-Lo que sé yo, como pieza: hechos, recuerdos, secretos. Una idea por línea.
-
-## Conocimiento común
-Lo que sabría cualquiera del lugar.`},
+    {id:'inworld', nombre:'Inworld (Runtime)', texto:`## Hechos relevantes
+Un hecho por línea.`},
     {id:'lorebook', nombre:'Lorebook (Character.AI)', texto:`## Entrada: (tema)
 Palabras clave: 
 Texto: 
