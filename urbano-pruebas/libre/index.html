@@ -775,8 +775,9 @@ $('sugTexto').oninput = () => { U.sugerencias_texto = $('sugTexto').value; cambi
 $('sugPartida').onclick = () => { U.sugerencias_texto = SUG_PARTIDA; $('sugTexto').value = SUG_PARTIDA; cambio(); };
 // Las preguntas que escribe la pieza ([pregunta: …]) se sacan del texto: salen como botones y no vuelven al modelo
 function separarPreguntas(texto){
-  const preguntas = [];
-  const limpio = String(texto).replace(/\[pregunta:\s*([^\]]*?)\s*\]/gi, (m, q) => { if(q && preguntas.length < 6) preguntas.push(q); return ''; })
+  const preguntas = [], marca = /\[pregunta:\s*([^\]]*?)\s*\]/gi;
+  if(!marca.test(texto)) return {texto, preguntas};   // sin marcas, el texto queda tal cual
+  const limpio = String(texto).replace(marca, (m, q) => { if(q && preguntas.length < 6) preguntas.push(q); return ''; })
     .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   return {texto: limpio, preguntas};
 }
