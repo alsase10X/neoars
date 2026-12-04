@@ -53,15 +53,19 @@ form.pregunta button{margin:0;width:auto;padding:.5rem 1rem}
 .mandos{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0}
 .mandos button{margin:0;width:auto;padding:.3rem .7rem;font-size:.82rem}
 .frag{border-top:1px solid var(--pico-muted-border-color);padding:.55rem 0}
-.imagen{display:flex;gap:.7rem;align-items:flex-start;border-top:1px solid var(--pico-muted-border-color);padding:.55rem 0}
-.imagen img{width:4.5rem;height:4.5rem;object-fit:cover;border-radius:var(--pico-border-radius);background:#222;flex:none}
-.imagen code{font-size:.78rem}
-.imagen .d{font-size:.8rem;color:var(--pico-muted-color);margin:.1rem 0 .35rem}
-.imagen button,#imForm button{margin:0;width:auto;padding:.15rem .6rem;font-size:.78rem}
+.medio{display:flex;gap:.7rem;align-items:flex-start;border-top:1px solid var(--pico-muted-border-color);padding:.55rem 0}
+.medio img{width:4.5rem;height:4.5rem;object-fit:cover;border-radius:var(--pico-border-radius);background:#222;flex:none}
+.medio code{font-size:.78rem}
+.medio .d{font-size:.8rem;color:var(--pico-muted-color);margin:.1rem 0 .35rem}
+.medio button,#imForm button{margin:0;width:auto;padding:.15rem .6rem;font-size:.78rem}
 #imForm{margin-top:.6rem}
 .msg .t figure{margin:.5rem 0}
 .msg .t figure img{width:auto;max-width:100%;height:auto;max-height:22rem;border-radius:var(--pico-border-radius)}
 .msg .t figcaption{font-size:.75rem;color:var(--pico-muted-color)}
+.medio .icono{width:4.5rem;height:4.5rem;border-radius:var(--pico-border-radius);background:var(--pico-card-sectioning-background-color);display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex:none}
+.medio audio{display:block;max-width:100%;height:2rem;margin:.2rem 0 .35rem}
+.msg .t audio{display:block;width:100%;max-width:26rem;margin:.5rem 0 .2rem}
+.msg .t .pie{display:block;font-size:.75rem;color:var(--pico-muted-color)}
 .msg .t .falta{color:var(--pico-del-color);font-size:.85rem}
 .frag b{font-size:.9rem}
 .frag .d{font-size:.8rem;color:var(--pico-muted-color);margin:.1rem 0 .35rem}
@@ -103,16 +107,19 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
       <p class="nota">Va detrás de la identidad, en las mismas instrucciones. Lo que la pieza sabe y puede usar.</p>
       <textarea id="contexto" spellcheck="true"></textarea>
 
-      <div class="cab" style="margin-top:.6rem"><h2>Imágenes disponibles</h2><span id="cuentaIm"></span></div>
-      <p class="nota" style="margin-top:0">Las que la pieza puede enseñar. Le llega una lista con el nombre y la descripción de cada una (se ve en «Ver lo que se ha enviado»); para enseñar una, escribe su marca y el chat la cambia por la imagen.</p>
-      <div id="imagenes"></div>
+      <div class="cab" style="margin-top:.6rem"><h2>Medios disponibles</h2><span id="cuentaIm"></span></div>
+      <p class="nota" style="margin-top:0">Imágenes y audios que la pieza puede enseñar o hacer sonar. Le llega una lista con el nombre y la descripción de cada uno (se ve en «Ver lo que se ha enviado»); cuando escribe su marca, el chat la cambia por la imagen o el reproductor.</p>
+      <div id="medios"></div>
       <details id="imForm">
-        <summary id="imTit">Añadir imagen</summary>
+        <summary id="imTit">Añadir un medio</summary>
+        <label>Tipo
+          <select id="imTipo"><option value="imagen">Imagen</option><option value="audio">Audio</option></select>
+        </label>
         <label>Archivo <input type="file" id="imArchivo" accept="image/jpeg,image/png,image/webp"></label>
         <label>Nombre <input id="imNombre" placeholder="inauguracion-1903"></label>
         <label>Descripción <input id="imDesc" placeholder="La plaza llena el día de la inauguración, 1903"></label>
         <label>Fuente y licencia <input id="imFuente" placeholder="Archivo Municipal de Pamplona"></label>
-        <span style="display:flex;gap:.5rem"><button type="button" id="imGuardar">Guardar la imagen</button><button type="button" class="secondary outline" id="imCancelar">Cancelar</button></span>
+        <span style="display:flex;gap:.5rem"><button type="button" id="imGuardar">Guardar</button><button type="button" class="secondary outline" id="imCancelar">Cancelar</button></span>
       </details>
 
       <div class="cab"><h2>Modelo</h2><span id="precio"></span></div>
@@ -292,7 +299,7 @@ Texto: `}
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
-const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, imagenes:[]});
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[]});
 let U = VACIA();          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
@@ -345,18 +352,24 @@ function pintarLista(){
   $('unidad').value = U.id;
 }
 
+// Las unidades guardadas antes tenían «imagenes»: pasan a «medios», de tipo imagen
+function migrar(u){
+  if(Array.isArray(u.imagenes)){ if(!u.medios || !u.medios.length) u.medios = u.imagenes.map(i => ({tipo:'imagen', ...i})); delete u.imagenes; }
+  if(!Array.isArray(u.medios)) u.medios = [];
+  return u;
+}
 async function abrir(id){
   U = VACIA(); GUARDADA = null; USHA = null; FOTO = null;
   if(id){
     let f = null;
     try{ f = await leerArchivo(`${RAIZ}unidades/${id}.json`); }catch(e){}
     if(!f) try{ const d = await fetch(`../unidades/${id}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : null); if(d) f = {datos:d, sha:null}; }catch(e){}
-    if(f){ U = {...VACIA(), ...f.datos, id}; GUARDADA = JSON.stringify(U); USHA = f.sha; }
+    if(f){ U = migrar({...VACIA(), ...f.datos, id}); GUARDADA = JSON.stringify(U); USHA = f.sha; }
     else U.id = id;
   }
   // Si hay un borrador en este navegador, se sigue con él
   let b = null; try{ b = JSON.parse(st.get(kB(id))); }catch(e){}
-  if(b && b.u && JSON.stringify({...VACIA(), ...b.u, id:U.id || b.u.id}) !== GUARDADA){ U = {...VACIA(), ...b.u, id:U.id || b.u.id || ''}; FOTO = b.foto || null; }
+  if(b && b.u && JSON.stringify(migrar({...VACIA(), ...b.u, id:U.id || b.u.id})) !== GUARDADA){ U = migrar({...VACIA(), ...b.u, id:U.id || b.u.id || ''}); FOTO = b.foto || null; }
   st.set('am.libre.actual', U.id || '');
   pintarFicha(); pintarLista(); pintarEstado();
   CHAT = []; pintarChat();
@@ -373,7 +386,7 @@ function pintarFicha(){
   $('conTemp').checked = U.temperatura != null;
   $('temp').value = U.temperatura != null ? U.temperatura : 1;
   $('memoria').value = U.memoria || 0;
-  pintarFoto(); pintarCuentas(); pintarModelo(); pintarImagenes();
+  pintarFoto(); pintarCuentas(); pintarModelo(); pintarMedios();
 }
 function fotoUrl(){ return FOTO || (U.avatar ? '../../' + U.avatar : ''); }
 function pintarFoto(){ const u = fotoUrl(); $('fotoVer').src = u || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; }
@@ -486,39 +499,52 @@ $('guardar').onclick = async () => {
 $('unidad').onchange = e => abrir(e.target.value);
 $('nueva').onclick = () => abrir('');
 
-/* ======================= Imágenes disponibles de la unidad ======================= */
-// Se suben al momento a img/unidades/<unidad>/<nombre>.jpg; la lista (nombre, descripción, fuente) va en la unidad y se guarda con ella.
-// VISTAS guarda las recién subidas para verlas ya, mientras GitHub Pages tarda en servirlas
+/* ======================= Medios disponibles de la unidad: imágenes y audios ======================= */
+// Se suben al momento: las imágenes a img/unidades/<unidad>/<nombre>.jpg y los audios a audio/unidades/<unidad>/<nombre>.<ext>.
+// La lista (tipo, nombre, descripción, fuente) va en la unidad y se guarda con ella.
+// VISTAS guarda los recién subidos para verlos ya, mientras GitHub Pages tarda en servirlos
 const VISTAS = {};
 let IEDIT = null;
-const imagenUrl = i => VISTAS[i.id] || ('../../' + i.archivo);
-function pintarImagenes(){
-  const l = U.imagenes || [];
-  $('cuentaIm').textContent = l.length ? l.length + (l.length === 1 ? ' imagen' : ' imágenes') : '';
-  $('imagenes').innerHTML = l.length ? l.map(i => `<div class="imagen" data-id="${esc(i.id)}">
-      <img src="${esc(imagenUrl(i))}" alt="">
-      <div><code>[imagen: ${esc(i.id)}]</code>
+const MAX_AUDIO = 2900000;   // bytes: el intermediario acepta hasta unos 3 MB por archivo (2 o 3 minutos de MP3)
+const ACEPTA = {imagen:'image/jpeg,image/png,image/webp', audio:'audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.ogg,.wav'};
+const medioUrl = i => VISTAS[i.id] || ('../../' + i.archivo);
+const medioDe = (tipo, id) => (U.medios || []).find(x => x.id === id.toLowerCase() && x.tipo === tipo);
+function pintarMedios(){
+  const l = U.medios || [];
+  const ni = l.filter(x => x.tipo === 'imagen').length, na = l.length - ni;
+  $('cuentaIm').textContent = [ni ? ni + (ni === 1 ? ' imagen' : ' imágenes') : '', na ? na + (na === 1 ? ' audio' : ' audios') : ''].filter(Boolean).join(' · ');
+  $('medios').innerHTML = l.length ? l.map(i => `<div class="medio" data-id="${esc(i.id)}">
+      ${i.tipo === 'audio' ? '<span class="icono">♪</span>' : `<img src="${esc(medioUrl(i))}" alt="">`}
+      <div style="flex:1;min-width:0"><code>[${i.tipo}: ${esc(i.id)}]</code>
         <p class="d">${esc(i.descripcion || '')}${i.fuente ? ' · ' + esc(i.fuente) : ''}</p>
+        ${i.tipo === 'audio' ? `<audio controls preload="none" src="${esc(medioUrl(i))}"></audio>` : ''}
         <span style="display:flex;gap:.4rem"><button type="button" class="secondary outline" data-a="editar">Editar</button><button type="button" class="secondary outline" data-a="quitar">Quitar</button></span>
       </div></div>`).join('')
-    : '<p class="nota" style="margin:0">Ninguna.</p>';
+    : '<p class="nota" style="margin:0">Ninguno.</p>';
 }
-// En las respuestas, cada marca se cambia por su imagen con su pie; si la pieza nombra una que no existe, se avisa
-function conImagenes(texto){
-  return esc(texto).replace(/\[imagen:\s*([\w-]+)\s*\]/gi, (m, id) => {
-    const i = (U.imagenes || []).find(x => x.id === id.toLowerCase());
-    if(!i) return `<span class="falta">[imagen que no existe: ${id}]</span>`;
-    return `<figure><img src="${esc(imagenUrl(i))}" alt="${esc(i.descripcion || '')}"><figcaption>${esc(i.descripcion || '')}${i.fuente ? ' · ' + esc(i.fuente) : ''}</figcaption></figure>`;
+// En las respuestas, cada marca se cambia por su imagen (con su pie) o por su reproductor; si la pieza nombra uno que no existe, se avisa
+function conMedios(texto){
+  return esc(texto).replace(/\[(imagen|audio):\s*([\w-]+)\s*\]/gi, (m, tipo, id) => {
+    tipo = tipo.toLowerCase();
+    const i = medioDe(tipo, id);
+    if(!i) return `<span class="falta">[${tipo} que no existe: ${id}]</span>`;
+    const pie = `${esc(i.descripcion || '')}${i.fuente ? ' · ' + esc(i.fuente) : ''}`;
+    return tipo === 'audio'
+      ? `<audio controls preload="none" src="${esc(medioUrl(i))}"></audio><span class="pie">${pie}</span>`
+      : `<figure><img src="${esc(medioUrl(i))}" alt="${esc(i.descripcion || '')}"><figcaption>${pie}</figcaption></figure>`;
   });
 }
-function formImagen(i){
+function formMedio(i){
   IEDIT = i ? i.id : null;
-  $('imTit').textContent = i ? 'Editar: ' + i.id : 'Añadir imagen';
+  $('imTit').textContent = i ? 'Editar: ' + i.id : 'Añadir un medio';
+  $('imTipo').value = i ? i.tipo : 'imagen'; $('imTipo').disabled = !!i;
+  $('imArchivo').accept = ACEPTA[$('imTipo').value];
   $('imNombre').value = i ? i.id : ''; $('imNombre').disabled = !!i;
   $('imDesc').value = i ? (i.descripcion || '') : ''; $('imFuente').value = i ? (i.fuente || '') : '';
   $('imArchivo').value = '';
   $('imForm').open = !!i;
 }
+$('imTipo').onchange = () => { $('imArchivo').accept = ACEPTA[$('imTipo').value]; $('imArchivo').value = ''; };
 // Una imagen se reduce a 1200 px de lado como mucho, en JPEG
 function reducir(f, lado){
   return new Promise((ok, mal) => {
@@ -533,39 +559,45 @@ function reducir(f, lado){
     img.src = url;
   });
 }
-$('imagenes').onclick = e => {
+// Un audio se sube tal cual
+const leerDatos = f => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error('No se puede leer el audio.')); r.readAsDataURL(f); });
+const extAudio = f => { const e = (f.name.split('.').pop() || '').toLowerCase(); return ['mp3', 'm4a', 'ogg', 'wav'].includes(e) ? e : 'mp3'; };
+$('medios').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
-  const id = b.closest('.imagen').dataset.id, i = (U.imagenes || []).find(x => x.id === id); if(!i) return;
-  if(b.dataset.a === 'editar'){ formImagen(i); $('imDesc').focus(); }
+  const id = b.closest('.medio').dataset.id, i = (U.medios || []).find(x => x.id === id); if(!i) return;
+  if(b.dataset.a === 'editar'){ formMedio(i); $('imDesc').focus(); }
   else if(b.dataset.a === 'quitar' && confirm(`¿Quitar «${id}» de la unidad? El archivo se queda en el repositorio.`)){
-    U.imagenes = U.imagenes.filter(x => x.id !== id); if(IEDIT === id) formImagen(null);
-    pintarImagenes(); cambio();
+    U.medios = U.medios.filter(x => x.id !== id); if(IEDIT === id) formMedio(null);
+    pintarMedios(); cambio();
   }
 };
 $('imGuardar').onclick = async () => {
-  if(!U.id){ alert('Guarda antes la unidad (con su nombre) para poder subirle imágenes.'); return; }
-  const f = $('imArchivo').files && $('imArchivo').files[0];
+  if(!U.id){ alert('Guarda antes la unidad (con su nombre) para poder subirle imágenes o audios.'); return; }
+  const tipo = $('imTipo').value, f = $('imArchivo').files && $('imArchivo').files[0];
   const id = IEDIT || slug($('imNombre').value);
-  if(!id){ alert('La imagen necesita un nombre.'); return; }
-  if(!IEDIT && !f){ alert('Elige el archivo de la imagen.'); return; }
-  if(!IEDIT && (U.imagenes || []).some(x => x.id === id)){ alert('Ya hay una imagen con ese nombre en esta unidad.'); return; }
+  if(!id){ alert('Necesita un nombre.'); return; }
+  if(!IEDIT && !f){ alert('Elige el archivo.'); return; }
+  if(!IEDIT && (U.medios || []).some(x => x.id === id)){ alert('Ya hay un medio con ese nombre en esta unidad.'); return; }
+  if(f && tipo === 'audio' && f.size > MAX_AUDIO){ alert('El audio pasa de unos 3 MB. Recórtalo o pásalo a MP3 de menor calidad.'); return; }
   const b = $('imGuardar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
   try{
-    const archivo = `img/unidades/${U.id}/${id}.jpg`;
+    const previo = IEDIT ? U.medios.find(x => x.id === IEDIT) : null;
+    let archivo = previo ? previo.archivo : '';
     if(f){
-      const datos = await reducir(f, 1200);
-      await guardarArchivo(archivo, datos.split(',')[1], `Panel libre: imagen ${id} de ${U.nombre}`, undefined, true);
+      const datos = tipo === 'audio' ? await leerDatos(f) : await reducir(f, 1200);
+      archivo = tipo === 'audio' ? `audio/unidades/${U.id}/${id}.${extAudio(f)}` : `img/unidades/${U.id}/${id}.jpg`;
+      await guardarArchivo(archivo, datos.split(',')[1], `Panel libre: ${tipo} ${id} de ${U.nombre}`, undefined, true);
       VISTAS[id] = datos;
     }
-    const nueva = {id, descripcion: $('imDesc').value.trim(), fuente: $('imFuente').value.trim(), archivo};
-    const l = (U.imagenes || []).slice(), k = l.findIndex(x => x.id === id);
-    if(k >= 0) l[k] = nueva; else l.push(nueva);
-    U.imagenes = l;
-    formImagen(null); pintarImagenes(); pintarChat(); cambio();
+    const nuevo = {tipo, id, descripcion: $('imDesc').value.trim(), fuente: $('imFuente').value.trim(), archivo};
+    const l = (U.medios || []).slice(), k = l.findIndex(x => x.id === id);
+    if(k >= 0) l[k] = nuevo; else l.push(nuevo);
+    U.medios = l;
+    formMedio(null); pintarMedios(); pintarChat(); cambio();
   }catch(err){ alert('No se ha subido: ' + err.message); }
   finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
 };
-$('imCancelar').onclick = () => formImagen(null);
+$('imCancelar').onclick = () => formMedio(null);
 $('memoria').onchange = e => { U.memoria = Math.min(40, Math.max(0, parseInt(e.target.value, 10) || 0)); e.target.value = U.memoria; cambio(); };
 
 /* ======================= Fragmentos guardados ======================= */
@@ -638,15 +670,18 @@ $('frGuardar').onclick = async () => {
 $('frCancelar').onclick = () => formFragmento(null);
 
 /* ======================= Probar: la misma llamada que hará la unidad publicada ======================= */
-// Las instrucciones son la identidad y, detrás, el contexto. Si la unidad tiene imágenes, al final va su lista y cómo enseñarlas:
-// es lo único que añade el panel, y solo cuando hay imágenes
-function listaImagenes(){
-  const l = U.imagenes || [];
+// Las instrucciones son la identidad y, detrás, el contexto. Si la unidad tiene imágenes o audios, al final va su lista y cómo usarlos:
+// es lo único que añade el panel, y solo cuando los hay
+function listaMedios(){
+  const l = U.medios || [];
   if(!l.length) return '';
-  return '## Imágenes que puedo enseñar\nPara enseñar una, escribo su marca en la respuesta, así: [imagen: nombre].\n'
-    + l.map(i => `- ${i.id}: ${i.descripcion || ''}${i.fuente ? ` (${i.fuente})` : ''}`).join('\n');
+  const hay = t => l.some(x => x.tipo === t);
+  const como = [hay('imagen') ? 'para enseñar una imagen, escribo su marca en la respuesta, así: [imagen: nombre]' : '',
+                hay('audio') ? 'para que suene un audio, escribo su marca, así: [audio: nombre]' : ''].filter(Boolean).join('; ');
+  return '## Lo que puedo enseñar o hacer sonar\n' + como.charAt(0).toUpperCase() + como.slice(1) + '.\n'
+    + l.map(i => `- ${i.id} (${i.tipo}): ${i.descripcion || ''}${i.fuente ? ` (${i.fuente})` : ''}`).join('\n');
 }
-const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaImagenes()].filter(Boolean).join('\n\n');
+const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaMedios()].filter(Boolean).join('\n\n');
 function peticion(){
   // La memoria: los últimos N mensajes de la conversación (0, toda; el intermediario corta en 40)
   const n = U.memoria > 0 ? U.memoria : CHAT.length;
@@ -658,7 +693,7 @@ function pintarChat(){
   const ft = fotoUrl();
   $('chat').innerHTML = CHAT.length ? CHAT.map(m => m.role === 'user'
     ? `<div class="msg yo"><div class="t">${esc(m.content)}</div></div>`
-    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${m.error ? esc(m.content) : conImagenes(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}</div></div>`
+    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${m.error ? esc(m.content) : conMedios(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}</div></div>`
   ).join('') + (ENVIANDO ? '<p class="vacio" aria-busy="true">La pieza está pensando…</p>' : '')
     : '<p class="vacio">Escribe lo que diría el visitante. Para que empiece la pieza, escribe una acotación, por ejemplo «(Alguien se para delante)».</p>';
   $('chat').scrollTop = $('chat').scrollHeight;
