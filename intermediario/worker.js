@@ -17,6 +17,7 @@
 //                                                     solo lectura; las imágenes de un bien, con ?ruta=bien/inmaterial/{id}/{idImagen}
 //                                                     El token no llega nunca al navegador
 //   PUT  /archivo  {ruta, contenido, mensaje}        → lo guarda en GitHub como un commit (solo desde el panel, con contraseña)
+//   DELETE /archivo {ruta, mensaje}                  → borra una unidad del panel libre (urbano-pruebas/unidades/<unidad>.json), con contraseña
 //   GET  /                                         → estado de las claves
 //
 // El panel manda la contraseña en la cabecera X-Panel-Clave. Solo se pueden guardar datos: los de unidad/, las piezas,
@@ -68,6 +69,8 @@ const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen e
 // Lo que se puede pedir a la API del IAPH: búsquedas, fichas, imágenes y municipios. Nada que escriba ni la lista entera del localizador
 const IAPH = 'https://guiadigital.iaph.es';
 const IAPH_OK = /^(busqueda\/(inmaterial|inmueble|mueble|paisaje|ruta|municipio|imagen)\/q=[^#]{1,400}|bien\/(inmueble|mueble|inmaterial)(\/enriquecido)?\/[\w-]+(\/[\w-]+)?|termino\/municipio\/[^/]{1,60}|municipio\/\d+|ruta\/\d+|paisaje\/\d+|repositorio\/imagen\/[\w-]+|localizador\/[\w-]+|tesauro(\/[\w.]+)?)$/;
+// Lo único que se puede borrar: el archivo de una unidad del panel libre (no la lista, ni los fragmentos, ni imágenes o audios)
+const BORRAR_OK = /^urbano-pruebas\/unidades\/[a-z0-9][\w-]*\.json$/;
 const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|unidades\.json|(piezas|reglas|unidades)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
 
 export default {
@@ -76,7 +79,7 @@ export default {
     const origen = req.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': permitidos.includes(origen) ? origen : permitidos[0],
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-Panel-Clave',
       'Access-Control-Expose-Headers': 'X-Sha, X-Modelo, X-Uso, X-Instrucciones',
       'Vary': 'Origin'
@@ -117,6 +120,20 @@ export default {
         const j = await g.json();
         const bytes = Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0));
         return new Response(bytes, {headers: {...cors, 'Content-Type': /\.json$/.test(r) ? 'application/json; charset=utf-8' : 'application/octet-stream', 'X-Sha': j.sha}});
+      }
+      if (req.method === 'DELETE') {
+        let d; try { d = JSON.parse(await req.text()); } catch (e) { return texto('JSON no válido', 400); }
+        if (!rutaOk(d.ruta) || !BORRAR_OK.test(d.ruta)) return texto('Ruta no permitida', 400);
+        const previo = await gh(d.ruta);
+        if (previo.status === 404) return texto('No existe', 404);
+        if (!previo.ok) return texto('GitHub no ha respondido (' + previo.status + ')', 502);
+        const sha = (await previo.json()).sha;
+        const g = await gh(d.ruta, {method: 'DELETE', body: JSON.stringify({
+          message: (typeof d.mensaje === 'string' && d.mensaje.trim() ? d.mensaje.trim().slice(0, 200) : 'Panel: borra ' + d.ruta),
+          sha, branch: env.RAMA || RAMA
+        })});
+        if (!g.ok) return texto('GitHub no ha borrado (' + g.status + '): ' + (await g.text()).slice(0, 300), 502);
+        return new Response(JSON.stringify({borrado: d.ruta}), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8'}});
       }
       if (req.method !== 'PUT') return texto('Método no permitido', 405);
       const cuerpo = await req.text();
