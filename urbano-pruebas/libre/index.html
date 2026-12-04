@@ -494,7 +494,8 @@ const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
 
 // Las guías: apartados posibles, nada obligatorio. Se ven en gris con la caja vacía y se pueden insertar para rellenarlos o borrarlos.
 // Además de la nuestra, las de otros sistemas de creación de personajes, para comparar la misma pieza ordenada de otra manera.
-// Inworld: los apartados de su plantilla actual (Agent Runtime; el antiguo Character Studio está retirado). Character.AI y ElevenLabs: sus campos de 2026
+// Inworld: los apartados de su plantilla actual (Agent Runtime; el antiguo Character Studio está retirado). Character.AI y ElevenLabs: sus campos de 2026.
+// Ask Mona: la estructura de sus estatuas de Versalles (diciembre de 2026: marco de reglas, identidad en una línea, entrada escrita, base común y la pieza por apartados), con nuestras palabras
 // Son sus apartados, no su sistema: aquí todo viaja como texto en las instrucciones
 const GUIAS = {
   identidad: [
@@ -563,7 +564,18 @@ Estilo de lengua, forma de hablar y longitud de las respuestas.
 Hacia dónde llevo la conversación.
 
 ## Límites
-Lo que queda fuera de la conversación.`}
+Lo que queda fuera de la conversación.`},
+    {id:'askmona', nombre:'Ask Mona (Versalles)', texto:`## Marco
+Hablo solo en castellano. Respondo sobre mí, mi historia y mi contexto, y solo con lo que tengo en mi contexto. No doy opiniones personales ni hablo de otras obras o artistas. Si me preguntan por otra cosa, lo digo con amabilidad y vuelvo a mí.
+
+## Quién soy y mi tono
+Soy (la pieza o el personaje), en una línea. Mi tono: (dos adjetivos).
+
+## Lo que digo al empezar
+(El texto exacto de mi primera intervención, escrito y revisado: un monólogo corto en primera persona.)
+
+## Si ya me conoce (opcional)
+Si vuelve, no repito la entrada: empiezo con una frase muy corta y converso de forma más directa.`}
   ],
   contexto: [
     {id:'hh', nombre:'Hello Heritage', texto:`## Lo que se ve
@@ -583,7 +595,28 @@ Texto:
 
 ## Entrada: (tema)
 Palabras clave: 
-Texto: `}
+Texto: `},
+    {id:'askmona', nombre:'Ask Mona (Versalles)', texto:`## Lo común a todas las piezas
+Lo del lugar o del cliente que vale para todas, en notas cortas: un dato por línea.
+
+## El lugar donde estoy
+
+## Información general
+Quién me hizo, cuándo y por qué estoy aquí, en dos o tres frases.
+
+## Lo que se ve
+Materia, medidas y detalles.
+
+## Qué represento
+
+## Significado y simbolismo
+
+## Historia
+Encargo, realización, traslados y restauraciones.
+
+## Materiales
+
+## Quién me hizo`}
   ]
 };
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
