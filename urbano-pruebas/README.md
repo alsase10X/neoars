@@ -26,6 +26,7 @@ Banco de pruebas para encontrar el prompt maestro de las piezas urbanas: una sol
 - **Modelo y parámetros**: diez modelos de Anthropic, OpenAI, Google y xAI, todos por Perplexity con la misma clave; razonamiento; longitud máxima; temperatura solo en los modelos que la aceptan.
 - **Probar**: el visitante escribe (para que empiece la pieza, una acotación como «(Alguien se para delante)»). Bajo cada respuesta, el modelo que respondió, el tiempo, los tokens y el coste aproximado. «Ver lo que se ha enviado» enseña exactamente lo que ha recibido el modelo. «Otra respuesta» repite la última con lo mismo.
 - **Guardar la unidad**: con la contraseña del panel. Lo que no se ha guardado se queda en este navegador.
+- **Fragmentos guardados**: trozos de prompt con nombre y descripción, para reutilizarlos en cualquier unidad («A la identidad», «Al contexto»), editarlos o borrarlos. Se guardan todos en `unidades/_fragmentos.json`.
 
 La llamada es la misma que hará la unidad publicada: `POST` al intermediario con `{instrucciones, input, modelo, razonar, max_salida, temperatura?}`. Lo que funcione aquí funcionará igual en la calle.
 
