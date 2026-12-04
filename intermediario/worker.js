@@ -21,7 +21,11 @@
 //                                                     solo lectura; las imágenes de un bien, con ?ruta=bien/inmaterial/{id}/{idImagen}
 //                                                     El token no llega nunca al navegador
 //   PUT  /archivo  {ruta, contenido, mensaje}        → lo guarda en GitHub como un commit (solo desde el panel, con contraseña)
-//   DELETE /archivo {ruta, mensaje}                  → borra una unidad del panel libre (urbano-pruebas/unidades/<unidad>.json), con contraseña
+//   DELETE /archivo {ruta, mensaje}                  → borra una unidad del panel libre (urbano-pruebas/unidades/<unidad>.json) o su versión
+//                                                     publicada (urbano-pruebas/publicadas/<unidad>.json), con contraseña
+//   GET  /unidad   ?id=fueros[&previa=1]           → la unidad publicada (o, con previa, la de trabajo) tal como está en GitHub ahora
+//   POST /       con unidad: '<id>' (y previa: true) → usa el modelo y los ajustes de esa unidad (razonamiento, longitud, memoria,
+//                temperatura) sin la contraseña del panel; con sugerencias: true, su modelo de preguntas sugeridas
 //   GET  /                                         → estado de las claves
 //
 // El panel manda la contraseña en la cabecera X-Panel-Clave. Solo se pueden guardar datos: los de unidad/, las piezas,
@@ -69,6 +73,25 @@ const MAX_TURNOS = 12;
 const MAX_SALIDA = 1500;    // tokens de respuesta, contando lo que el modelo razona antes de escribir
 // Los modelos de voz de ElevenLabs que se pueden pedir
 const MODELOS_VOZ_ELEVEN = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3', 'eleven_multilingual_v2', 'eleven_flash_v2_5'];
+// Las unidades del panel libre: la publicada (la que oye el visitante) o la de trabajo (vista previa), leídas de GitHub.
+// Un poco de memoria para no pedírsela a GitHub en cada mensaje: 30 segundos la publicada, 5 la de trabajo
+const CACHE_UNIDAD = new Map();
+const ID_UNIDAD = /^[a-z0-9][\w-]{0,80}$/;
+const rutaUnidad = (id, previa) => `urbano-pruebas/${previa ? 'unidades' : 'publicadas'}/${id}.json`;
+async function leerUnidad(env, id, previa){
+  const ruta = rutaUnidad(id, previa), c = CACHE_UNIDAD.get(ruta);
+  if (c && Date.now() - c.t < (previa ? 5000 : 30000)) return c.u;
+  if (!env.GITHUB_TOKEN) throw new Error('Falta GITHUB_TOKEN en Cloudflare');
+  const g = await fetch(`https://api.github.com/repos/${env.REPO || REPO}/contents/${ruta}?ref=${env.RAMA || RAMA}`, {
+    headers: {'Authorization': 'Bearer ' + env.GITHUB_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'artmedium-panel'}
+  });
+  if (g.status === 404) return null;
+  if (!g.ok) throw new Error('GitHub no ha respondido (' + g.status + ')');
+  const j = await g.json();
+  const u = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0))));
+  CACHE_UNIDAD.set(ruta, {t: Date.now(), u});
+  return u;
+}
 const MAX_VOZ = 3000;       // caracteres por locución (a 13 $ el millón, unos 4 céntimos como mucho)
 const REPO = 'alsase10X/neoars', RAMA = 'main';
 const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen en base64 cabe)
@@ -77,8 +100,8 @@ const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen e
 const IAPH = 'https://guiadigital.iaph.es';
 const IAPH_OK = /^(busqueda\/(inmaterial|inmueble|mueble|paisaje|ruta|municipio|imagen)\/q=[^#]{1,400}|bien\/(inmueble|mueble|inmaterial)(\/enriquecido)?\/[\w-]+(\/[\w-]+)?|termino\/municipio\/[^/]{1,60}|municipio\/\d+|ruta\/\d+|paisaje\/\d+|repositorio\/imagen\/[\w-]+|localizador\/[\w-]+|tesauro(\/[\w.]+)?)$/;
 // Lo único que se puede borrar: el archivo de una unidad del panel libre (no la lista, ni los fragmentos, ni imágenes o audios)
-const BORRAR_OK = /^urbano-pruebas\/unidades\/[a-z0-9][\w-]*\.json$/;
-const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|unidades\.json|(piezas|reglas|unidades)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
+const BORRAR_OK = /^urbano-pruebas\/(unidades|publicadas)\/[a-z0-9][\w-]*\.json$/;
+const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|unidades\.json|(piezas|reglas|unidades|publicadas)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
 
 export default {
   async fetch(req, env) {
@@ -95,6 +118,16 @@ export default {
     const ruta = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
 
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
+
+    // Una unidad del panel libre, para la app: la publicada o, con previa, la de trabajo
+    if (req.method === 'GET' && ruta === '/unidad') {
+      const q = new URL(req.url).searchParams, id = q.get('id') || '';
+      if (!ID_UNIDAD.test(id)) return texto('Unidad no válida', 400);
+      let u;
+      try { u = await leerUnidad(env, id, q.get('previa') === '1'); } catch (e) { return texto(e.message, 502); }
+      if (!u) return texto(q.get('previa') === '1' ? 'No existe esa unidad' : 'Esa unidad no está publicada', 404);
+      return new Response(JSON.stringify(u), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+    }
 
     if (req.method === 'GET' && ruta === '/voces') {
       // Las voces de la cuenta de ElevenLabs: solo el panel, con su contraseña
@@ -127,6 +160,7 @@ export default {
       });
       const aBase64 = s => { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(t); };
       const rutaOk = r => typeof r === 'string' && RUTA_OK.test(r) && !r.includes('..');
+      if (req.method !== 'GET') { try { const rr = JSON.parse(await req.clone().text()).ruta; if (typeof rr === 'string') CACHE_UNIDAD.delete(rr); } catch (e) {} }
 
       if (req.method === 'GET') {
         const r = new URL(req.url).searchParams.get('ruta') || '';
@@ -216,9 +250,10 @@ export default {
     if (claveEnviada && !enPanel && ruta === '/') return texto('Contraseña incorrecta', 401);
 
     const cuerpo = await req.text();
-    if (cuerpo.length > (enPanel ? MAX_CUERPO_PANEL : MAX_CUERPO)) return texto('Demasiado largo', 413);
+    if (cuerpo.length > MAX_CUERPO_PANEL) return texto('Demasiado largo', 413);
     let datos;
     try { datos = JSON.parse(cuerpo); } catch (e) { return texto('JSON no válido', 400); }
+    if (!enPanel && (datos == null || datos.unidad == null) && cuerpo.length > MAX_CUERPO) return texto('Demasiado largo', 413);
 
     if (ruta === '/voz') {
       const dicho = typeof datos.texto === 'string' ? datos.texto.trim() : '';
@@ -279,18 +314,32 @@ export default {
     }
 
     if (!env.PERPLEXITY_API_KEY) return texto('Falta la clave', 500);
+    // Una unidad del panel libre (la app): manda su modelo y sus ajustes, no lo que pida la página
+    let unidad = null;
+    if (datos.unidad != null) {
+      if (!ID_UNIDAD.test(String(datos.unidad))) return texto('Unidad no válida', 400);
+      try { unidad = await leerUnidad(env, String(datos.unidad), datos.previa === true); } catch (e) { return texto(e.message, 502); }
+      if (!unidad) return texto('Esa unidad no está publicada', 404);
+      const sug = datos.sugerencias === true;
+      datos.modelo = sug ? unidad.sugerencias_modelo : unidad.modelo;
+      datos.razonar = sug ? 'modelo' : (unidad.razonar || 'modelo');
+      datos.max_salida = sug ? 300 : (Number.isInteger(unidad.max_salida) ? unidad.max_salida : MAX_SALIDA);
+      if (sug || typeof unidad.temperatura !== 'number' || datos.temperatura !== unidad.temperatura) delete datos.temperatura;
+    }
+    const amplio = enPanel || !!unidad;
+    const memoria = unidad && !datos.sugerencias && unidad.memoria > 0 ? Math.min(unidad.memoria, MAX_TURNOS_PANEL) : (amplio ? MAX_TURNOS_PANEL : MAX_TURNOS);
     const turnos = Array.isArray(datos.input)
-      ? datos.input.filter(t => t && typeof t.content === 'string' && t.content.trim()).slice(-(enPanel ? MAX_TURNOS_PANEL : MAX_TURNOS))
+      ? datos.input.filter(t => t && typeof t.content === 'string' && t.content.trim()).slice(-memoria)
           .map(t => ({role: t.role === 'assistant' ? 'assistant' : 'user', content: t.content}))
       : [];
     if (!turnos.length) return texto('Falta la conversación', 400);
 
     let modelo = (Object.hasOwn(MODELOS, datos.modelo) && MODELOS[datos.modelo]) || env.MODELO || MODELO;
-    if (enPanel && typeof datos.modelo === 'string' && datos.modelo.includes('/')) {
+    if (amplio && typeof datos.modelo === 'string' && datos.modelo.includes('/')) {
       if (!MODELOS_PANEL.includes(datos.modelo)) return texto('Modelo no permitido: ' + datos.modelo.slice(0, 60), 400);
       modelo = datos.modelo;
     }
-    const tope = enPanel ? MAX_SALIDA_PANEL : MAX_SALIDA;
+    const tope = amplio ? MAX_SALIDA_PANEL : MAX_SALIDA;
     const salidaPedida = Number.isInteger(datos.max_salida) ? Math.min(Math.max(datos.max_salida, 50), tope) : MAX_SALIDA;
     const base = {model: modelo, max_output_tokens: salidaPedida};
     // Cuánto razona: el que pide la página, el de RAZONAR o ninguno. 'modelo' no lo manda y deja el que traiga el modelo
@@ -299,7 +348,7 @@ export default {
     // Las instrucciones de sistema: la identidad y el contexto de la unidad, tal cual los escribe el panel
     const instrucciones = typeof datos.instrucciones === 'string' ? datos.instrucciones.trim() : '';
     if (instrucciones) base.instructions = instrucciones;
-    if (enPanel && typeof datos.temperatura === 'number' && datos.temperatura >= 0 && datos.temperatura <= 2) base.temperature = datos.temperatura;
+    if (amplio && typeof datos.temperatura === 'number' && datos.temperatura >= 0 && datos.temperatura <= 2) base.temperature = datos.temperatura;
     const extra = {'X-Modelo': modelo, 'X-Instrucciones': 'si'};
     const enTexto = turnos.map(t => (t.role === 'assistant' ? 'Respuesta anterior: ' : '') + t.content).join('\n\n');
     // A trozos: Perplexity manda sucesos (Server-Sent Events) y aquí se pasa solo el texto, tal cual llega, a la página

@@ -106,6 +106,10 @@ Con ElevenLabs v4, v4 turbo o v3, el interruptor «La pieza puede dirigir su voz
 
 Campos: `voz_activa`, `voz_de`, `voz_id`, `voz_estilo`, `voz_modelo`, `voz_etiquetas`, `voz_etiquetas_texto`. El intermediario suma ElevenLabs a `/voz` (voces `eleven:<id>`, con `modelo`) y `GET /voces?de=elevenlabs` (con contraseña), con la clave `ELEVENLABS_API_KEY`.
 
+### Publicar (añadido el 4 de diciembre, hecho en el paso 2)
+
+«Guardar» es para trabajar y probar; «Publicar» guarda y deja una copia fija en `urbano-pruebas/publicadas/<id>.json`, que es la que abre la app (`?unidad=<id>`). La vista previa (`&previa=1`) abre la de trabajo. El panel dice si está publicada y si hay cambios sin publicar. Borrar retira también la publicada. El QR, más adelante, apuntará a un dominio propio que redirija a la publicada.
+
 ### El panel
 
 **Pantalla de inicio**, al entrar:

@@ -106,9 +106,11 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
       <button type="button" class="secondary outline" id="duplicar">Duplicar</button>
       <button type="button" class="secondary outline" id="borrar">Borrar</button>
       <button type="button" id="guardar">Guardar la unidad</button>
+      <button type="button" class="contrast" id="publicar" title="Guarda y deja una copia fija que es la que abre la app">Publicar</button>
     </div>
   </header>
   <p class="estado" id="estado"></p>
+  <p class="estado" id="estadoPub"></p>
   <div class="aviso" id="aviso" hidden></div>
 
   <div class="rejilla">
@@ -238,6 +240,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
       <div class="mandos">
         <button type="button" class="secondary outline" id="otra">Otra respuesta</button>
         <button type="button" class="secondary outline" id="reiniciar">Nueva conversación</button>
+        <button type="button" class="secondary outline" id="empezarApp" title="Envía lo mismo que la app al pulsar «Empezar»">Empezar como en la app</button>
       </div>
       <details id="enviado">
         <summary>Ver lo que se ha enviado</summary>
@@ -248,6 +251,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
   </div>
 </main>
 
+<script src="../comun/unidad.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
@@ -373,7 +377,7 @@ Texto: `}
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
-const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:''});
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:''});
 let U = VACIA();          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
@@ -445,6 +449,7 @@ async function abrir(id){
   let b = null; try{ b = JSON.parse(st.get(kB(id))); }catch(e){}
   if(b && b.u && JSON.stringify(migrar({...VACIA(), ...b.u, id:U.id || b.u.id})) !== GUARDADA){ U = migrar({...VACIA(), ...b.u, id:U.id || b.u.id || ''}); FOTO = b.foto || null; }
   st.set('am.libre.actual', U.id || '');
+  await cargarPublicada(U.id);
   pintarFicha(); pintarLista(); pintarEstado();
   CHAT = []; pintarChat();
 }
@@ -460,6 +465,7 @@ function pintarFicha(){
   $('conTemp').checked = U.temperatura != null;
   $('temp').value = U.temperatura != null ? U.temperatura : 1;
   $('memoria').value = U.memoria || 0;
+  $('conSit').checked = !!U.ahora; $('sitCaja').hidden = !U.ahora;
   $('conSug').checked = !!U.sugerencias; $('sugTexto').value = U.sugerencias_texto || ''; $('sugCaja').hidden = !U.sugerencias;
   $('sugPrompt').value = U.sugerencias_prompt || ''; $('sugModelo').value = modeloDe(U.sugerencias_modelo).id; $('sugContexto').checked = !!U.sugerencias_contexto; $('sugMensajes').value = U.sugerencias_mensajes || 0; pintarModoSug();
   pintarVoz();
@@ -492,6 +498,7 @@ function pintarEstado(){
   else partes.push(`Guardada en ${RAIZ}unidades/${U.id}.json.`);
   if(U.id && hayCambios()) partes.push('Hay cambios sin guardar (se conservan en este navegador).');
   $('estado').innerHTML = esc(partes.join(' ')) + (U.id && GUARDADA && hayCambios() ? '<button type="button" class="secondary outline" id="volver">Volver a lo guardado</button>' : '');
+  pintarPublicacion();
   const v = $('volver'); if(v) v.onclick = () => { if(confirm('¿Descartar los cambios de este navegador?')){ st.set(kB(U.id), null); abrir(U.id); } };
 }
 let tBorrador = null;
@@ -540,12 +547,12 @@ $('foto').onchange = e => {
 };
 
 /* ======================= Guardar la unidad ======================= */
-$('guardar').onclick = async () => {
+async function guardarUnidad(){
   const b = $('guardar');
-  if(!U.nombre.trim()){ alert('Ponle un nombre a la unidad.'); $('nombre').focus(); return; }
+  if(!U.nombre.trim()){ alert('Ponle un nombre a la unidad.'); $('nombre').focus(); return false; }
   const nueva = !U.id;
   const id = U.id || slug(U.nombre);
-  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return false; }
   b.setAttribute('aria-busy', 'true'); b.disabled = true;
   try{
     if(FOTO){
@@ -570,7 +577,39 @@ $('guardar').onclick = async () => {
     st.set('am.libre.actual', id);
     pintarLista(); pintarEstado(); pintarFoto();
     $('estado').textContent += ' Guardado ahora (GitHub Pages tarda un minuto en servirlo).';
-  }catch(e){ alert('No se ha guardado: ' + e.message); }
+    return true;
+  }catch(e){ alert('No se ha guardado: ' + e.message); return false; }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+}
+$('guardar').onclick = () => guardarUnidad();
+// Publicar: guarda lo que haya y deja una copia fija en publicadas/<unidad>.json, que es la que abre la app.
+// Guardar sigue siendo para trabajar y probar: lo que oye el visitante solo cambia al publicar
+let PUB = null;   // la versión publicada, o null
+async function cargarPublicada(id){
+  PUB = null; if(!id) return;
+  try{ const r = await fetch(`${IA}/unidad?id=${encodeURIComponent(id)}`); if(r.ok) PUB = await r.json(); }catch(e){}
+}
+const comparable = o => { const {publicada, actualizada, ...r} = migrar({...VACIA(), ...JSON.parse(JSON.stringify(o || {}))}); return JSON.stringify(r); };
+function pintarPublicacion(){
+  const e = $('estadoPub'); if(!U.id){ e.innerHTML = ''; return; }
+  const partes = [];
+  if(PUB){
+    const d = new Date(PUB.publicada);
+    partes.push(isNaN(d) ? 'Publicada.' : `Publicada el ${d.toLocaleDateString('es-ES', {day:'numeric', month:'long'})} a las ${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}.`);
+    if(FOTO || comparable(U) !== comparable(PUB)) partes.push('Hay cambios sin publicar.');
+  } else partes.push('Sin publicar.');
+  const u = encodeURIComponent(U.id);
+  e.innerHTML = esc(partes.join(' ')) + (PUB ? ` <a class="publicada" href="../?unidad=${u}" target="_blank" rel="noopener">Ver publicada</a>` : '')
+    + ` <a class="previa" href="../?unidad=${u}&amp;previa=1" target="_blank" rel="noopener">Vista previa</a>`;
+}
+$('publicar').onclick = async () => {
+  if(!U.id || hayCambios()){ if(!(await guardarUnidad())) return; }
+  const b = $('publicar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const datos = {...U, publicada: new Date().toISOString()};
+    await guardarArchivo(`${RAIZ}publicadas/${U.id}.json`, aJSON(datos), `Panel libre: publica ${U.nombre}`);
+    PUB = datos; pintarEstado();
+  }catch(e){ alert('No se ha publicado: ' + e.message); }
   finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
 };
 $('unidad').onchange = e => abrir(e.target.value);
@@ -594,13 +633,15 @@ $('duplicar').onclick = async () => {
 // Borrar: el archivo de la unidad y su línea de la lista. Sus imágenes y audios se quedan en el repositorio (otras copias pueden usarlos)
 $('borrar').onclick = async () => {
   if(!U.id){ if(confirm('¿Descartar esta unidad sin guardar?')){ st.set(kB(''), null); abrir(''); } return; }
-  if(!confirm(`¿Borrar la unidad «${U.nombre}»? Sus imágenes y audios se quedan en el repositorio.`)) return;
+  if(!confirm(`¿Borrar la unidad «${U.nombre}»?${PUB ? ' Está publicada: dejará de oírse en la app.' : ''} Sus imágenes y audios se quedan en el repositorio.`)) return;
   const b = $('borrar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
   try{
     const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
     const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}unidades/${U.id}.json`, mensaje:`Panel libre: borra ${U.nombre}`})});
     if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
     if(!r.ok && r.status !== 404) throw new Error(await r.text());
+    // Y su versión publicada, si la tiene: la app deja de abrirla
+    try{ await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}publicadas/${U.id}.json`, mensaje:`Panel libre: retira ${U.nombre}`})}); }catch(e){}
     const id = U.id;
     await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${U.nombre} de la lista`);
     st.set(kB(id), null);
@@ -791,36 +832,18 @@ $('frCancelar').onclick = () => formFragmento(null);
 /* ======================= Probar: la misma llamada que hará la unidad publicada ======================= */
 // Las instrucciones son la identidad y, detrás, el contexto. Si la unidad tiene imágenes o audios, al final va su lista y cómo usarlos:
 // es lo único que añade el panel, y solo cuando los hay
-function listaMedios(){
-  const l = U.medios || [];
-  if(!l.length) return '';
-  const hay = t => l.some(x => x.tipo === t);
-  const como = [hay('imagen') ? 'para enseñar una imagen, escribo su marca en la respuesta, así: [imagen: nombre]' : '',
-                hay('audio') ? 'para que suene un audio, escribo su marca, así: [audio: nombre]' : ''].filter(Boolean).join('; ');
-  return '## Lo que puedo enseñar o hacer sonar\n' + como.charAt(0).toUpperCase() + como.slice(1) + '.\n'
-    + l.map(i => `- ${i.id} (${i.tipo}): ${i.descripcion || ''}${i.fuente ? ` (${i.fuente})` : ''}`).join('\n');
-}
+const listaMedios = () => AM_UNIDAD.listaMedios(U);
 // La situación del visitante: opcional, se guarda en este navegador (no en la unidad) y va al final, como «## Ahora»
-const situacion = () => ($('conSit').checked && $('sit').value.trim()) ? '## Ahora\n' + $('sit').value.trim() : '';
-function situacionDeAhora(){
-  const d = new Date(), h = d.getHours();
-  const parte = h < 6 ? 'Es de madrugada' : h < 12 ? 'Es por la mañana' : h < 15 ? 'Es mediodía' : h < 21 ? 'Es por la tarde' : 'Es de noche';
-  const fecha = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
-  let idioma = navigator.language || 'es';
-  try{ idioma = new Intl.DisplayNames(['es'], {type:'language'}).of(idioma.split('-')[0]); }catch(e){}
-  return `${fecha.charAt(0).toUpperCase() + fecha.slice(1)}, ${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}. ${parte}.\nLa persona ha escaneado mi QR y está delante de mí.\nSu móvil está en ${idioma}.`;
-}
-$('conSit').checked = st.get('am.libre.conSit') === '1';
+// La situación del visitante: se activa en cada unidad (se guarda con ella); el texto para simularla se queda en este navegador
+const situacionDeAhora = () => AM_UNIDAD.situacionDeAhora();
 $('sit').value = st.get('am.libre.sit') || '';
-$('sitCaja').hidden = !$('conSit').checked;
-$('conSit').onchange = () => { st.set('am.libre.conSit', $('conSit').checked ? '1' : null); $('sitCaja').hidden = !$('conSit').checked; if($('conSit').checked && !$('sit').value.trim()){ $('sit').value = situacionDeAhora(); st.set('am.libre.sit', $('sit').value); } };
+$('conSit').onchange = () => { U.ahora = $('conSit').checked; $('sitCaja').hidden = !U.ahora; if(U.ahora && !$('sit').value.trim()){ $('sit').value = situacionDeAhora(); st.set('am.libre.sit', $('sit').value); } cambio(); };
 $('sit').oninput = () => st.set('am.libre.sit', $('sit').value);
 $('sitAhora').onclick = () => { $('sit').value = situacionDeAhora(); st.set('am.libre.sit', $('sit').value); };
 // Las preguntas sugeridas: opcionales, con su texto guardado en la unidad; van las últimas
-const SUG_PARTIDA = '## Al terminar\nCuando acabes de hablar, añade tres preguntas cortas que podría hacerte quien te escucha, nacidas de lo que acabas de contar. Escribe cada una en una línea aparte, así: [pregunta: ¿…?]';
-const alTerminar = () => U.sugerencias && U.sugerencias_modo !== 'otra' && (U.sugerencias_texto || '').trim() ? U.sugerencias_texto.trim() : '';
+const {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, VOZ_DEF, ACOT, separarPreguntas, lineasPreguntas} = AM_UNIDAD;
+const alTerminar = () => AM_UNIDAD.alTerminar(U);
 // O las escribe otra llamada: su prompt, su modelo y lo que ve (los últimos mensajes y, si se quiere, el contexto; la identidad no)
-const SUG_OTRA_PARTIDA = 'Delante de una escultura hay una persona que está hablando con ella. Por lo que acaba de oír, escribe tres preguntas cortas que esa persona podría hacerle ahora. Escribe solo las preguntas, una por línea.';
 function pintarModoSug(){
   const otra = U.sugerencias_modo === 'otra';
   $('sugPieza').hidden = otra; $('sugOtra').hidden = !otra;
@@ -836,16 +859,10 @@ $('sugPromptPartida').onclick = () => { U.sugerencias_prompt = SUG_OTRA_PARTIDA;
 $('sugModelo').onchange = () => { U.sugerencias_modelo = $('sugModelo').value; cambio(); };
 $('sugContexto').onchange = () => { U.sugerencias_contexto = $('sugContexto').checked; cambio(); };
 $('sugMensajes').oninput = () => { U.sugerencias_mensajes = Math.max(0, Math.min(40, parseInt($('sugMensajes').value, 10) || 0)); cambio(); };
-// Lo que devuelve: una pregunta por línea, sin numeración, viñetas ni marcas
-function lineasPreguntas(texto){
-  return String(texto).split('\n').map(l => l.replace(/\[pregunta:\s*([^\]]*?)\s*\]/gi, '$1').replace(/^\s*(?:[-*•–]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 6);
-}
 async function sugerirAparte(m){
   const n = U.sugerencias_mensajes > 0 ? U.sugerencias_mensajes : CHAT.length;
   const trozo = CHAT.slice(0, CHAT.indexOf(m) + 1).filter(x => !x.error).slice(-n);
-  const transcripcion = trozo.map(x => (x.role === 'user' ? 'Visitante: ' : 'Pieza: ') + x.content).join('\n\n');
-  const ins = [(U.sugerencias_prompt || SUG_OTRA_PARTIDA).trim(), U.sugerencias_contexto && U.contexto.trim() ? '## Lo que sabe la escultura\n' + U.contexto.trim() : ''].filter(Boolean).join('\n\n');
-  const p = {instrucciones: ins, input: [{role:'user', content: transcripcion}], modelo: U.sugerencias_modelo || 'anthropic/claude-haiku-5-5', razonar: 'modelo', max_salida: 300};
+  const {transcripcion, ...p} = AM_UNIDAD.peticionSugerencias(U, trozo), ins = p.instrucciones;
   $('enviadoT').textContent += `\n\n— Preguntas sugeridas (otra llamada) —\nInstrucciones:\n${ins}\n\nMensaje:\n${transcripcion}\n\nParámetros:\n${JSON.stringify({modelo:p.modelo, razonar:p.razonar, max_salida:p.max_salida}, null, 2)}`;
   m.cargandoSug = true; pintarChat();
   const t0 = performance.now();
@@ -871,7 +888,6 @@ $('sugTexto').oninput = () => { U.sugerencias_texto = $('sugTexto').value; cambi
 $('sugPartida').onclick = () => { U.sugerencias_texto = SUG_PARTIDA; $('sugTexto').value = SUG_PARTIDA; cambio(); };
 /* ======================= La voz de la unidad ======================= */
 // Quién pone la voz: Gemini (por nombre, con estilo), Mistral (por identificador), ElevenLabs (de la cuenta, con modelo) o la del navegador
-const VOZ_DEF = {gemini:'Charon', mistral:'01a0f318-4afd-77a5-aa5e-f4d741c30187', elevenlabs:'', movil:''};
 const VOCES_GEMINI = ['Charon', 'Kore', 'Puck', 'Zephyr', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat'];
 const NOTA_VOZ = {
   gemini: 'Voces de Google por su nombre. El estilo dice cómo suena (tono, ritmo, acento), en palabras.',
@@ -880,19 +896,11 @@ const NOTA_VOZ = {
   movil: 'La voz del navegador: gratis, y suena distinta en cada móvil. Puedes escribir el nombre de una voz instalada.'
 };
 // Con estos modelos de ElevenLabs, la pieza puede dirigir su voz con acotaciones entre corchetes, en inglés
-const ETIQ_MODELOS = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3'];
-const ETIQ_PARTIDA = '## Cómo suena mi voz\nMi voz la pone un intérprete que entiende acotaciones entre corchetes, en inglés, delante de la frase a la que afectan, como [whispers], [sighs], [laughs softly] o [curious]. Las uso pocas veces, cuando el momento lo pide.';
-const ACOT = /\[[^\[\]:\d\n]{1,40}\]/g;   // [whispers]: sin dos puntos ni números, para no confundirse con [imagen: …]
 const VOCES_CARGADAS = {};
 let SONANDO = null;
-const conAcot = () => U.voz_de === 'elevenlabs' && ETIQ_MODELOS.includes(U.voz_modelo);
-const dirigirVoz = () => U.voz_activa && conAcot() && U.voz_etiquetas && (U.voz_etiquetas_texto || '').trim() ? U.voz_etiquetas_texto.trim() : '';
-// Lo que se lee: sin las marcas de medios ni de preguntas; las acotaciones, solo si la voz las entiende
-function textoParaVoz(t){
-  let s = String(t).replace(/\[(imagen|audio|pregunta):[^\]]*\]/gi, ' ');
-  if(!conAcot()) s = s.replace(ACOT, ' ');
-  return s.replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n +/g, '\n').replace(/ +([.,;:!?])/g, '$1').trim();
-}
+const conAcot = () => AM_UNIDAD.conAcot(U);
+const dirigirVoz = () => AM_UNIDAD.dirigirVoz(U);
+const textoParaVoz = t => AM_UNIDAD.textoParaVoz(U, t);
 function listaVoces(){
   let l = [];
   if(U.voz_de === 'gemini') l = VOCES_GEMINI.map(n => ({id:n, nombre:n}));
@@ -969,15 +977,8 @@ async function escuchar(m){
   }
   SONANDO = new Audio(m.voz.url); SONANDO.play().catch(() => {});
 }
-// Las preguntas que escribe la pieza ([pregunta: …]) se sacan del texto: salen como botones y no vuelven al modelo
-function separarPreguntas(texto){
-  const preguntas = [], marca = /\[pregunta:\s*([^\]]*?)\s*\]/gi;
-  if(!marca.test(texto)) return {texto, preguntas};   // sin marcas, el texto queda tal cual
-  const limpio = String(texto).replace(marca, (m, q) => { if(q && preguntas.length < 6) preguntas.push(q); return ''; })
-    .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-  return {texto: limpio, preguntas};
-}
-const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaMedios(), dirigirVoz(), situacion(), alTerminar()].filter(Boolean).join('\n\n');
+// Las instrucciones: las monta el código compartido con la app, para que la pieza diga lo mismo en los dos sitios
+const instrucciones = () => AM_UNIDAD.instrucciones(U, {ahora: U.ahora ? $('sit').value : ''});
 function peticion(){
   // La memoria: los últimos N mensajes de la conversación (0, toda; el intermediario corta en 40)
   const n = U.memoria > 0 ? U.memoria : CHAT.length;
@@ -1059,6 +1060,7 @@ $('otra').onclick = () => {
   if(CHAT.length && CHAT[CHAT.length - 1].role === 'user') responder();
 };
 $('reiniciar').onclick = () => { if(ENVIANDO) return; CHAT = []; pintarChat(); };
+$('empezarApp').onclick = () => { if(ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:AM_UNIDAD.PRIMER_MENSAJE}); responder(); };
 
 /* ======================= Arranque ======================= */
 (async () => {

@@ -851,6 +851,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
 <div class="ctxV" id="ctxV" hidden><button class="ib" type="button" aria-label="Cerrar la imagen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><figure></figure></div>
 <div id="toast" role="status"></div>
 
+<script src="comun/unidad.js"></script>
 <script>
 /* La sala: un tema y una lista de obras. En la web lee los mismos archivos de obra que la unidad
    (un motor, una obra por archivo); la versión que se ve dentro de Claude los lleva incrustados. */
@@ -984,6 +985,10 @@ const SALA_ID = (() => { try{ const v = new URLSearchParams(location.search).get
 // Pruebas urbanas: una sola pieza (?pieza=fueros, en piezas/) y una versión de reglas (?reglas=personaje, en reglas/)
 const PARAM = k => { try{ const v = new URLSearchParams(location.search).get(k); return v && /^[a-z0-9-]+$/.test(v) ? v : null; }catch(e){ return null; } };
 const PIEZA_ID = PARAM('pieza') || 'fueros';
+// Una unidad del panel libre (?unidad=<id>): la publicada; con &previa=1, la de trabajo (la «Vista previa» del panel)
+const UNIDAD_ID = PARAM('unidad');
+const PREVIA = UNIDAD_ID && PARAM('previa') === '1';
+let UNIDAD_ERROR = '';
 // Pruebas de voz: la de la ficha de la pieza, la del dispositivo o la de un proveedor (?vozde=pieza|dispositivo|mistral|gemini)
 const VOCES_DE = ['pieza', 'dispositivo', 'mistral', 'gemini'];
 const NOMBRE_VOZ = {pieza:'la de la pieza', dispositivo:'la del dispositivo', mistral:'Mistral', gemini:'Google (Gemini)'};
@@ -1037,8 +1042,31 @@ const PANEL_MODO = new URLSearchParams(location.search).get('panel') === '1' && 
 const panelListo = PANEL_MODO
   ? new Promise(ok => { const t = setTimeout(ok, 3000); window.addEventListener('message', e => { if(e.source === window.parent && e.data && e.data.tipo === 'am:panel'){ PANEL = e.data; clearTimeout(t); ok(); } }); })
   : Promise.resolve();
+// La imagen de reserva para una unidad sin avatar
+const AVATAR_RESERVA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#262626"/><circle cx="400" cy="300" r="120" fill="#3a3a3a"/><rect x="250" y="460" width="300" height="240" rx="40" fill="#3a3a3a"/></svg>');
+// Una unidad del panel libre se convierte en una obra del motor: su nombre, su avatar como sello, su voz y sus medios.
+// La conversación va por su propio camino (preguntarUnidad), con las instrucciones que monta el código compartido
+async function cargarUnidad(){
+  let r;
+  try{ r = await fetch(`${CONFIG.api.replace(/\/+$/, '')}/unidad?id=${encodeURIComponent(UNIDAD_ID)}${PREVIA ? '&previa=1' : ''}`, {cache:'no-store'}); }
+  catch(e){ UNIDAD_ERROR = 'No se ha podido cargar la unidad. Revisa la conexión y vuelve a abrir la página.'; throw e; }
+  if(!r.ok){ UNIDAD_ERROR = r.status === 404 ? (PREVIA ? 'No existe esa unidad.' : 'Esta unidad todavía no está publicada.') : 'No se ha podido cargar la unidad.'; throw new Error('unidad'); }
+  const u = await r.json(), raiz = new URL('../', location.href).href;
+  const v = AM_UNIDAD.vozDe(u);
+  const o = {id:UNIDAD_ID, titulo:u.nombre || UNIDAD_ID, autor:'', pieza:'la escultura', img:u.avatar ? new URL(u.avatar, raiz).href : AVATAR_RESERVA, encuadre:null,
+    zonas:{}, citas:{}, ficha:[], visitas:{conversacion:{n:'Conversación'}},
+    voces:{pieza: v ? {nube:v.voz, estilo:v.estilo || '', modelo:v.modelo, pitch:1, rate:1} : {pitch:1, rate:1}},
+    mediadores:{pieza:{nombre:u.nombre, corto:u.nombre, por:u.nombre, voz:'pieza', relato:[], qa:[]}},
+    imagenes:Object.fromEntries((u.medios || []).filter(m => m.tipo === 'imagen').map(m => [m.id, {src:new URL(m.archivo, raiz).href, muestra:m.descripcion || m.id, credito:m.fuente || ''}])),
+    _audios:Object.fromEntries((u.medios || []).filter(m => m.tipo === 'audio').map(m => [m.id, {src:new URL(m.archivo, raiz).href, pie:[m.descripcion, m.fuente].filter(Boolean).join(' · ')}])),
+    nube:true, _unidad:{...u, id:u.id || UNIDAD_ID}, _previa:PREVIA};
+  o.fondo = o.img;
+  await new Promise(ok => { const im = new Image(); im.onload = () => { o.iw = im.naturalWidth || 800; o.ih = im.naturalHeight || 800; ok(); }; im.onerror = () => { o.img = o.fondo = AVATAR_RESERVA; o.iw = o.ih = 800; ok(); }; im.src = o.img; });
+  SALA = {nombre:u.nombre || UNIDAD_ID, d:'', obras:[o]};
+}
 async function cargarSala(){
   if(SALA) return;
+  if(UNIDAD_ID) return cargarUnidad();
   await panelListo;
   const abs = (v, desde) => v && !/^(data:|blob:|https?:)/.test(v) ? new URL(v, desde).href : v;
   let DEF = SALA_WEB, base = location.href;
@@ -1513,7 +1541,7 @@ function abrir(id){
   const OV = $('obraV');
   if(MARCA && MARCA.acentoPorObra && OBRA.acento){ OV.style.setProperty('--acento', OBRA.acento); const L = luz(OBRA.acento); OV.style.setProperty('--sobre-acento', (L + .05)/.05 >= 1.05/(L + .05) ? '#0b0b0b' : '#ffffff'); }
   else { OV.style.removeProperty('--acento'); OV.style.removeProperty('--sobre-acento'); }
-  $('iniImg').src = OBRA.img; $('iniImg').style.objectPosition = encuadrePos(OBRA); $('selloImg').src = OBRA.img; $('selloImg').alt = `${OBRA.titulo}, de ${OBRA.autor}`;
+  $('iniImg').src = OBRA.img; $('iniImg').style.objectPosition = encuadrePos(OBRA); $('selloImg').src = OBRA.img; $('selloImg').alt = OBRA.autor ? `${OBRA.titulo}, de ${OBRA.autor}` : OBRA.titulo;
   $('obraF').style.backgroundImage = `url(${OBRA.fondo})`;
   $('askI').placeholder = 'Escribe tu pregunta…';
   $('salaV').hidden = true; $('portV').hidden = true; $('obraV').hidden = false; $('obraV').classList.toggle('conversa', V2); $('obraV').classList.toggle('subt', SUBT);
@@ -1531,6 +1559,7 @@ function preparar(){
   $('iniQ').textContent = V2 ? `Pregúntale lo que quieras ${alA(M().corto || M().nombre)}, con la voz o escribiendo. Mejor con auriculares.`
     : `Te la cuenta ${M().por || M().nombre}${P.perfil !== Object.keys(OBRA.visitas)[0] ? ' · ' + VIS().n : ''}. Mejor con auriculares, mirando ${PIEZA()}.`;
   // El botón dice lo que va a pasar: conversar, o escuchar la visita y cuánto dura
+  if(OBRA._unidad) $('iniQ').textContent = 'Háblale con la voz o escribiendo. Mejor con auriculares.';
   $('empT').textContent = PRUEBAS ? 'Empezar' : V2 ? 'Iniciar conversación' : `Escuchar la visita · ${duracion()}`;
   // v3: conversar o escuchar se elige al entrar, con dos puertas; la visita entera ya no va entre las sugerencias
   $('escucharB').hidden = !conVisitaAparte();
@@ -1566,7 +1595,8 @@ if(PRUEBAS) $('empezar').onclick = () => {
   U.started = true; U.fin = true; U.conv = true; $('inicio').hidden = true; $('flujo').hidden = false; $('abajo').hidden = false;
   $('obraV').classList.toggle('sintexto', !G.texto);
   requestAnimationFrame(() => selloCam(U.zona, false));
-  promptListo.then(() => preguntarIA((REGLAS() || {}).apertura || APERTURA, true));
+  if(OBRA._unidad) preguntarUnidad(AM_UNIDAD.PRIMER_MENSAJE, true);
+  else promptListo.then(() => preguntarIA((REGLAS() || {}).apertura || APERTURA, true));
 };
 
 /* ======================= El relato: cápsulas, frases, palabras ======================= */
@@ -2350,7 +2380,73 @@ function imagenesPrompt(){
   const ims = Object.entries(OBRA.imagenes || {}); if(!ims.length) return '';
   return ims.map(([k, im]) => `- ${k}: ${im.muestra}.${im.relacion ? ' ' + im.relacion + '.' : ''}${im.ilustra ? ' Ilustra ' + im.ilustra.join(', ') + '.' : ''}`).join('\n');
 }
+// Una unidad del panel: texto libre, con sus instrucciones, su modelo (lo pone el intermediario) y su voz.
+// Las marcas se quitan de lo que se ve: las imágenes y audios salen aparte, las preguntas van a los botones
+async function preguntarUnidad(q, abre = false){
+  q = q.replace(/\s+/g, ' ').trim().slice(0, 300); if(!q) return;
+  if(!abre && !U.pregunto){ U.pregunto = true; st.set('am.sala.pregunto', '1'); }
+  U.asked.add(q);
+  const dots = encabezar(q);
+  if(abre && dots.previousElementSibling && dots.previousElementSibling.classList.contains('you')) dots.previousElementSibling.remove();
+  const aviso = m => { dots.remove(); U.pensando = false; $('lineas').insertAdjacentHTML('beforeend', `<div class="ans"><p>${esc(m)}</p></div>`); sugerencias(); estado(); };
+  const u = OBRA._unidad, ctl = U.ctl = new AbortController(), t0 = performance.now(), api = CONFIG.api.replace(/\/+$/, '');
+  const cuerpo = {unidad:u.id, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}), input:[...U.chat, {role:'user', content:q}]};
+  if(OBRA._previa) cuerpo.previa = true;
+  const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;   // solo si el modelo la acepta, como en el panel
+  traza({tipo:'envio', q, unidad:u.id, turnos:cuerpo.input});
+  let texto = '';
+  try{
+    const r = await fetch(api + '/', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(cuerpo), signal:ctl.signal});
+    texto = await r.text();
+    if(!r.ok) throw {code:'http', crudo:texto};
+    modeloUsado(r.headers.get('X-Modelo'));
+  }catch(e){
+    if(U.ctl === ctl) U.ctl = null;
+    if(e && e.name === 'AbortError') return;
+    traza({tipo:'error', q, codigo:(e && e.code) || 'red', crudo:e && e.crudo, ms:Math.round(performance.now() - t0)});
+    return aviso('No he podido responder. Prueba otra vez dentro de un momento.');
+  }
+  if(U.ctl !== ctl) return; U.ctl = null; dots.remove();
+  const sep = AM_UNIDAD.separarPreguntas(texto);
+  const partes = AM_UNIDAD.textoParaVer(sep.texto).split(/\n+/).map(t => t.trim()).filter(Boolean);
+  traza({tipo:'respuesta', q, ms:Math.round(performance.now() - t0), crudo:texto});
+  if(!partes.length) return aviso('No he sabido contestar a eso. Prueba a preguntarlo de otra manera.');
+  U.chat.push({role:'user', content:q}, {role:'assistant', content:sep.texto});
+  const otra = u.sugerencias && u.sugerencias_modo === 'otra';
+  U.sugIA = otra ? [] : sep.preguntas;
+  const frases = responder(partes.map(t => ({t, voz:U.voz})), false, '');
+  frases.vozTexto = AM_UNIDAD.textoParaVoz(u, sep.texto);   // lo que se lee: con las acotaciones, si la voz las entiende
+  mediosUnidad(sep.texto, $('lineas').lastElementChild);
+  const n = U.nResp = (U.nResp || 0) + 1;
+  sugerencias(); estado(); hablar(frases);
+  if(otra) sugerirUnidad(u, n);
+}
+// Las imágenes y audios que nombra la pieza ([imagen: …], [audio: …]), con la respuesta
+function mediosUnidad(texto, host){
+  if(!host) return;
+  const vistos = new Set();
+  for(const [, tipo, id] of String(texto).matchAll(/\[(imagen|audio):\s*([\w-]+)\s*\]/gi)){
+    const k = tipo.toLowerCase() + ':' + id.toLowerCase(); if(vistos.has(k)) continue; vistos.add(k);
+    if(tipo.toLowerCase() === 'imagen') figura(id.toLowerCase(), host);
+    else { const a = OBRA._audios && OBRA._audios[id.toLowerCase()]; if(a) host.insertAdjacentHTML('beforeend', `<figure class="ctx audioU"><audio controls preload="none" src="${esc(a.src)}"></audio>${a.pie ? `<figcaption>${esc(a.pie)}</figcaption>` : ''}</figure>`); }
+  }
+}
+// Las preguntas sugeridas por otra llamada: llegan después de la respuesta y sustituyen a las que hubiera
+async function sugerirUnidad(u, n){
+  const m = u.sugerencias_mensajes > 0 ? u.sugerencias_mensajes : U.chat.length;
+  const p = AM_UNIDAD.peticionSugerencias(u, U.chat.slice(-m));
+  const cuerpo = {unidad:u.id, sugerencias:true, instrucciones:p.instrucciones, input:p.input};
+  if(OBRA._previa) cuerpo.previa = true;
+  try{
+    const r = await fetch(CONFIG.api.replace(/\/+$/, '') + '/', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(cuerpo)});
+    if(!r.ok) return;
+    const q = AM_UNIDAD.lineasPreguntas(await r.text());
+    if(U.nResp !== n || !q.length) return;
+    U.sugIA = q; sugerencias();
+  }catch(e){}
+}
 async function preguntarIA(q, abre = false){
+  if(OBRA && OBRA._unidad) return preguntarUnidad(q, abre);
   q = q.replace(/\s+/g, ' ').trim().slice(0, 300); if(!q) return;
   // Ya sabe cómo se pregunta: la pista de abajo deja de explicarlo
   if(!abre && !U.pregunto){ U.pregunto = true; st.set('am.sala.pregunto', '1'); }
@@ -2910,6 +3006,7 @@ const NUBE = {hechas:new Map(), fila:[], andando:false, ultima:0};
 const vozNube = k => {
   if(!(CONFIG.api && OBRA && OBRA.nube) || VOZ_DE === 'dispositivo') return null;
   const propia = (OBRA.voces[k] || {}).nube || null;
+  if(OBRA._unidad) return propia;   // una unidad del panel habla con su voz (sin ella, con la del móvil)
   if(VOZ_DE === 'mistral') return propia && !esGemini(propia) ? propia : VOZ_NUBE.mistral.nube;
   if(VOZ_DE === 'gemini') return esGemini(propia) ? propia : VOZ_NUBE.gemini.nube;
   return propia;
@@ -2917,7 +3014,9 @@ const vozNube = k => {
 // Voces de Gemini («gemini:Charon»): llevan un estilo, cómo habla, en la misma entrada de la voz
 const esGemini = v => /^gemini:/.test(v || '');
 const estiloDe = v => { const e = Object.values((OBRA && OBRA.voces) || {}).find(x => x && x.nube === v); return (e && e.estilo) || (v === VOZ_NUBE.gemini.nube ? VOZ_NUBE.gemini.estilo : ''); };
-const vozGemini = frases => { const v = frases.length && vozNube(frases[0].voz || U.voz); return esGemini(v) && frases.every(f => vozNube(f.voz || U.voz) === v) ? v : null; };
+const enteraNube = v => /^(gemini|eleven):/.test(v || '');   // Gemini y ElevenLabs: la respuesta entera de una vez
+const modeloVozDe = v => { const e = Object.values((OBRA && OBRA.voces) || {}).find(x => x && x.nube === v); return (e && e.modelo) || undefined; };
+const vozGemini = frases => { const v = frases.length && vozNube(frases[0].voz || U.voz); return enteraNube(v) && frases.every(f => vozNube(f.voz || U.voz) === v) ? v : null; };
 function audioNube(texto, voz, urgente){
   const clave = voz + '\n' + texto;
   let e = NUBE.hechas.get(clave);
@@ -2936,7 +3035,7 @@ async function andarNube(){
     const falta = NUBE.ultima + 1100 - Date.now(); if(falta > 0) await new Promise(r => setTimeout(r, falta));
     NUBE.ultima = Date.now();
     try{
-      const r = await fetch(CONFIG.api.replace(/\/+$/, '') + '/voz', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({texto:e.texto, voz:e.voz, estilo:estiloDe(e.voz)})});
+      const r = await fetch(CONFIG.api.replace(/\/+$/, '') + '/voz', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({texto:e.texto, voz:e.voz, estilo:estiloDe(e.voz), modelo:modeloVozDe(e.voz)})});
       if(!r.ok) throw new Error('voz ' + r.status);
       const ac = contexto(); if(!ac) throw new Error('sin audio');
       const b = await r.arrayBuffer();
@@ -2945,7 +3044,7 @@ async function andarNube(){
   }
   NUBE.andando = false;
 }
-function anticiparNube(frases){ if(!G.voz) return; frases.forEach(f => { const v = vozNube(f.voz || U.voz); if(v && !esGemini(v)) audioNube(HABLA(f.t), v).catch(() => {}); }); }
+function anticiparNube(frases){ if(!G.voz) return; frases.forEach(f => { const v = vozNube(f.voz || U.voz); if(v && !enteraNube(v)) audioNube(HABLA(f.t), v).catch(() => {}); }); }
 // Una frase con la voz de la nube; las palabras se encienden según avanza el audio, repartidas por su longitud.
 // Si la nube falla o tarda, la dice la voz del dispositivo
 function decirNube(f, tok, voz, acabar, local){
@@ -2977,7 +3076,7 @@ function decirTodoNube(frases, tok, voz, alFin, local){
   const rendirse = () => { if(ya || tok !== U.tok) return; ya = true; clearTimeout(wd); local(); };
   wd = setTimeout(rendirse, 15000);
   encender(frases[0], 1);
-  audioNube(frases.map(f => HABLA(f.t)).join(' '), voz, true).then(buf => {
+  audioNube(frases.vozTexto || frases.map(f => HABLA(f.t)).join(' '), voz, true).then(buf => {
     if(ya || tok !== U.tok) return; ya = true; clearTimeout(wd);
     const ac = contexto(); if(!ac) return local();
     callar();
@@ -3009,7 +3108,7 @@ async function wake(on){ try{ if(on && !WL && navigator.wakeLock){ WL = await na
 /* ======================= Arranque ======================= */
 // El código QR de cada obra apunta a esta página con el nombre de la obra tras «#»: entra directamente en ella
 function desdeEnlace(){
-  const h = decodeURIComponent(location.hash.slice(1)) || PIEZA_ID || '';
+  const h = decodeURIComponent(location.hash.slice(1)) || UNIDAD_ID || PIEZA_ID || '';
   if(SALA && h && SALA.obras.some(o => o.id === h)){
     const o = SALA.obras.find(x => x.id === h); if(o.lugar && !GEO.pos) aqui(o);   // el código dice dónde estás, sin GPS
     if(!OBRA || OBRA.id !== h || $('obraV').hidden) abrir(h);
@@ -3023,6 +3122,9 @@ if(!SALA_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').tex
   if(PANEL_MODO) return;   // dentro del panel, la pieza y las reglas se eligen en el panel
   let L = {piezas:[{id:PIEZA_ID, n:PIEZA_ID}], reglas:[{id:REGLAS_ID, n:REGLAS_ID}]};
   try{ L = await fetch('pruebas.json').then(r => r.json()); }catch(e){}
+  // Las unidades del panel libre, en el mismo selector («u:<id>»)
+  let UN = [];
+  try{ UN = ((await fetch('unidades.json', {cache:'no-cache'}).then(r => r.json())).unidades || []).filter(x => x && /^[a-z0-9-]+$/.test(x.id)); }catch(e){}
   // Plegada en una pastilla abajo a la izquierda, para no tapar el micrófono; al tocarla se abren los selectores
   const b = document.createElement('div'); b.id = 'pruebasBarra';
   b.style.cssText = 'position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;font:12px/1.2 system-ui,sans-serif';
@@ -3031,16 +3133,24 @@ if(!SALA_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').tex
   const abierta = st.get('am.pruebas.abierta', '0') === '1';
   b.innerHTML = `<button type="button" id="pruebasB" aria-expanded="${abierta}" style="font:inherit;padding:4px 10px;background:#000a;color:#fffc;border:1px solid #fff4;border-radius:999px">Pruebas ${abierta ? '▾' : '▴'}</button>` +
     `<div id="pruebasP"${abierta ? '' : ' hidden'} style="width:min(360px,calc(100vw - 16px));display:grid;gap:6px;padding:8px;background:#000e;border:1px solid #fff4">` +
-    sel('pieza', L.piezas, PIEZA_ID) + sel('reglas', L.reglas, REGLAS_ID) + sel('modelo', modelos, MODELO_ID || '') +
-    sel('inicio', [{id:'', n:'Inicio: el escrito, si lo hay'}, {id:'libre', n:'Inicio: libre (lo escribe el modelo)'}], INICIO_LIBRE ? 'libre' : '') +
+    sel('pieza', [...L.piezas, ...UN.map(x => ({id:'u:' + x.id, n:'Unidad del panel: ' + x.nombre}))], UNIDAD_ID ? 'u:' + UNIDAD_ID : PIEZA_ID) +
+    // Con una unidad mandan sus instrucciones y su modelo: no hay reglas ni modelo que elegir
+    (UNIDAD_ID ? `<span style="padding:2px 0;color:#fffc">${PREVIA ? 'Vista previa: la versión de trabajo' : 'La versión publicada'}</span>`
+      : sel('reglas', L.reglas, REGLAS_ID) + sel('modelo', modelos, MODELO_ID || '') +
+        sel('inicio', [{id:'', n:'Inicio: el escrito, si lo hay'}, {id:'libre', n:'Inicio: libre (lo escribe el modelo)'}], INICIO_LIBRE ? 'libre' : '')) +
     '<span id="pruebasModelo" hidden style="padding:2px 0;color:#fffc"></span></div>';
-  b.addEventListener('change', e => { const u = new URL(location.href), k = e.target.dataset.k; if(e.target.value) u.searchParams.set(k, e.target.value); else u.searchParams.delete(k); u.hash = ''; location.href = u.href; });
+  b.addEventListener('change', e => {
+    const u = new URL(location.href), k = e.target.dataset.k, v = e.target.value;
+    if(k === 'pieza' && v.startsWith('u:')){ ['pieza', 'reglas', 'modelo', 'inicio', 'previa'].forEach(x => u.searchParams.delete(x)); u.searchParams.set('unidad', v.slice(2)); }
+    else { if(k === 'pieza'){ u.searchParams.delete('unidad'); u.searchParams.delete('previa'); } if(v) u.searchParams.set(k, v); else u.searchParams.delete(k); }
+    u.hash = ''; location.href = u.href;
+  });
   b.querySelector('#pruebasB').addEventListener('click', e => {
     const P = b.querySelector('#pruebasP'), abre = P.hidden; P.hidden = !abre; st.set('am.pruebas.abierta', abre ? '1' : '0');
     e.currentTarget.setAttribute('aria-expanded', abre); e.currentTarget.textContent = 'Pruebas ' + (abre ? '▾' : '▴');
   });
   document.body.appendChild(b);
 })();
-cargarSala().then(() => { pintarSala(); desdeEnlace(); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = '<li class="pie">No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.</li>'; });
+cargarSala().then(() => { pintarSala(); desdeEnlace(); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>`; });
 addEventListener('hashchange', desdeEnlace);
 </script>
