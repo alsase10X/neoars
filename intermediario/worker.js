@@ -24,6 +24,9 @@
 //   DELETE /archivo {ruta, mensaje}                  → borra una unidad del panel libre (urbano-pruebas/unidades/<unidad>.json) o su versión
 //                                                     publicada (urbano-pruebas/publicadas/<unidad>.json), con contraseña
 //   GET  /unidad   ?id=fueros[&previa=1]           → la unidad publicada (o, con previa, la de trabajo) tal como está en GitHub ahora
+//   GET  /grupos   ?unidad=fueros                  → los grupos que la tienen: [{id, nombre, tema, n}]
+//   GET  /grupo    ?id=pamplona[&previa=1]         → el grupo con sus unidades publicadas (o de trabajo) y el cliente de sus piezas
+//   GET  /cliente  ?id=ayuntamiento-de-pamplona    → un cliente: nombre, logo y presentación
 //   POST /       con unidad: '<id>' (y previa: true) → usa el modelo y los ajustes de esa unidad (razonamiento, longitud, memoria,
 //                temperatura) sin la contraseña del panel; con sugerencias: true, su modelo de preguntas sugeridas
 //   GET  /                                         → estado de las claves
@@ -78,9 +81,10 @@ const MODELOS_VOZ_ELEVEN = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3', 'eleven
 const CACHE_UNIDAD = new Map();
 const ID_UNIDAD = /^[a-z0-9][\w-]{0,80}$/;
 const rutaUnidad = (id, previa) => `urbano-pruebas/${previa ? 'unidades' : 'publicadas'}/${id}.json`;
-async function leerUnidad(env, id, previa){
-  const ruta = rutaUnidad(id, previa), c = CACHE_UNIDAD.get(ruta);
-  if (c && Date.now() - c.t < (previa ? 5000 : 30000)) return c.u;
+// Un JSON del repositorio, con esa memoria; null si no existe
+async function leerRepo(env, ruta, ttl){
+  const c = CACHE_UNIDAD.get(ruta);
+  if (c && Date.now() - c.t < ttl) return c.u;
   if (!env.GITHUB_TOKEN) throw new Error('Falta GITHUB_TOKEN en Cloudflare');
   const g = await fetch(`https://api.github.com/repos/${env.REPO || REPO}/contents/${ruta}?ref=${env.RAMA || RAMA}`, {
     headers: {'Authorization': 'Bearer ' + env.GITHUB_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'artmedium-panel'}
@@ -92,6 +96,7 @@ async function leerUnidad(env, id, previa){
   CACHE_UNIDAD.set(ruta, {t: Date.now(), u});
   return u;
 }
+const leerUnidad = (env, id, previa) => leerRepo(env, rutaUnidad(id, previa), previa ? 5000 : 30000);
 const MAX_VOZ = 3000;       // caracteres por locución (a 13 $ el millón, unos 4 céntimos como mucho)
 const REPO = 'alsase10X/neoars', RAMA = 'main';
 const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen en base64 cabe)
@@ -100,8 +105,8 @@ const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen e
 const IAPH = 'https://guiadigital.iaph.es';
 const IAPH_OK = /^(busqueda\/(inmaterial|inmueble|mueble|paisaje|ruta|municipio|imagen)\/q=[^#]{1,400}|bien\/(inmueble|mueble|inmaterial)(\/enriquecido)?\/[\w-]+(\/[\w-]+)?|termino\/municipio\/[^/]{1,60}|municipio\/\d+|ruta\/\d+|paisaje\/\d+|repositorio\/imagen\/[\w-]+|localizador\/[\w-]+|tesauro(\/[\w.]+)?)$/;
 // Lo único que se puede borrar: el archivo de una unidad del panel libre (no la lista, ni los fragmentos, ni imágenes o audios)
-const BORRAR_OK = /^urbano-pruebas\/(unidades|publicadas)\/[a-z0-9][\w-]*\.json$/;
-const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|unidades\.json|(piezas|reglas|unidades|publicadas)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
+const BORRAR_OK = /^urbano-pruebas\/(unidades|publicadas|grupos|clientes)\/[a-z0-9][\w-]*\.json$/;
+const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|(unidades|grupos|clientes)\.json|(piezas|reglas|unidades|publicadas|grupos|clientes)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|img\/clientes\/[\w-]+\.svg|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
 
 export default {
   async fetch(req, env) {
@@ -118,6 +123,40 @@ export default {
     const ruta = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
 
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
+
+    // Los grupos que tienen una unidad (para la flecha de la pieza): id, nombre, tema y cuántas piezas
+    if (req.method === 'GET' && ruta === '/grupos') {
+      const id = new URL(req.url).searchParams.get('unidad') || '';
+      if (!ID_UNIDAD.test(id)) return texto('Unidad no válida', 400);
+      let l;
+      try { l = await leerRepo(env, 'urbano-pruebas/grupos.json', 30000); } catch (e) { return texto(e.message, 502); }
+      const grupos = ((l && l.grupos) || []).filter(g => Array.isArray(g.unidades) && g.unidades.includes(id))
+        .map(g => ({id: g.id, nombre: g.nombre, tema: g.tema || '', n: g.unidades.length}));
+      return new Response(JSON.stringify(grupos), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+    }
+    // Un grupo para su carátula: el grupo, sus unidades publicadas (con previa, las de trabajo) y el cliente de sus piezas
+    if (req.method === 'GET' && ruta === '/grupo') {
+      const q = new URL(req.url).searchParams, id = q.get('id') || '', previa = q.get('previa') === '1';
+      if (!ID_UNIDAD.test(id)) return texto('Grupo no válido', 400);
+      try {
+        const g = await leerRepo(env, `urbano-pruebas/grupos/${id}.json`, previa ? 5000 : 30000);
+        if (!g) return texto('No existe ese grupo', 404);
+        const ids = (Array.isArray(g.unidades) ? g.unidades : []).filter(u => ID_UNIDAD.test(String(u)));
+        const unidades = (await Promise.all(ids.map(u => leerUnidad(env, u, previa).catch(() => null)))).filter(Boolean);
+        const c = (unidades.find(u => u.cliente && ID_UNIDAD.test(u.cliente)) || {}).cliente;
+        const cliente = c ? await leerRepo(env, `urbano-pruebas/clientes/${c}.json`, 30000).catch(() => null) : null;
+        return new Response(JSON.stringify({...g, unidades, cliente}), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+      } catch (e) { return texto(e.message, 502); }
+    }
+    // Un cliente: su nombre, su logo y su presentación
+    if (req.method === 'GET' && ruta === '/cliente') {
+      const id = new URL(req.url).searchParams.get('id') || '';
+      if (!ID_UNIDAD.test(id)) return texto('Cliente no válido', 400);
+      let c;
+      try { c = await leerRepo(env, `urbano-pruebas/clientes/${id}.json`, 30000); } catch (e) { return texto(e.message, 502); }
+      if (!c) return texto('No existe ese cliente', 404);
+      return new Response(JSON.stringify(c), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+    }
 
     // Una unidad del panel libre, para la app: la publicada o, con previa, la de trabajo
     if (req.method === 'GET' && ruta === '/unidad') {
