@@ -756,6 +756,8 @@ async function borrarUnidad(id, nombre, publicada, boton){
     await borrarArchivo(`${RAIZ}unidades/${id}.json`, `Panel libre: borra ${nombre}`);
     try{ await borrarArchivo(`${RAIZ}publicadas/${id}.json`, `Panel libre: retira ${nombre}`); }catch(e){}
     await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${nombre} de la lista`);
+    // Y de los grupos que la tenían (si esto falla, la app ya no la enseña: el borrado sigue)
+    try{ await quitarDeGrupos(id, nombre); }catch(e){}
     st.set(kB(id), null); delete EXTRA[id];
     return true;
   }catch(e){ alert('No se ha borrado: ' + e.message); return false; }
@@ -1344,6 +1346,17 @@ $('gBorrar').onclick = async () => {
   if(!G.id){ location.hash = ''; return; }
   if(await borrarGrupo(G.id, G.nombre || G.id, $('gBorrar'))){ G = {id:''}; location.hash = ''; }
 };
+
+// Una unidad borrada sale de sus grupos: de cada archivo de grupo y de la lista
+async function quitarDeGrupos(id, nombre){
+  const con = (await leerListaDe('grupos')).filter(g => Array.isArray(g.unidades) && g.unidades.includes(id));
+  if(!con.length) return;
+  for(const g of con){
+    const f = await leerArchivo(`${RAIZ}grupos/${g.id}.json`);
+    if(f && Array.isArray(f.datos.unidades)){ f.datos.unidades = f.datos.unidades.filter(u => u !== id); await guardarArchivo(`${RAIZ}grupos/${g.id}.json`, aJSON(f.datos), `Panel libre: quita ${nombre} de ${g.nombre || g.id}`, f.sha); }
+  }
+  GRUPOS = await cambiarListaDe('grupos', l => l.forEach(g => { if(Array.isArray(g.unidades)) g.unidades = g.unidades.filter(u => u !== id); }), `Panel libre: quita ${nombre} de los grupos`, GRUPOS);
+}
 
 /* ======================= Los clientes ======================= */
 // Cada cliente en urbano-pruebas/clientes/<id>.json: {id, nombre, logo, presentacion}; su logo en img/clientes/<id>.<ext>

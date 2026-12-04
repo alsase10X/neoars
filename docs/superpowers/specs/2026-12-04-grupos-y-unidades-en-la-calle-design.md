@@ -196,7 +196,7 @@ Decisiones mías en esta versión, para revisar:
 4. **El logo** se enseña como imagen, tal cual: no toma el color del texto como los SVG de las marcas de antes. Un logo oscuro no se verá sobre el tema oscuro; conviene subir la versión clara. Esto puede ir a la futura pestaña App («logo para fondo oscuro»).
 5. **Un SVG con código no se acepta** (script, eventos, `javascript:`, HTML dentro): se sirve desde la misma dirección que el panel, donde está guardada su contraseña.
 6. Con **«Solo mapa»**, la app abre en el mapa y sin selector; las piezas sin punto siguen en la lista de debajo. Con **«Solo lista»**, no hay mapa en ningún índice.
-7. **Borrar una unidad** no la quita de sus grupos: la app ya no la enseña, pero el número de piezas del grupo en el panel y en «forma parte de» la sigue contando hasta que se vuelve a guardar el grupo. Pendiente.
+7. **Borrar una unidad** la quita también de sus grupos (de cada archivo de grupo y de la lista). Sus grupos se quedan, aunque se queden sin piezas.
 
 ## Lo que se deja al constructor
 
