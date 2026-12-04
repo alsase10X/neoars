@@ -2392,7 +2392,7 @@ async function preguntarUnidad(q, abre = false){
   const u = OBRA._unidad, ctl = U.ctl = new AbortController(), t0 = performance.now(), api = CONFIG.api.replace(/\/+$/, '');
   const cuerpo = {unidad:u.id, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}), input:[...U.chat, {role:'user', content:q}]};
   if(OBRA._previa) cuerpo.previa = true;
-  if(typeof u.temperatura === 'number') cuerpo.temperatura = u.temperatura;   // el intermediario solo acepta la de la unidad
+  const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;   // solo si el modelo la acepta, como en el panel
   traza({tipo:'envio', q, unidad:u.id, turnos:cuerpo.input});
   let texto = '';
   try{

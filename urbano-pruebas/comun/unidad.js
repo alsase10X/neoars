@@ -82,6 +82,10 @@
     if(u.voz_de === 'elevenlabs') return id ? {voz:'eleven:' + id, modelo: u.voz_modelo || ETIQ_MODELOS[0]} : {...VOZ_APP};
     return {...VOZ_APP};
   }
+  // La temperatura solo va a los modelos que la aceptan, con la misma regla que el panel: Gemini 3.8 Flash y Grok 4.7 siempre;
+  // GPT-6.1 Sol y GPT-6 Luna, solo sin razonar. Los demás (Claude, Astra, Argon) no la reciben aunque la unidad la tenga
+  const TEMP_SI = /^(google\/gemini-3\.8-flash|xai\/grok-4\.7)$/, TEMP_SIN_RAZONAR = /^openai\/gpt-6(\.1)?-(sol|luna)$/;
+  const temperatura = u => typeof u.temperatura === 'number' && (TEMP_SI.test(u.modelo || '') || (TEMP_SIN_RAZONAR.test(u.modelo || '') && u.razonar === 'none')) ? u.temperatura : null;
   window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
-    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe};
+    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe, temperatura};
 })();
