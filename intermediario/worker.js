@@ -28,6 +28,7 @@
 //   GET  /grupos   ?unidad=fueros                  → los grupos que la tienen: [{id, nombre, tema, n}]
 //   GET  /grupo    ?id=pamplona[&previa=1]         → el grupo con sus unidades publicadas (o de trabajo) y el cliente de sus piezas
 //   GET  /cliente  ?id=ayuntamiento-de-pamplona    → un cliente: nombre, logo y presentación
+//   GET  /manifest ?cliente=…&inicio=<url>          → el manifiesto de la app instalada, con el nombre y el icono del cliente
 //   POST /       con unidad: '<id>' (y previa: true) → usa el modelo y los ajustes de esa unidad (razonamiento, longitud, memoria,
 //                temperatura) sin la contraseña del panel; con sugerencias: true, su modelo de preguntas sugeridas
 //   GET  /                                         → estado de las claves
@@ -133,11 +134,13 @@ export default {
     }
     // Los grupos que tienen una unidad (para la flecha de la pieza): id, nombre, tema y cuántas piezas
     if (req.method === 'GET' && ruta === '/grupos') {
-      const id = new URL(req.url).searchParams.get('unidad') || '';
+      const q = new URL(req.url).searchParams, id = q.get('unidad') || '';
       if (!ID_UNIDAD.test(id)) return texto('Unidad no válida', 400);
-      let l;
-      try { l = await leerRepo(env, 'urbano-pruebas/grupos.json', 30000); } catch (e) { return texto(e.message, 502); }
-      const grupos = ((l && l.grupos) || []).filter(g => Array.isArray(g.unidades) && g.unidades.includes(id))
+      let l, u;
+      try { [l, u] = await Promise.all([leerRepo(env, 'urbano-pruebas/grupos.json', 30000), leerUnidad(env, id, q.get('previa') === '1').catch(() => null)]); } catch (e) { return texto(e.message, 502); }
+      // Una pieza solo lleva a los grupos de su cliente (los grupos guardados antes, sin cliente, no se filtran)
+      const suyo = (u && u.cliente) || '';
+      const grupos = ((l && l.grupos) || []).filter(g => Array.isArray(g.unidades) && g.unidades.includes(id) && (!('cliente' in g) || (g.cliente || '') === suyo))
         .map(g => ({id: g.id, nombre: g.nombre, tema: g.tema || '', n: g.unidades.length}));
       return new Response(JSON.stringify(grupos), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
     }
@@ -150,10 +153,25 @@ export default {
         if (!g) return texto('No existe ese grupo', 404);
         const ids = (Array.isArray(g.unidades) ? g.unidades : []).filter(u => ID_UNIDAD.test(String(u)));
         const unidades = (await Promise.all(ids.map(u => leerUnidad(env, u, previa).catch(() => null)))).filter(Boolean);
-        const c = (unidades.find(u => u.cliente && ID_UNIDAD.test(u.cliente)) || {}).cliente;
+        // La marca es la del cliente del grupo; los grupos de antes, sin cliente, la toman de sus piezas
+        const c = 'cliente' in g ? g.cliente : (unidades.find(u => u.cliente && ID_UNIDAD.test(u.cliente)) || {}).cliente;
         const cliente = c ? await leerRepo(env, `urbano-pruebas/clientes/${c}.json`, 30000).catch(() => null) : null;
         return new Response(JSON.stringify({...g, unidades, cliente}), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
       } catch (e) { return texto(e.message, 502); }
+    }
+    // El manifiesto de la app instalada: el nombre y el icono de su cliente (o los de Hello Heritage). Empieza donde se instaló
+    if (req.method === 'GET' && ruta === '/manifest') {
+      const q = new URL(req.url).searchParams, id = q.get('cliente') || '';
+      let inicio = null; try { inicio = new URL(q.get('inicio') || ''); } catch (e) {}
+      if (!inicio || inicio.protocol !== 'https:' || !permitidos.includes(inicio.origin)) inicio = new URL('/neoars/urbano-pruebas/', permitidos[0]);
+      inicio.hash = '';
+      const app = new URL('./', inicio), raiz = new URL('../', app);
+      let c = null; if (ID_UNIDAD.test(id)) c = await leerRepo(env, `urbano-pruebas/clientes/${id}.json`, 30000).catch(() => null);
+      const nombre = String((c && (c.appNombre || c.nombre)) || 'Hello Heritage').slice(0, 45);
+      const m = {name: nombre, short_name: nombre.slice(0, 15), start_url: inicio.href, scope: app.href, display: 'standalone',
+        background_color: c && c.tema === 'claro' ? '#F6F4EF' : '#0A0A0B', theme_color: c && c.tema === 'claro' ? '#F6F4EF' : '#0A0A0B',
+        icons: [{src: c && c.icono ? new URL(c.icono, raiz).href : new URL('icono.png', app).href, sizes: '512x512', type: 'image/png', purpose: 'any'}]};
+      return new Response(JSON.stringify(m), {headers: {...cors, 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store'}});
     }
     // Un cliente: su nombre, su logo y su presentación
     if (req.method === 'GET' && ruta === '/cliente') {

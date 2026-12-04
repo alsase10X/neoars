@@ -876,6 +876,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
 <div id="toast" role="status"></div>
 
 <script src="comun/unidad.js"></script>
+<script src="comun/marca.js"></script>
 <script>
 /* La sala: un tema y una lista de obras. En la web lee los mismos archivos de obra que la unidad
    (un motor, una obra por archivo); la versión que se ve dentro de Claude los lleva incrustados. */
@@ -1105,7 +1106,7 @@ async function cargarUnidad(){
   // Su cliente pone su logo y su presentación, como en sus grupos (se pide a la vez que se prepara la pieza)
   const cli = u.cliente && /^[a-z0-9][\w-]*$/.test(u.cliente) ? fetch(`${API()}/cliente?id=${encodeURIComponent(u.cliente)}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
   const o = await obraDeUnidad({...u, id:UNIDAD_ID}, PREVIA);
-  const c = cli && await cli; if(c) marcaDeCliente(c);
+  const c = cli && await cli; aplicarCliente(CLI_PREVIA || c || null);
   SALA = {nombre:u.nombre || UNIDAD_ID, d:'', obras:[o]};
   gruposDeUnidad();
 }
@@ -1118,13 +1119,43 @@ async function cargarGrupo(){
   const g = await r.json();
   const obras = await Promise.all((g.unidades || []).filter(u => u && /^[a-z0-9][\w-]*$/.test(u.id || '')).map(u => obraDeUnidad(u, PREVIA)));
   if(!obras.length){ UNIDAD_ERROR = PREVIA ? 'Este grupo todavía no tiene piezas.' : 'Este grupo todavía no tiene piezas publicadas.'; throw new Error('grupo vacío'); }
-  if(g.cliente) marcaDeCliente(g.cliente);
+  aplicarCliente(CLI_PREVIA || g.cliente || null);
   SALA = {nombre:g.nombre || GRUPO_ID, d:g.tema || '', obras, grupo:true, vista:['lista', 'mapa'].includes(g.vista) ? g.vista : 'ambas'};
 }
-// La marca de un cliente del panel: su logo (como imagen) y su presentación al pie
-function marcaDeCliente(c){
-  const logo = c.logo ? `<img src="${esc(new URL(c.logo, new URL('../', location.href)).href)}" alt="">` : '';
-  MARCA = {nombre:c.nombre || '', logo, pie:c.presentacion || '', acentoPorObra:false};
+// La capa del cliente (su ficha en el panel): tema, colores, tipografías, logo según el tema, presentación al pie,
+// «Sobre esta experiencia», cómo se enseñan sus piezas y el nombre y el icono de la app instalada.
+// Cambia la identidad, no la estructura. Con null, todo vuelve a lo general de Hello Heritage
+let CLIENTE = null, CLI_VARS = [], CLI_PREVIA = null;
+function aplicarCliente(c){
+  const R = document.documentElement, M = window.AM_MARCA, raiz = new URL('../', location.href);
+  CLI_VARS.forEach(k => R.style.removeProperty(k)); CLI_VARS = [];
+  const pon = (k, v) => { R.style.setProperty(k, String(v)); CLI_VARS.push(k); };
+  CLIENTE = c && typeof c === 'object' ? c : null; c = CLIENTE || {};
+  if(c.tema === 'claro') R.dataset.tema = 'claro'; else delete R.dataset.tema;
+  if(M.color(c.fondo)) pon('--bg', c.fondo);
+  if(M.color(c.acento)){ pon('--acento', c.acento); pon('--sobre-acento', M.encima(c.acento)); }
+  const fuente = f => { if(!document.querySelector(`link[data-cliente-fuente="${f.css}"]`)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = M.url(f); l.dataset.clienteFuente = f.css; document.head.appendChild(l); } };
+  const t = M.TITULOS[c.titulos], x = M.TEXTO[c.texto];
+  if(t){ fuente(t); pon('--fuente-titulos', `"${c.titulos}", var(--font)`); pon('--peso-titulos', t.peso); pon('--peso-titulos-2', t.peso); }
+  if(x){ fuente(x); const v = `"${c.texto}", Arial, Helvetica, sans-serif`; pon('--fuente', v); pon('--fuente-lectura', v); }
+  // En el tema oscuro, el logo para fondo oscuro (si lo hay); en el claro, el normal
+  const logo = c.tema === 'claro' ? (c.logo || c.logoOscuro) : (c.logoOscuro || c.logo);
+  MARCA = CLIENTE ? {nombre:c.nombre || '', logo:logo ? `<img src="${esc(new URL(logo, raiz).href)}" alt="">` : '', pie:c.presentacion || '', acentoPorObra:false} : null;
+  if(!FIJO.indice) INDICE = indiceQue();
+  ponerInstalacion();
+}
+// Cómo se enseñan las piezas de un grupo: el enlace, lo elegido en pruebas, el cliente o la pestaña App
+const indiceQue = () => FIJO.indice || (CLIENTE && OPC_APP.indice.includes(CLIENTE.indice) ? CLIENTE.indice : APP.indice);
+// La app instalada: nombre e icono del cliente (o de Hello Heritage) y empieza donde se instaló
+function ponerInstalacion(){
+  const c = CLIENTE, H = document.head, raiz = new URL('../', location.href);
+  const cosa = (sel, crear) => H.querySelector(sel) || H.appendChild(crear());
+  const man = cosa('link[rel=manifest]', () => Object.assign(document.createElement('link'), {rel:'manifest'}));
+  man.href = `${API()}/manifest?${c && c.id ? 'cliente=' + encodeURIComponent(c.id) + '&' : ''}inicio=${encodeURIComponent(location.href.split('#')[0])}`;
+  const meta = (n, v) => { const m = cosa(`meta[name="${n}"]`, () => { const e = document.createElement('meta'); e.name = n; return e; }); m.content = v; };
+  meta('apple-mobile-web-app-title', (c && (c.appNombre || c.nombre)) || 'Hello Heritage');
+  meta('apple-mobile-web-app-capable', 'yes'); meta('mobile-web-app-capable', 'yes');
+  cosa('link[rel=apple-touch-icon]', () => Object.assign(document.createElement('link'), {rel:'apple-touch-icon'})).href = c && c.icono ? new URL(c.icono, raiz).href : new URL('icono.png', location.href).href;
 }
 async function obraDeUnidad(u, previa){
   const raiz = new URL('../', location.href).href, v = AM_UNIDAD.vozDe(u), lug = u.ubicacion;
@@ -2995,7 +3026,8 @@ function sobre(o){
     ['La voz', 'Las voces son sintéticas, salvo en las visitas grabadas.' + (nube ? ' En esta pieza, las respuestas las redacta Claude (Anthropic) a través de Perplexity, y la voz es de Mistral o de Google (Gemini).' : '')],
     ['Privacidad', 'No hace falta cuenta ni se piden datos personales. Los ajustes se guardan solo en este teléfono. Las preguntas viajan a los servicios de inteligencia artificial que preparan la respuesta y la voz; artmedium no las guarda.']
   ];
-  $('fSobre').innerHTML = filas.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')
+  if(CLIENTE && CLIENTE.sobre) filas.unshift(['Quién la ofrece', CLIENTE.sobre]);
+  $('fSobre').innerHTML = filas.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v).replace(/\n/g, '<br>')}</dd>`).join('')
     + (o ? '<dt>Si algo está mal</dt><dd><button class="lk" type="button" id="sobreAviso">Avisar de un error →</button></dd>' : '');
   if(o) $('sobreAviso').onclick = () => { cerrarFicha(); abrirAviso(); };
 }
@@ -3326,7 +3358,7 @@ function aplicarApp(a, guardar){
   aplicarDiseno();
   if(!FIJO.avatar) document.documentElement.dataset.avatar = APP.avatar;
   if(!FIJO.disp && DISP !== APP.disposicion){ DISP = APP.disposicion; aplicarDisp(); }
-  if(!FIJO.indice) INDICE = APP.indice;
+  if(!FIJO.indice) INDICE = indiceQue();
   marcarMapa();
   // Otro mapa (estilo, marcadores o agrupar): se rehace
   if(GEO.mapa && JSON.stringify(antes.mapa) !== JSON.stringify(APP.mapa)){
@@ -3339,10 +3371,15 @@ function aplicarApp(a, guardar){
 }
 // La vista previa de la pestaña App del panel: la app en un marco, con los ajustes que se están editando
 if(window.parent !== window && !PANEL_MODO){
-  addEventListener('message', e => { if(e.source === window.parent && e.origin === location.origin && e.data && e.data.tipo === 'am:app'){ VISTA_PREVIA = true; aplicarApp(e.data.app, false); } });
+  addEventListener('message', e => {
+    if(e.source !== window.parent || e.origin !== location.origin || !e.data) return;
+    if(e.data.tipo === 'am:app'){ VISTA_PREVIA = true; aplicarApp(e.data.app, false); }
+    // La ficha de un cliente que se está editando: su capa, aunque no esté guardada
+    if(e.data.tipo === 'am:cliente'){ CLI_PREVIA = e.data.cliente || null; aplicarCliente(CLI_PREVIA); if(SALA) pintarSala(); if(OBRA && !$('obraV').hidden) pintarLogo('iniLogo'); }
+  });
   try{ window.parent.postMessage({tipo:'am:app-listo'}, location.origin); }catch(e){}
 }
 fetch(`${API()}/app`, {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(a => { if(a && !VISTA_PREVIA) aplicarApp(a, true); }).catch(() => {});
-cargarSala().then(() => { pintarSala(); desdeEnlace(); if(SALA.grupo && SALA.vista === 'mapa' && conLugar() && $('obraV').hidden) verVista('mapa'); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>`; });
+cargarSala().then(() => { if(!CLIENTE) ponerInstalacion(); pintarSala(); desdeEnlace(); if(SALA.grupo && SALA.vista === 'mapa' && conLugar() && $('obraV').hidden) verVista('mapa'); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>`; });
 addEventListener('hashchange', desdeEnlace);
 </script>
