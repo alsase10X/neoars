@@ -24,6 +24,7 @@
 //   DELETE /archivo {ruta, mensaje}                  → borra una unidad del panel libre (urbano-pruebas/unidades/<unidad>.json) o su versión
 //                                                     publicada (urbano-pruebas/publicadas/<unidad>.json), con contraseña
 //   GET  /unidad   ?id=fueros[&previa=1]           → la unidad publicada (o, con previa, la de trabajo) tal como está en GitHub ahora
+//   GET  /app                                       → el aspecto general de la app (urbano-pruebas/app.json), o {}
 //   GET  /grupos   ?unidad=fueros                  → los grupos que la tienen: [{id, nombre, tema, n}]
 //   GET  /grupo    ?id=pamplona[&previa=1]         → el grupo con sus unidades publicadas (o de trabajo) y el cliente de sus piezas
 //   GET  /cliente  ?id=ayuntamiento-de-pamplona    → un cliente: nombre, logo y presentación
@@ -106,7 +107,7 @@ const IAPH = 'https://guiadigital.iaph.es';
 const IAPH_OK = /^(busqueda\/(inmaterial|inmueble|mueble|paisaje|ruta|municipio|imagen)\/q=[^#]{1,400}|bien\/(inmueble|mueble|inmaterial)(\/enriquecido)?\/[\w-]+(\/[\w-]+)?|termino\/municipio\/[^/]{1,60}|municipio\/\d+|ruta\/\d+|paisaje\/\d+|repositorio\/imagen\/[\w-]+|localizador\/[\w-]+|tesauro(\/[\w.]+)?)$/;
 // Lo único que se puede borrar: el archivo de una unidad del panel libre (no la lista, ni los fragmentos, ni imágenes o audios)
 const BORRAR_OK = /^urbano-pruebas\/(unidades|publicadas|grupos|clientes)\/[a-z0-9][\w-]*\.json$/;
-const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|(unidades|grupos|clientes)\.json|(piezas|reglas|unidades|publicadas|grupos|clientes)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|img\/clientes\/[\w-]+\.svg|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
+const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|(unidades|grupos|clientes|app)\.json|(piezas|reglas|unidades|publicadas|grupos|clientes)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|img\/clientes\/[\w-]+\.svg|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
 
 export default {
   async fetch(req, env) {
@@ -124,6 +125,12 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
 
+    // El aspecto general de la app (plantilla, la pieza, el índice, el mapa), como lo deja la pestaña App del panel
+    if (req.method === 'GET' && ruta === '/app') {
+      let a;
+      try { a = await leerRepo(env, 'urbano-pruebas/app.json', 30000); } catch (e) { return texto(e.message, 502); }
+      return new Response(JSON.stringify(a || {}), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+    }
     // Los grupos que tienen una unidad (para la flecha de la pieza): id, nombre, tema y cuántas piezas
     if (req.method === 'GET' && ruta === '/grupos') {
       const id = new URL(req.url).searchParams.get('unidad') || '';

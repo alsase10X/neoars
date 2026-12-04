@@ -25,6 +25,20 @@ header.barra button{padding:.35rem .8rem}
 .pestanas .n{font-size:.75rem;font-weight:500;color:var(--pico-muted-color);margin-left:.3rem}
 .pestana .cab{align-items:center;flex-wrap:wrap}
 .pestana .cab button{padding:.35rem .8rem;font-size:.85rem}
+.appRej{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:2rem;align-items:start}
+@media (max-width:1000px){.appRej{grid-template-columns:1fr}}
+.appForm fieldset{border:1px solid var(--pico-muted-border-color);border-radius:var(--pico-border-radius);padding:.6rem .9rem .2rem;margin:0 0 .9rem}
+.appForm legend{font-weight:700;font-size:.92rem;padding:0 .3rem}
+.appForm fieldset{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:0 1rem}
+.appForm fieldset .nota{grid-column:1/-1;margin:-.2rem 0 .6rem}
+.appForm label{font-size:.85rem}
+.appForm select{margin:.2rem 0 .6rem;padding:.35rem 2rem .35rem .6rem;font-size:.88rem;height:auto}
+.appForm input[type=checkbox]{margin:0 .4rem 0 0}
+.appVista select{margin:.2rem 0 .6rem;padding:.35rem 2rem .35rem .6rem;font-size:.88rem;height:auto}
+.appVista{position:sticky;top:1rem}
+.appVista label{font-size:.85rem}
+.movil{width:392px;max-width:100%;height:760px;border:8px solid #16171a;border-radius:34px;overflow:hidden;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.movil iframe{width:100%;height:100%;border:0;display:block}
 .filtros{display:flex;gap:.5rem;flex-wrap:wrap;flex:1}
 .filtros input,.filtros select{margin:0;width:auto;padding:.3rem .6rem;font-size:.85rem;height:auto}
 .filtros input{min-width:14rem}
@@ -160,7 +174,37 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
       <div class="filas" id="clientes"></div>
     </div>
     <div class="pestana" id="tApp" role="tabpanel" hidden>
-      <p class="nota" style="margin:.4rem 0 0">Aquí irá el aspecto general de la app: plantilla, reproductor de la pieza, mapa y lista, con una vista previa del móvil. Es lo siguiente que se construye.</p>
+      <div class="appRej">
+        <div class="appForm">
+          <div class="cab"><p class="nota" style="margin:0;flex:1">El aspecto de la app para todos los visitantes. Cada cliente pone encima su marca, en su ficha.</p><button type="button" id="aGuardar">Guardar</button></div>
+          <p class="estado" id="aEstado" style="margin:.5rem 0 .8rem"></p>
+          <fieldset><legend>Plantilla</legend>
+            <select id="aPlantilla" aria-label="Plantilla"><option value="expressive">Material 3 Expressive</option><option value="adn">ADN</option><option value="cristal">Cristal tintado</option></select>
+          </fieldset>
+          <fieldset><legend>La pieza</legend>
+            <label>Dónde va el avatar <select id="aDisp"><option value="abajo">Abajo, con los mandos</option><option value="arriba">Arriba</option><option value="filetes">Arriba, con el texto entre filetes</option></select></label>
+            <label>Tamaño del avatar <select id="aAvatar"><option value="pequeno">Pequeño</option><option value="normal">Normal</option><option value="grande">Grande</option></select></label>
+            <label>Botones <select id="aBotones"><option value="rectos">Rectos</option><option value="redondeados">Redondeados</option><option value="redondos">Redondos</option></select></label>
+            <label>Cristal <select id="aCristal"><option value="plano">Plano</option><option value="transparente">Transparente</option><option value="tintado">Tintado</option></select></label>
+            <p class="nota">Botones y cristal solo cambian con la plantilla ADN: las otras traen los suyos.</p>
+          </fieldset>
+          <fieldset><legend>Los grupos</legend>
+            <label>Cómo se enseñan las piezas <select id="aIndice"><option value="lista">Lista</option><option value="carrusel">Carrusel: una pieza cada vez</option><option value="mapa-carrusel">Mapa y carrusel, en una pantalla</option><option value="mapa-tarjetas">Mapa y una tarjeta por pieza</option></select></label>
+            <p class="nota">Si el grupo es «Solo lista», no sale mapa en ninguno.</p>
+          </fieldset>
+          <fieldset><legend>El mapa</legend>
+            <label>Estilo <select id="aEstilo"><option value="auto">Automático: claro u oscuro, como la app</option><option value="positron">Positron: claro y sencillo</option><option value="bright">Bright: con color</option><option value="liberty">Liberty: con más detalle</option><option value="dark">Dark: oscuro</option><option value="fiord">Fiord: azul oscuro</option></select></label>
+            <label>Marcadores <select id="aMarcadores"><option value="avatar">Con el avatar de la pieza</option><option value="punto">Un punto</option></select></label>
+            <label><input type="checkbox" id="aAgrupar" role="switch"> Juntar las piezas que quedan muy cerca</label>
+            <p class="nota" style="margin-top:.4rem">Mapas de OpenFreeMap: gratis y sin clave.</p>
+          </fieldset>
+        </div>
+        <div class="appVista">
+          <label>Vista previa <select id="aVer"></select></label>
+          <div class="movil"><iframe id="aMarco" title="Vista previa de la app"></iframe></div>
+          <p class="nota" style="margin-top:.6rem">Con lo que estás editando, antes de guardar, y con las versiones de trabajo de las piezas.</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1518,10 +1562,65 @@ function filaHTML(e){
 function pestana(t){
   $('pestanas').querySelectorAll('[data-tab]').forEach(a => a.setAttribute('aria-selected', a.dataset.tab === t));
   ['unidades', 'grupos', 'clientes', 'app'].forEach(k => { $('t' + k.charAt(0).toUpperCase() + k.slice(1)).hidden = k !== t; });
+  if(t === 'app') abrirAjustes();
 }
+
+/* ======================= La pestaña App: el aspecto general ======================= */
+// Se guarda en urbano-pruebas/app.json y la app lo pide al intermediario (GET /app). La vista previa es la app de verdad
+// en un marco: se le mandan los ajustes que se están editando y los aplica al momento
+const APP_FABRICA = {plantilla:'expressive', disposicion:'abajo', avatar:'normal', botones:'rectos', cristal:'plano', indice:'lista', mapa:{estilo:'auto', marcadores:'avatar', agrupar:true}};
+let AJ = null, AJ_SHA = null, AJ_GUARD = '', AJ_CARGANDO = null;
+async function abrirAjustes(){
+  if(!AJ) await (AJ_CARGANDO || (AJ_CARGANDO = (async () => {
+    let f = null, d = null;
+    try{ f = await leerArchivo(RAIZ + 'app.json'); if(f) d = f.datos; }catch(e){}
+    if(!d) try{ d = await fetch(`${IA}/app`, {cache:'no-store'}).then(r => r.ok ? r.json() : null); }catch(e){}
+    d = d || {}; AJ_SHA = f ? f.sha : null;
+    AJ = {...APP_FABRICA, ...d, mapa:{...APP_FABRICA.mapa, ...(d.mapa || {})}};
+    $('aPlantilla').value = AJ.plantilla; $('aDisp').value = AJ.disposicion; $('aAvatar').value = AJ.avatar; $('aBotones').value = AJ.botones; $('aCristal').value = AJ.cristal;
+    $('aIndice').value = AJ.indice; $('aEstilo').value = AJ.mapa.estilo; $('aMarcadores').value = AJ.mapa.marcadores; $('aAgrupar').checked = AJ.mapa.agrupar !== false;
+    AJ_GUARD = JSON.stringify(ajustesApp()); cambioAjustes();
+  })()));
+  pintarVer();
+}
+const ajustesApp = () => ({plantilla:$('aPlantilla').value, disposicion:$('aDisp').value, avatar:$('aAvatar').value, botones:$('aBotones').value, cristal:$('aCristal').value,
+  indice:$('aIndice').value, mapa:{estilo:$('aEstilo').value, marcadores:$('aMarcadores').value, agrupar:$('aAgrupar').checked}});
+function cambioAjustes(){
+  $('aBotones').disabled = $('aCristal').disabled = $('aPlantilla').value !== 'adn';
+  $('aEstado').textContent = AJ && JSON.stringify(ajustesApp()) !== AJ_GUARD ? 'Hay cambios sin guardar: la vista previa ya los enseña.' : '';
+  enviarVista();
+}
+const enviarVista = () => { try{ const w = $('aMarco').contentWindow; if(w && AJ) w.postMessage({tipo:'am:app', app:ajustesApp()}, location.origin); }catch(e){} };
+// La app avisa al arrancar dentro del marco: entonces se le mandan los ajustes
+addEventListener('message', e => { if(e.source === $('aMarco').contentWindow && e.origin === location.origin && e.data && e.data.tipo === 'am:app-listo') enviarVista(); });
+$('tApp').addEventListener('change', e => { if(e.target.id === 'aVer') pintarMarco(); else cambioAjustes(); });
+// Qué se ve en la vista previa: un grupo o una unidad (con sus versiones de trabajo)
+function pintarVer(){
+  const v = $('aVer').value;
+  const ops = [...GRUPOS.map(g => [`g:${g.id}`, 'Grupo: ' + (g.nombre || g.id)]), ...LISTA.map(u => [`u:${u.id}`, 'Unidad: ' + (u.nombre || u.id)])];
+  $('aVer').innerHTML = ops.length ? ops.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('') : '<option value="">Todavía no hay unidades</option>';
+  if(ops.some(o => o[0] === v)) $('aVer').value = v;
+  pintarMarco();
+}
+function pintarMarco(){
+  const v = $('aVer').value; if(!v) return;
+  const src = `../?${v[0] === 'g' ? 'grupo' : 'unidad'}=${encodeURIComponent(v.slice(2))}&previa=1`;
+  if($('aMarco').getAttribute('src') !== src) $('aMarco').setAttribute('src', src);
+}
+$('aGuardar').onclick = async () => {
+  if(!AJ) return;
+  const b = $('aGuardar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const d = ajustesApp(), r = await guardarArchivo(RAIZ + 'app.json', aJSON(d), 'Panel libre: aspecto de la app', AJ_SHA);
+    AJ = d; AJ_SHA = r.sha; AJ_GUARD = JSON.stringify(d); cambioAjustes();
+    $('aEstado').textContent = 'Guardado. Los visitantes lo ven en menos de un minuto.';
+  }catch(e){ alert('No se ha guardado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
 async function pintarInicio(){
   await Promise.all([cargarLista(), cargarClientes(), cargarGrupos()]);
   pintarFilas(); pintarGruposInicio(); pintarClientesInicio();
+  if(AJ) pintarVer();
   LISTA.filter(e => !e.guardada && !EXTRA[e.id]).forEach(completar);
 }
 // Las unidades, con el buscador (todas las palabras, en cualquier orden, sin importar tildes) y el filtro de cliente

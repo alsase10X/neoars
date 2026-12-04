@@ -54,12 +54,19 @@ h1{font-size:clamp(2.1rem,9vw,3.1rem);font-family:var(--fuente-titulos);font-wei
 #salaV.enMapa .obras,#salaV.enMapa .salaFirma{display:none}
 .mapa{position:absolute;left:0;right:0;bottom:0;z-index:1;background:var(--panel);border-top:1px solid var(--hair)}
 #mapaC{position:absolute;inset:0}
-#mapaC .maplibregl-canvas{filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.92) contrast(.95)}
+:root:not([data-mapa]) #mapaC .maplibregl-canvas{filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.92) contrast(.95)}
 #mapaC .maplibregl-ctrl-attrib{background:color-mix(in srgb,var(--bg) 75%,transparent);color:var(--muted)}
 #mapaC .maplibregl-ctrl-attrib a{color:var(--muted)}
 .mk{width:46px;height:46px;border-radius:50%;border:2px solid var(--fg);background:#1a1a1b center/cover no-repeat;box-shadow:0 6px 18px rgba(0,0,0,.6);padding:0}
 .mk b{position:absolute;right:-7px;top:-7px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--fg);color:var(--tinta);font-size:.75rem;font-weight:900;display:grid;place-items:center}
 .mk.sel{width:58px;height:58px;border-width:3px}
+.mk.punto{width:20px;height:20px;background:var(--fg)!important;border-width:3px;border-color:var(--bg)}
+.mk.punto.sel{width:28px;height:28px}
+.mk.mkG.punto{width:28px;height:28px}
+:root[data-avatar=pequeno]{--sello:clamp(96px,27vw,128px)}
+:root[data-avatar=grande]{--sello:clamp(140px,44vw,200px)}
+:root[data-avatar=pequeno] .ini-s{width:min(48vw,200px)}
+:root[data-avatar=grande] .ini-s{width:min(74vw,320px)}
 .mk.mkG{box-shadow:0 0 0 5px color-mix(in srgb,var(--fg) 28%,transparent),0 6px 18px rgba(0,0,0,.6)}
 .mcard.varias{grid-template-columns:1fr}
 .mcard .vr{display:grid;grid-template-columns:44px 1fr 18px;gap:12px;align-items:center;width:100%;text-align:left;padding:6px 0;border-bottom:1px solid var(--hair)}
@@ -467,7 +474,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
 :root[data-botones=redondos] .carrB{border-radius:999px}
 :root[data-cta=recto] .carrB{border-radius:0}
 @media (max-height:720px){ .carr{--cs:min(64vw,270px,33vh);--cs:min(64vw,270px,33dvh)} .carrTw{font-size:clamp(1.6rem,7.4vw,2.2rem)} .carrD{-webkit-line-clamp:3;font-size:1rem} .carrPie{gap:5px} .carrCab{margin-top:10px} }
-@media (max-height:640px){ :root{--sello:clamp(96px,26vw,124px)} .mandos{gap:16px} .sq{width:54px;height:54px} .sq.grande{width:64px;height:64px} }
+@media (max-height:640px){ :root{--sello:clamp(96px,26vw,124px)} :root[data-avatar=pequeno]{--sello:clamp(80px,22vw,100px)} :root[data-avatar=grande]{--sello:clamp(110px,32vw,150px)} .mandos{gap:16px} .sq{width:54px;height:54px} .sq.grande{width:64px;height:64px} }
 @media (prefers-reduced-motion:reduce){ *{animation:none!important} .sv img,.w,.cap,.fondo,#flujo,.sico{transition:none!important} }
 
 /* ==========================================================================================================
@@ -657,6 +664,8 @@ dd a{text-decoration:underline;text-underline-offset:2px}
 /* La zona del sello (la crea el script): el sello, centrado en ella y tan grande como cabe; en la portada de la pieza
    y al escribir no se ve */
 #zonaSello{flex:none;position:relative;height:var(--zona,200px);display:grid;place-items:center;--sello:min(calc(var(--zona,200px) - 36px),48vw,210px)}
+:root[data-avatar=pequeno] #zonaSello{--sello:min(calc(var(--zona,200px) - 64px),36vw,160px)}
+:root[data-avatar=grande] #zonaSello{--sello:min(calc(var(--zona,200px) - 12px),62vw,260px)}
 #zonaSello > .sello{position:relative;left:auto;top:auto;transform:none;margin:0;z-index:2}
 #inicio:not([hidden]) ~ #zonaSello,#obraV.escribiendo #zonaSello{display:none}
 :root[data-disp] .abajo{padding-top:14px}
@@ -916,6 +925,28 @@ const MED = k => OBRA.mediadores[k];
 const MEDG = () => Object.keys(OBRA.mediadores)[0];
 const VIS = () => OBRA.visitas[P.perfil];
 const incl = c => (!c.p || tiene(c.p, P.perfil)) && !(c.x && tiene(c.x, P.perfil));
+// El aspecto general lo fija el panel (pestaña App → urbano-pruebas/app.json, por GET /app). Al arrancar se usa la última
+// copia guardada en el móvil y luego la del intermediario. Lo elegido en el móvil (las opciones «· pruebas» del menú ⋯)
+// solo cuenta con ?pruebas=1; lo que va en el enlace (?plantilla=, ?disp=, ?indice=) manda siempre
+const ENLACE = k => { try{ return new URLSearchParams(location.search).get(k); }catch(e){ return null; } };
+const PRUEBAS_ON = ENLACE('pruebas') === '1';
+const OPC_APP = {plantilla:['expressive', 'adn', 'cristal'], disposicion:['abajo', 'arriba', 'filetes'], avatar:['normal', 'pequeno', 'grande'],
+  botones:['rectos', 'redondeados', 'redondos'], cristal:['plano', 'transparente', 'tintado'], indice:['lista', 'carrusel', 'mapa-carrusel', 'mapa-tarjetas']};
+const OPC_MAPA = {estilo:['auto', 'positron', 'bright', 'liberty', 'dark', 'fiord'], marcadores:['avatar', 'punto']};
+function normalApp(a){
+  a = a && typeof a === 'object' ? a : {}; const m = a.mapa && typeof a.mapa === 'object' ? a.mapa : {}, r = {};
+  for(const k in OPC_APP) r[k] = OPC_APP[k].includes(a[k]) ? a[k] : OPC_APP[k][0];
+  r.mapa = {estilo:OPC_MAPA.estilo.includes(m.estilo) ? m.estilo : 'auto', marcadores:OPC_MAPA.marcadores.includes(m.marcadores) ? m.marcadores : 'avatar', agrupar:m.agrupar !== false};
+  return r;
+}
+let APP = (() => { try{ return normalApp(JSON.parse(st.get('am.app', '{}'))); }catch(e){ return normalApp({}); } })();
+// Lo fijado por el enlace o, en pruebas, por el móvil: eso no lo cambia app.json
+const fijado = (param, clave, lista) => { const v = ENLACE(param); if(lista.includes(v)) return v; if(PRUEBAS_ON){ const s = st.get(clave, null); if(lista.includes(s)) return s; } return null; };
+const FIJO = {plantilla:fijado('plantilla', 'am.sala.plantilla', OPC_APP.plantilla), disp:fijado('disp', 'am.sala.disp', OPC_APP.disposicion), avatar:fijado('avatar', 'am.sala.avatar', OPC_APP.avatar),
+  botones:fijado('botones', 'am.sala.botones', OPC_APP.botones), cristal:fijado('cristal', 'am.sala.cristal', OPC_APP.cristal), indice:fijado('indice', 'am.sala.indice', OPC_APP.indice)};
+document.documentElement.dataset.avatar = FIJO.avatar || APP.avatar;
+const marcarMapa = () => { const R = document.documentElement; if(APP.mapa.estilo === 'auto') delete R.dataset.mapa; else R.dataset.mapa = APP.mapa.estilo; };
+marcarMapa();
 // Plantillas de tokens (prueba): ADN, Cristal o Expressive. Van en el enlace (?plantilla=) y se recuerdan en el dispositivo.
 // Cada una trae su letra de Google Fonts, que solo se carga al elegirla
 const PLANTILLAS = ['adn', 'cristal', 'expressive'], NOMBRE_P = {adn:'ADN', cristal:'Cristal tintado', expressive:'Material 3 Expressive'};
@@ -923,7 +954,7 @@ const FUENTES = {
   cristal:{fam:'Inter', css:'https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap'},
   expressive:{fam:'Google Sans Flex', css:'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,GRAD,ROND@6..144,25..151,1..1000,0..100,0..100&display=swap'}
 };
-let PLANT = (() => { try{ const v = new URLSearchParams(location.search).get('plantilla'); if(PLANTILLAS.includes(v)) return v; }catch(e){} const s = st.get('am.sala.plantilla', 'adn'); return PLANTILLAS.includes(s) ? s : 'adn'; })();
+let PLANT = FIJO.plantilla || APP.plantilla;
 function aplicarPlantilla(){
   const R = document.documentElement, f = FUENTES[PLANT];
   if(PLANT === 'adn') delete R.dataset.plantilla; else R.dataset.plantilla = PLANT;
@@ -942,18 +973,18 @@ function cambiarPlantilla(v){
   aplicarPlantilla();
 }
 // Pruebas de diseño para comparar plantillas; se recuerdan en este dispositivo
-const DIS = {botones:st.get('am.sala.botones', 'rectos'), memorias:st.get('am.sala.memorias', 'relato'), cristal:st.get('am.sala.cristal', 'plano')};
+const DIS = {botones:FIJO.botones || APP.botones, memorias:st.get('am.sala.memorias', 'relato'), cristal:FIJO.cristal || APP.cristal};
 // Ideas de Google (Dial-an-Artist): cuatro pruebas que se encienden por separado
 const GOO = ['estado', 'halo', 'subt', 'aviso'];
 DIS.g = Object.fromEntries(GOO.map(k => [k, st.get('am.sala.g.' + k, '0') === '1']));
 // Con una plantilla que no es el ADN, las pruebas de botones y de cristal se apartan: la forma la pone la plantilla
 const aplicarDiseno = () => { const R = document.documentElement, adn = PLANT === 'adn'; R.dataset.botones = adn ? DIS.botones : 'plantilla'; R.dataset.cristal = adn ? DIS.cristal : 'plano'; GOO.forEach(k => R.classList.toggle('g-' + k, !!DIS.g[k])); };
 aplicarPlantilla();
-if(PLANT !== 'adn') cambiarPlantilla(PLANT);
+if(PRUEBAS_ON && PLANT !== 'adn') cambiarPlantilla(PLANT);
 // Disposición de la pieza (prueba): el sello abajo (la de ahora), arriba, o arriba con el texto entre filetes.
 // Va en el enlace (?disp=arriba|filetes) y se recuerda en el dispositivo
 const DISPS = ['abajo', 'arriba', 'filetes'], NOMBRE_D = {abajo:'sello abajo', arriba:'sello arriba', filetes:'sello arriba, texto entre filetes'};
-let DISP = (() => { try{ const v = new URLSearchParams(location.search).get('disp'); if(DISPS.includes(v)) return v; }catch(e){} const s = st.get('am.sala.disp', 'abajo'); return DISPS.includes(s) ? s : 'abajo'; })();
+let DISP = FIJO.disp || APP.disposicion;
 function aplicarDisp(){
   const R = document.documentElement, s = $('sello'), ab = $('abajo');
   if(DISP === 'abajo') delete R.dataset.disp; else R.dataset.disp = DISP;
@@ -990,7 +1021,7 @@ function cambiarDisp(v){
   aplicarDisp();
 }
 aplicarDisp();
-if(DISP !== 'abajo') cambiarDisp(DISP);
+if(PRUEBAS_ON && DISP !== 'abajo') cambiarDisp(DISP);
 const G = {voz:new URLSearchParams(location.search).get('voz') !== '0' && st.get('am.sala.voz', '1') === '1', texto:st.get('am.sala.texto', '1') === '1', musica:st.get('am.sala.musica', '0') === '1'};
 function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3400); }
 
@@ -1273,7 +1304,7 @@ function iniciarMapa(){
   if(GEO.mapa){ GEO.mapa.resize(); pintarMapa(); return; }
   const pts = SALA.obras.filter(o => o.lugar), caja = new maplibregl.LngLatBounds();
   pts.forEach(o => caja.extend([o.lugar.lng, o.lugar.lat]));
-  const m = GEO.mapa = new maplibregl.Map({container:'mapaC', style:'https://tiles.openfreemap.org/styles/positron', bounds:caja,
+  const m = GEO.mapa = new maplibregl.Map({container:'mapaC', style:`https://tiles.openfreemap.org/styles/${APP.mapa.estilo === 'auto' ? 'positron' : APP.mapa.estilo}`, bounds:caja,
     fitBoundsOptions:{padding:{top:70, bottom:190, left:60, right:60}}, attributionControl:{compact:true}, dragRotate:false, pitchWithRotate:false});
   m.touchZoomRotate.disableRotation();
   m.on('load', () => {
@@ -1292,7 +1323,7 @@ function iniciarMapa(){
   });
   if(SALA.grupo){ m.on('zoomend', agruparMarcas); m.on('moveend', agruparMarcas); }
   pts.forEach(o => {
-    const el = document.createElement('button'); el.type = 'button'; el.className = 'mk'; el.style.backgroundImage = `url('${o.img}')`; el.style.backgroundPosition = encuadrePos(o) || 'center';
+    const el = document.createElement('button'); el.type = 'button'; el.className = APP.mapa.marcadores === 'punto' ? 'mk punto' : 'mk'; el.style.backgroundImage = `url('${o.img}')`; el.style.backgroundPosition = encuadrePos(o) || 'center';
     el.innerHTML = SALA.grupo ? '' : `<b>${SALA.obras.indexOf(o) + 1}</b>`; el.dataset.id = o.id;
     // Con el mapa y el carrusel juntos, tocar una pieza mueve el carrusel a ella (y él mueve el mapa); si no, sale su tarjeta
     el.addEventListener('click', ev => { ev.stopPropagation(); if(JT.on){ const k = SALA.obras.indexOf(o); CAR.tocado = true; JT.fijo = k !== CAR.i; seguirMapa(k); irA(k); } else tarjeta(o); });
@@ -1319,6 +1350,7 @@ function pintarMapa(){
 const JUNTAS_PX = 44;
 function agruparMarcas(){
   const m = GEO.mapa; if(!m || !SALA || !SALA.grupo) return;
+  if(!APP.mapa.agrupar){ (GEO.montones || []).forEach(k => k.remove()); GEO.montones = []; Object.values(GEO.marcas).forEach(mk => { mk.getElement().style.display = ''; }); return; }
   const vivo = JT.on ? (SALA.obras[CAR.i] || {}).id : GEO.sel, montones = [];
   SALA.obras.filter(o => o.lugar && GEO.marcas[o.id]).forEach(o => {
     const p = m.project([o.lugar.lng, o.lugar.lat]);
@@ -1329,7 +1361,7 @@ function agruparMarcas(){
   montones.forEach(({os}) => {
     os.forEach(o => { GEO.marcas[o.id].getElement().style.display = os.length > 1 ? 'none' : ''; });
     if(os.length < 2) return;
-    const el = document.createElement('button'); el.type = 'button'; el.className = 'mk mkG';
+    const el = document.createElement('button'); el.type = 'button'; el.className = APP.mapa.marcadores === 'punto' ? 'mk mkG punto' : 'mk mkG';
     el.style.backgroundImage = `url('${os[0].img}')`; el.innerHTML = `<b>${os.length}</b>`;
     el.addEventListener('click', ev => { ev.stopPropagation(); abrirMonton(os); });
     const lat = os.reduce((a, o) => a + o.lugar.lat, 0)/os.length, lng = os.reduce((a, o) => a + o.lugar.lng, 0)/os.length;
@@ -1374,11 +1406,11 @@ $('mcard').onclick = e => {
 // «Mapa y carrusel» (?indice=mapa-carrusel) es el mismo carrusel con el mapa encima, en una sola pantalla;
 // «Mapa y tarjetas» (?indice=mapa-tarjetas), el mapa entero con una tarjeta por pieza debajo
 const INDICES = ['lista', 'carrusel', 'mapa-carrusel', 'mapa-tarjetas'];
-let INDICE = (() => { try{ const v = new URLSearchParams(location.search).get('indice'); if(INDICES.includes(v)) return v; }catch(e){} const s = st.get('am.sala.indice', 'lista'); return INDICES.includes(s) ? s : 'lista'; })();
+let INDICE = FIJO.indice || APP.indice;
 const conCarrusel = () => INDICE !== 'lista';
 const conMapa = () => INDICE === 'mapa-carrusel' || INDICE === 'mapa-tarjetas';
 function cambiarIndice(v){ INDICE = v; st.set('am.sala.indice', v); try{ const u = new URL(location.href); if(v !== 'lista') u.searchParams.set('indice', v); else u.searchParams.delete('indice'); history.replaceState(null, '', u); }catch(e){} }
-if(INDICE !== 'lista') cambiarIndice(INDICE);
+if(PRUEBAS_ON && INDICE !== 'lista') cambiarIndice(INDICE);
 // i: la pieza del centro; tocado: el visitante ya ha movido el carrusel (el GPS no se lo cambia); gps: ya se saltó a la más cercana
 const CAR = {i:0, hecho:null, forma:'', tocado:false, gps:false, ancho:-1, raf:0, capa:0, fondo:''};
 const durTxt = s => s < 90 ? `${Math.max(30, Math.round(s/15)*15)} s` : `${(Math.round(s/60*2)/2).toString().replace('.', ',')} min`;
@@ -3247,7 +3279,7 @@ function desdeEnlace(){
 if(!SALA_ID && !GRUPO_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').textContent = (SALA || SALA_WEB).d; }
 // Barra de pruebas (solo en esta carpeta): cambia de pieza o de reglas y recarga
 (async () => {
-  if(PANEL_MODO) return;   // dentro del panel, la pieza y las reglas se eligen en el panel
+  if(PANEL_MODO || !PRUEBAS_ON) return;   // dentro del panel, la pieza y las reglas se eligen en el panel; el visitante no la ve
   let L = {piezas:[{id:PIEZA_ID, n:PIEZA_ID}], reglas:[{id:REGLAS_ID, n:REGLAS_ID}]};
   try{ L = await fetch('pruebas.json').then(r => r.json()); }catch(e){}
   // Las unidades del panel libre, en el mismo selector («u:<id>»)
@@ -3280,6 +3312,37 @@ if(!SALA_ID && !GRUPO_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $
   });
   document.body.appendChild(b);
 })();
+// Las opciones «· pruebas» de los menús, solo con ?pruebas=1
+document.querySelectorAll('fieldset').forEach(f => { const l = f.querySelector('legend'); if(l && /·\s*pruebas/.test(l.textContent)) f.hidden = !PRUEBAS_ON; });
+// Aplica un aspecto general (de app.json o, en la vista previa del panel, el que se está editando) a lo que no esté fijado
+let VISTA_PREVIA = false;
+function aplicarApp(a, guardar){
+  const antes = APP; APP = normalApp(a);
+  if(guardar) st.set('am.app', JSON.stringify(APP));
+  if(JSON.stringify(APP) === JSON.stringify(antes)) return;
+  if(!FIJO.plantilla && PLANT !== APP.plantilla){ PLANT = APP.plantilla; aplicarPlantilla(); cargarLectura(); }
+  if(!FIJO.botones) DIS.botones = APP.botones;
+  if(!FIJO.cristal) DIS.cristal = APP.cristal;
+  aplicarDiseno();
+  if(!FIJO.avatar) document.documentElement.dataset.avatar = APP.avatar;
+  if(!FIJO.disp && DISP !== APP.disposicion){ DISP = APP.disposicion; aplicarDisp(); }
+  if(!FIJO.indice) INDICE = APP.indice;
+  marcarMapa();
+  // Otro mapa (estilo, marcadores o agrupar): se rehace
+  if(GEO.mapa && JSON.stringify(antes.mapa) !== JSON.stringify(APP.mapa)){
+    Object.values(GEO.marcas).forEach(k => k.remove()); (GEO.montones || []).forEach(k => k.remove()); if(GEO.yo){ GEO.yo.remove(); GEO.yo = null; }
+    try{ GEO.mapa.remove(); }catch(e){}
+    GEO.mapa = null; GEO.marcas = {}; GEO.montones = [];
+    if(GEO.vista === 'mapa' && !$('salaV').hidden) iniciarMapa();
+  }
+  if(SALA) pintarSala();
+}
+// La vista previa de la pestaña App del panel: la app en un marco, con los ajustes que se están editando
+if(window.parent !== window && !PANEL_MODO){
+  addEventListener('message', e => { if(e.source === window.parent && e.origin === location.origin && e.data && e.data.tipo === 'am:app'){ VISTA_PREVIA = true; aplicarApp(e.data.app, false); } });
+  try{ window.parent.postMessage({tipo:'am:app-listo'}, location.origin); }catch(e){}
+}
+fetch(`${API()}/app`, {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(a => { if(a && !VISTA_PREVIA) aplicarApp(a, true); }).catch(() => {});
 cargarSala().then(() => { pintarSala(); desdeEnlace(); if(SALA.grupo && SALA.vista === 'mapa' && conLugar() && $('obraV').hidden) verVista('mapa'); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>`; });
 addEventListener('hashchange', desdeEnlace);
 </script>
