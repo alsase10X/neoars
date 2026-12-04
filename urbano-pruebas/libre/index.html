@@ -71,6 +71,8 @@ form.pregunta button{margin:0;width:auto;padding:.5rem 1rem}
 .msg .t audio{display:block;width:100%;max-width:26rem;margin:.5rem 0 .2rem}
 .msg .t .pie{display:block;font-size:.75rem;color:var(--pico-muted-color)}
 .msg .t .falta{color:var(--pico-del-color);font-size:.85rem}
+.sugs{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.sugs .sug{margin:0;width:auto;padding:.25rem .65rem;font-size:.82rem;text-align:left}
 .frag b{font-size:.9rem}
 .frag .d{font-size:.8rem;color:var(--pico-muted-color);margin:.1rem 0 .35rem}
 .frag .b{display:flex;flex-wrap:wrap;gap:.4rem}
@@ -771,6 +773,13 @@ $('conSug').onchange = () => {
 };
 $('sugTexto').oninput = () => { U.sugerencias_texto = $('sugTexto').value; cambio(); };
 $('sugPartida').onclick = () => { U.sugerencias_texto = SUG_PARTIDA; $('sugTexto').value = SUG_PARTIDA; cambio(); };
+// Las preguntas que escribe la pieza ([pregunta: …]) se sacan del texto: salen como botones y no vuelven al modelo
+function separarPreguntas(texto){
+  const preguntas = [];
+  const limpio = String(texto).replace(/\[pregunta:\s*([^\]]*?)\s*\]/gi, (m, q) => { if(q && preguntas.length < 6) preguntas.push(q); return ''; })
+    .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return {texto: limpio, preguntas};
+}
 const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaMedios(), situacion(), alTerminar()].filter(Boolean).join('\n\n');
 function peticion(){
   // La memoria: los últimos N mensajes de la conversación (0, toda; el intermediario corta en 40)
@@ -783,7 +792,7 @@ function pintarChat(){
   const ft = fotoUrl();
   $('chat').innerHTML = CHAT.length ? CHAT.map(m => m.role === 'user'
     ? `<div class="msg yo"><div class="t">${esc(m.content)}</div></div>`
-    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${m.error ? esc(m.content) : conMedios(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}</div></div>`
+    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${m.error ? esc(m.content) : conMedios(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}${m.preguntas && m.preguntas.length ? `<div class="sugs">${m.preguntas.map(q => `<button type="button" class="sug secondary outline" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}</div></div>`
   ).join('') + (ENVIANDO ? '<p class="vacio" aria-busy="true">La pieza está pensando…</p>' : '')
     : '<p class="vacio">Escribe lo que diría el visitante. Para que empiece la pieza, escribe una acotación, por ejemplo «(Alguien se para delante)».</p>';
   $('chat').scrollTop = $('chat').scrollHeight;
@@ -820,7 +829,8 @@ async function responder(){
     const respondio = r.headers.get('X-Modelo') || '?';
     let uso = null; try{ uso = JSON.parse(r.headers.get('X-Uso') || 'null'); }catch(e){}
     const s = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',');
-    CHAT.push({role:'assistant', content:texto, meta:[respondio, s + ' s', resumenUso(uso, m)].filter(Boolean).join(' · ')});
+    const sep = separarPreguntas(texto);
+    CHAT.push({role:'assistant', content:sep.texto || texto, preguntas:sep.preguntas, meta:[respondio, s + ' s', resumenUso(uso, m)].filter(Boolean).join(' · ')});
     $('enviadoM').textContent += ` · respondió ${respondio} en ${s} s`;
     if(!r.headers.get('X-Instrucciones')){
       $('aviso').hidden = false;
@@ -839,6 +849,8 @@ $('form').onsubmit = e => {
   limpiar(); CHAT.push({role:'user', content:q}); $('pregunta').value = '';
   responder();
 };
+// Tocar una pregunta sugerida es como si la dijera el visitante
+$('chat').onclick = e => { const b = e.target.closest('.sug'); if(!b || ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:b.dataset.q}); responder(); };
 $('pregunta').onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('form').requestSubmit(); } };
 $('otra').onclick = () => {
   if(ENVIANDO) return; limpiar();

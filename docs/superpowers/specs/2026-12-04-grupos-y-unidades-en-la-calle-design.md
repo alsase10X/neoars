@@ -54,7 +54,7 @@ El porqué: la curaduría la pone Alberto al elegir qué piezas y bajo qué tema
 **Unidad** (`urbano-pruebas/unidades/<id>.json`), campos nuevos:
 
 - `ubicacion`: `{lat, lng, dir}`, opcional. Sin ella, la pieza sale en la lista del grupo pero no en el mapa.
-- `sugerencias`: sí o no.
+- `sugerencias`: sí o no, y `sugerencias_texto`: el texto que pide las preguntas, editable en el panel (hecho: paso 1).
 - `ahora`: sí o no (la situación del visitante; hoy este interruptor se guarda en el navegador).
 
 **Grupo** (`urbano-pruebas/grupos/<id>.json`, y la lista en `urbano-pruebas/grupos.json`):
@@ -85,9 +85,9 @@ contexto
 ```
 
 - **Ahora**: en la app se rellena solo, con la misma función que «Rellenar con lo de ahora»; en el panel sigue siendo la caja editable para simular.
-- **Al terminar**: pide a la pieza que termine con tres preguntas cortas que podría hacerle quien la escucha, cada una como `[pregunta: …]`. La app las quita del texto y de la voz y las enseña como botones, también en el chat del panel. No vuelven al modelo en la conversación.
+- **Al terminar**: el texto de las sugerencias de la unidad. El de partida pide tres preguntas cortas que podría hacerle quien la escucha, cada una como `[pregunta: …]`; Alberto lo edita en cada unidad. La app las quita del texto y de la voz y las enseña como botones, también en el chat del panel. No vuelven al modelo en la conversación.
 
-El texto de «Al terminar» y el primer mensaje que envía «Empezar» (por defecto «(Alguien se para delante.)») están en `urbano-pruebas/comun/bloques.json`, para pulirlos sin tocar código. La forma de montar las instrucciones vive en un solo archivo, `urbano-pruebas/comun/instrucciones.js`, que cargan el panel y la app: es la garantía de que la pieza dice lo mismo en los dos sitios.
+El primer mensaje que envía «Empezar» (por defecto «(Alguien se para delante.)») está en `urbano-pruebas/comun/bloques.json`, para pulirlo sin tocar código. La forma de montar las instrucciones vive en un solo archivo, `urbano-pruebas/comun/instrucciones.js`, que cargan el panel y la app: es la garantía de que la pieza dice lo mismo en los dos sitios.
 
 ### El panel
 
