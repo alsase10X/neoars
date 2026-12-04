@@ -124,7 +124,7 @@ Mujeres en Pamplona           5 piezas        Abrir · Borrar
 La Ciudadela                  4 piezas        Abrir · Borrar
 ```
 
-Al abrir una unidad o un grupo se pasa a su editor, con «← Inicio» para volver.
+Al abrir una unidad o un grupo se pasa a su editor, con «← Inicio» para volver. (Hecho para las unidades el 4 de diciembre: la lista guarda nombre, avatar, modelo y cuándo se guardó y publicó cada una.)
 
 **Editor de unidad** (el de ahora), con estos añadidos:
 
