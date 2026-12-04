@@ -17,13 +17,32 @@ header.barra .acc{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end}
 header.barra label,header.barra button,header.barra select{margin:0;font-size:.85rem}
 header.barra select{padding-block:.35rem;width:auto;min-width:13rem}
 header.barra button{padding:.35rem .8rem}
-#filas{display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem}
+#filas,.filas{display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem}
+#inicio .cab{margin-top:1.6rem}
+.fila .av.logo{border-radius:.4rem;object-fit:contain;background:#fff;padding:.2rem}
+.ed{max-width:44rem}
+.ed label{font-size:.85rem}
+.ed textarea{field-sizing:content;min-height:5rem}
+header.barra a[role=button]{padding:.35rem .8rem;font-size:.85rem;margin:0}
+#gUnidades{display:flex;flex-direction:column;gap:.3rem;margin:.4rem 0 .6rem}
+#gUnidades label{display:flex;gap:.6rem;align-items:center;padding:.35rem .6rem;border:1px solid var(--pico-muted-border-color);border-radius:var(--pico-border-radius);margin:0;font-size:.9rem;cursor:pointer}
+#gUnidades input{margin:0;flex:none}
+#gUnidades .av{width:2rem;height:2rem;border-radius:50%;object-fit:cover;flex:none;background:var(--pico-muted-border-color);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+#gUnidades .n{flex:1}
+#gUnidades small{font-size:.78rem;color:var(--pico-del-color)}
+#cLogoVer{display:flex;align-items:center;gap:.8rem;margin:.3rem 0 .6rem}
+#cLogoVer img{max-height:4.5rem;max-width:14rem;background:#fff;padding:.3rem;border-radius:.4rem;border:1px solid var(--pico-muted-border-color)}
+#cLogoVer button{width:auto;margin:0;padding:.2rem .65rem;font-size:.8rem}
 .fila{display:flex;flex-wrap:wrap;gap:.6rem .9rem;align-items:center;padding:.6rem .8rem;border:1px solid var(--pico-muted-border-color);border-radius:var(--pico-border-radius)}
 .fila .av{width:3.2rem;height:3.2rem;border-radius:50%;object-fit:cover;flex:none;background:var(--pico-muted-border-color);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
 .fila .info{flex:1;min-width:12rem}
 .fila .info b{display:block}
 .fila .info small{display:block;color:var(--pico-muted-color);font-size:.8rem}
 .fila .acc{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+#ubiMapa{height:15rem;border-radius:var(--pico-border-radius);margin:.4rem 0;border:1px solid var(--pico-muted-border-color)}
+.ubi .sugAjustes input{margin:0;padding:.2rem .45rem;font-size:.85rem;height:auto}
+#ubiDir{width:19rem;max-width:100%}
+#ubiCoord{width:13rem}
 .fila .acc button,.fila .acc a{margin:0;width:auto;padding:.2rem .65rem;font-size:.8rem}
 .estado{font-size:.85rem;color:var(--pico-muted-color);margin:0 0 1rem}
 .estado button{padding:.1rem .6rem;font-size:.8rem;margin:0 0 0 .5rem;width:auto}
@@ -114,6 +133,55 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
     </header>
     <div class="cab"><h2>Unidades</h2></div>
     <div id="filas"></div>
+    <div class="cab"><h2>Grupos</h2><button type="button" class="secondary outline" id="nuevoGrupo">Nuevo grupo</button></div>
+    <p class="nota" style="margin:.2rem 0 0">Rutas o conjuntos de piezas con un tema. Son solo de la app: desde cualquier pieza del grupo, la flecha lleva a su lista y su mapa.</p>
+    <div class="filas" id="grupos"></div>
+    <div class="cab"><h2>Clientes</h2><button type="button" class="secondary outline" id="nuevoCliente">Nuevo cliente</button></div>
+    <p class="nota" style="margin:.2rem 0 0">Quien encarga las piezas. Su logo y su presentación salen en la app, en los grupos de sus piezas.</p>
+    <div class="filas" id="clientes"></div>
+  </section>
+
+  <!-- ======================= Un grupo ======================= -->
+  <section id="grupoEd" class="ed" hidden>
+    <header class="barra">
+      <h1 id="gTitulo">Grupo</h1>
+      <div class="acc">
+        <button type="button" class="secondary" id="gInicio">← Inicio</button>
+        <button type="button" id="gGuardar">Guardar</button>
+        <button type="button" class="secondary outline" id="gBorrar">Borrar</button>
+        <a role="button" class="secondary outline" id="gApp" href="#" target="_blank" rel="noopener" hidden>Ver en la app</a>
+        <a role="button" class="secondary outline" id="gPrevia" href="#" target="_blank" rel="noopener" hidden>Vista previa</a>
+      </div>
+    </header>
+    <label>Nombre <input id="gNombre" autocomplete="off" placeholder="Esculturas de la Ciudadela"></label>
+    <label>Tema <textarea id="gTema" rows="3" placeholder="Siete esculturas repartidas por el parque de la Ciudadela, de la muralla a los jardines…"></textarea></label>
+    <p class="nota">Lo que lee el visitante encima de la lista y del mapa: de qué va esta selección.</p>
+    <label>Cómo se ve <select id="gVista"><option value="ambas">Lista y mapa</option><option value="lista">Solo lista</option><option value="mapa">Solo mapa</option></select></label>
+    <div class="cab"><h2>Piezas</h2><span id="gCuenta"></span></div>
+    <p class="nota" style="margin:.2rem 0 0">Una pieza puede estar en varios grupos. En la app salen las publicadas; en el mapa, las que tienen punto. «Vista previa» enseña también las que están sin publicar.</p>
+    <div id="gUnidades"></div>
+    <p class="nota" id="gMarca"></p>
+    <p class="estado" id="gEstado"></p>
+  </section>
+
+  <!-- ======================= Un cliente ======================= -->
+  <section id="clienteEd" class="ed" hidden>
+    <header class="barra">
+      <h1 id="cTitulo">Cliente</h1>
+      <div class="acc">
+        <button type="button" class="secondary" id="cInicio">← Inicio</button>
+        <button type="button" id="cGuardar">Guardar</button>
+        <button type="button" class="secondary outline" id="cBorrar">Borrar</button>
+      </div>
+    </header>
+    <label>Nombre <input id="cNombre" autocomplete="off" placeholder="Ayuntamiento de Pamplona"></label>
+    <label for="cLogo">Logo</label>
+    <div id="cLogoVer"></div>
+    <input type="file" id="cLogo" accept="image/svg+xml,image/png,image/jpeg,image/webp">
+    <p class="nota">SVG, PNG, JPG o WebP, de menos de 1 MB. Mejor con fondo transparente.</p>
+    <label>Presentación <textarea id="cPres" rows="3" placeholder="Un proyecto del Ayuntamiento de Pamplona para…"></textarea></label>
+    <p class="nota">Unas líneas que la app enseña junto al logo.</p>
+    <p class="estado" id="cEstado"></p>
   </section>
 
   <div id="editor" hidden>
@@ -208,6 +276,21 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
           </div>
           <p class="nota" id="vozNota" style="margin:.35rem 0 0"></p>
         </div>
+      </div>
+
+      <div class="cab" style="margin-top:1.4rem"><h2>Dónde está y de quién</h2></div>
+      <div class="sit ubi">
+        <div class="sugAjustes">
+          <label>Cliente <select id="cliente"><option value="">Ninguno</option></select></label>
+          <label>Dirección <input id="ubiDir" autocomplete="off" placeholder="Paseo de Sarasate, Pamplona"></label>
+        </div>
+        <div id="ubiMapa"></div>
+        <div class="sugAjustes">
+          <label>Coordenadas <input id="ubiCoord" autocomplete="off" spellcheck="false" placeholder="42.8157, -1.6436"></label>
+          <button type="button" class="secondary outline" id="ubiYo">Usar mi ubicación</button>
+          <button type="button" class="secondary outline" id="ubiQuitar">Quitar el punto</button>
+        </div>
+        <p class="nota" id="ubiNota" style="margin:.35rem 0 0">Toca el mapa donde está la pieza, pega las coordenadas como las copia Google Maps o, si estás delante, usa tu ubicación. El cliente pone su logo y su presentación en la app.</p>
       </div>
 
       <div class="cab" style="margin-top:1.4rem"><h2>Fragmentos guardados</h2><span id="cuentaFr"></span></div>
@@ -398,7 +481,7 @@ Texto: `}
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
-const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:''});
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:'', ubicacion:null, cliente:''});
 let U = VACIA();          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
@@ -490,6 +573,7 @@ function pintarFicha(){
   $('conSug').checked = !!U.sugerencias; $('sugTexto').value = U.sugerencias_texto || ''; $('sugCaja').hidden = !U.sugerencias;
   $('sugPrompt').value = U.sugerencias_prompt || ''; $('sugModelo').value = modeloDe(U.sugerencias_modelo).id; $('sugContexto').checked = !!U.sugerencias_contexto; $('sugMensajes').value = U.sugerencias_mensajes || 0; pintarModoSug();
   pintarVoz();
+  pintarUbicacion();
   pintarFoto(); pintarCuentas(); pintarModelo(); pintarMedios();
 }
 function fotoUrl(){ return FOTO || (U.avatar ? '../../' + U.avatar : ''); }
@@ -584,7 +668,7 @@ async function guardarUnidad(){
     const datos = {...U, id, actualizada: hoy()};
     const r = await guardarArchivo(`${RAIZ}unidades/${id}.json`, aJSON(datos), `Panel libre: ${U.nombre}`, nueva ? 'nuevo' : USHA);
     // La lista se pone al día (nombre, avatar, modelo y cuándo se guardó) para que el inicio lo enseñe
-    await anotar(id, {nombre:U.nombre, avatar:datos.avatar || '', modelo:U.modelo, guardada:new Date().toISOString()}, `Panel libre: lista de unidades`);
+    await anotar(id, {nombre:U.nombre, avatar:datos.avatar || '', modelo:U.modelo, ubicada:tienePunto(U), cliente:U.cliente || '', guardada:new Date().toISOString()}, `Panel libre: lista de unidades`);
     st.set(kB(U.id), null); st.set(kB(id), null);
     U = {...U, id}; delete U.actualizada; FOTO = null; USHA = r.sha; GUARDADA = JSON.stringify(U);
     st.set('am.libre.actual', id);
@@ -646,18 +730,34 @@ async function duplicar(datos, boton){
   finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
 }
 $('duplicar').onclick = () => { if(!U.id){ alert('Guarda antes esta unidad para poder duplicarla.'); return; } duplicar(U, $('duplicar')); };
+// Borra un archivo del repositorio (si ya no estaba, no pasa nada)
+async function borrarArchivo(ruta, mensaje){
+  const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
+  const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta, mensaje})});
+  if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
+  if(!r.ok && r.status !== 404) throw new Error(await r.text());
+}
+// Las listas de clientes y de grupos (urbano-pruebas/<nombre>.json, {<nombre>:[…]}): se releen justo antes de cambiarlas.
+// Si no se pueden leer, se parte de la que ya tiene el panel
+async function cambiarListaDe(nombre, cambia, mensaje, actual){
+  let l = null, sha = null;
+  try{ const f = await leerArchivo(`${RAIZ}${nombre}.json`); if(f){ l = f.datos; sha = f.sha; } }catch(e){}
+  l = (l && Array.isArray(l[nombre])) ? l : {[nombre]: (actual || []).slice()};
+  cambia(l[nombre]);
+  await guardarArchivo(`${RAIZ}${nombre}.json`, aJSON(l), mensaje, sha);
+  return l[nombre];
+}
 // Borrar: el archivo de la unidad, su versión publicada (la app deja de abrirla) y su línea de la lista.
 // Sus imágenes y audios se quedan en el repositorio (otras copias pueden usarlos)
 async function borrarUnidad(id, nombre, publicada, boton){
   if(!confirm(`¿Borrar la unidad «${nombre}»?${publicada ? ' Está publicada: dejará de oírse en la app.' : ''} Sus imágenes y audios se quedan en el repositorio.`)) return false;
   if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
   try{
-    const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
-    const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}unidades/${id}.json`, mensaje:`Panel libre: borra ${nombre}`})});
-    if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
-    if(!r.ok && r.status !== 404) throw new Error(await r.text());
-    try{ await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}publicadas/${id}.json`, mensaje:`Panel libre: retira ${nombre}`})}); }catch(e){}
+    await borrarArchivo(`${RAIZ}unidades/${id}.json`, `Panel libre: borra ${nombre}`);
+    try{ await borrarArchivo(`${RAIZ}publicadas/${id}.json`, `Panel libre: retira ${nombre}`); }catch(e){}
     await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${nombre} de la lista`);
+    // Y de los grupos que la tenían (si esto falla, la app ya no la enseña: el borrado sigue)
+    try{ await quitarDeGrupos(id, nombre); }catch(e){}
     st.set(kB(id), null); delete EXTRA[id];
     return true;
   }catch(e){ alert('No se ha borrado: ' + e.message); return false; }
@@ -1082,16 +1182,294 @@ $('otra').onclick = () => {
 $('reiniciar').onclick = () => { if(ENVIANDO) return; CHAT = []; pintarChat(); };
 $('empezarApp').onclick = () => { if(ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:AM_UNIDAD.PRIMER_MENSAJE}); responder(); };
 
+/* ======================= Dónde está y de quién ======================= */
+// El punto de la pieza (para el mapa de sus grupos) y su cliente (su logo y su presentación en la app)
+let MAPA = null, MARCA_UBI = null, CARGA_MAPA = null, CLIENTES = [];
+const tienePunto = u => !!(u.ubicacion && typeof u.ubicacion.lat === 'number' && typeof u.ubicacion.lng === 'number');
+function pintarUbicacion(){
+  const u = U.ubicacion;
+  $('ubiDir').value = (u && u.dir) || '';
+  $('ubiCoord').value = tienePunto(U) ? `${u.lat.toFixed(6)}, ${u.lng.toFixed(6)}` : '';
+  pintarClientes();
+  ponerMarca();
+}
+function ponerUbicacion(lat, lng){
+  U.ubicacion = {lat:+lat.toFixed(6), lng:+lng.toFixed(6), dir:$('ubiDir').value.trim()};
+  pintarUbicacion(); cambio();
+}
+function ponerMarca(){
+  if(!MAPA) return;
+  if(tienePunto(U)){ const p = [U.ubicacion.lng, U.ubicacion.lat]; if(MARCA_UBI) MARCA_UBI.setLngLat(p); else MARCA_UBI = new maplibregl.Marker({color:'#c0392b'}).setLngLat(p).addTo(MAPA); }
+  else if(MARCA_UBI){ MARCA_UBI.remove(); MARCA_UBI = null; }
+}
+const centrarMapa = () => { if(MAPA && tienePunto(U)) MAPA.jumpTo({center:[U.ubicacion.lng, U.ubicacion.lat], zoom:Math.max(MAPA.getZoom(), 16)}); };
+function cargarMapLibre(){
+  if(window.maplibregl) return Promise.resolve();
+  return CARGA_MAPA || (CARGA_MAPA = new Promise((ok, ko) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+    js.onload = () => window.maplibregl ? ok() : ko(); js.onerror = () => { CARGA_MAPA = null; ko(); }; document.head.appendChild(js);
+  }));
+}
+// El mapa se crea al abrir el editor (con el editor oculto saldría sin tamaño)
+async function iniciarMapaUbi(){
+  try{ await cargarMapLibre(); }catch(e){ $('ubiMapa').hidden = true; $('ubiNota').textContent = 'El mapa no ha cargado: pega las coordenadas o usa tu ubicación.'; return; }
+  if(MAPA){ MAPA.resize(); ponerMarca(); centrarMapa(); return; }
+  const con = tienePunto(U);
+  MAPA = new maplibregl.Map({container:'ubiMapa', style:'https://tiles.openfreemap.org/styles/positron', center:con ? [U.ubicacion.lng, U.ubicacion.lat] : [-1.6432, 42.8169], zoom:con ? 16 : 13, attributionControl:{compact:true}});
+  MAPA.on('click', e => ponerUbicacion(e.lngLat.lat, e.lngLat.lng));
+  ponerMarca();
+}
+$('ubiDir').oninput = () => { const d = $('ubiDir').value.trim(); U.ubicacion = tienePunto(U) ? {...U.ubicacion, dir:d} : (d ? {dir:d} : null); cambio(); };
+$('ubiCoord').onchange = () => {
+  const v = $('ubiCoord').value.trim(), m = v.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if(m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180){ ponerUbicacion(+m[1], +m[2]); centrarMapa(); }
+  else if(!v){ $('ubiQuitar').click(); }
+  else $('ubiNota').textContent = 'Escribe la latitud y la longitud separadas por una coma, como las copia Google Maps: 42.8157, -1.6436';
+};
+$('ubiYo').onclick = () => {
+  if(!navigator.geolocation){ $('ubiNota').textContent = 'Este navegador no da la ubicación.'; return; }
+  $('ubiNota').textContent = 'Buscando dónde estás…';
+  navigator.geolocation.getCurrentPosition(p => { ponerUbicacion(p.coords.latitude, p.coords.longitude); centrarMapa(); $('ubiNota').textContent = `Punto puesto donde estás (precisión de unos ${Math.round(p.coords.accuracy || 0)} m).`; },
+    () => { $('ubiNota').textContent = 'No se ha podido saber dónde estás.'; }, {enableHighAccuracy:true, timeout:15000});
+};
+$('ubiQuitar').onclick = () => { const d = $('ubiDir').value.trim(); U.ubicacion = d ? {dir:d} : null; pintarUbicacion(); cambio(); };
+// Los clientes, de su lista (urbano-pruebas/clientes.json)
+// Las listas de clientes y de grupos: por el intermediario (al día) o, sin contraseña, la que sirve GitHub Pages
+async function leerListaDe(nombre){
+  let l = null;
+  try{ const f = await leerArchivo(`${RAIZ}${nombre}.json`); if(f) l = f.datos; }catch(e){}
+  if(!l) try{ l = await fetch(`../${nombre}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : null); }catch(e){}
+  return (l && Array.isArray(l[nombre])) ? l[nombre] : [];
+}
+async function cargarClientes(){ CLIENTES = await leerListaDe('clientes'); }
+function pintarClientes(){
+  const ids = new Set(CLIENTES.map(c => c.id));
+  $('cliente').innerHTML = '<option value="">Ninguno</option>' + CLIENTES.map(c => `<option value="${esc(c.id)}">${esc(c.nombre || c.id)}</option>`).join('')
+    + (U.cliente && !ids.has(U.cliente) ? `<option value="${esc(U.cliente)}">${esc(U.cliente)}</option>` : '');
+  $('cliente').value = U.cliente || '';
+}
+$('cliente').onchange = () => { U.cliente = $('cliente').value; cambio(); };
+
+/* ======================= Los grupos ======================= */
+// Cada grupo en urbano-pruebas/grupos/<id>.json: {id, nombre, tema, vista, unidades}. Su lista, grupos.json, lleva también
+// el tema y las piezas: con ella el intermediario dice a la app en qué grupos está cada pieza. El modelo nunca ve los grupos
+let GRUPOS = [], G = {id:''}, GSHA = null, GGUARD = '';
+async function cargarGrupos(){ GRUPOS = await leerListaDe('grupos'); }
+const corto = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+function grupoFila(g){
+  const n = (g.unidades || []).length;
+  return `<div class="fila" data-id="${esc(g.id)}"><div class="info"><b>${esc(g.nombre || g.id)}</b><small>${esc([corto(g.tema, 110), n + (n === 1 ? ' pieza' : ' piezas')].filter(Boolean).join(' · '))}</small></div>
+    <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button><a class="app" href="../?grupo=${encodeURIComponent(g.id)}" target="_blank" rel="noopener">Ver en la app</a></div></div>`;
+}
+function pintarGruposInicio(){
+  $('grupos').innerHTML = GRUPOS.length ? GRUPOS.map(grupoFila).join('') : '<p class="nota" style="margin:0">Ningún grupo todavía.</p>';
+}
+$('nuevoGrupo').onclick = () => { location.hash = 'nuevo-grupo'; };
+$('grupos').onclick = async ev => {
+  const b = ev.target.closest('button[data-a]'); if(!b) return;
+  const id = b.closest('.fila').dataset.id, g = GRUPOS.find(x => x.id === id); if(!g) return;
+  if(b.dataset.a === 'abrir') location.hash = 'g=' + id;
+  else if(await borrarGrupo(id, g.nombre || id, b)) pintarGruposInicio();
+};
+async function abrirGrupo(id){
+  G = {id:'', nombre:'', tema:'', vista:'ambas', unidades:[]}; GSHA = null; $('gEstado').textContent = '';
+  await Promise.all([cargarLista(), cargarClientes(), cargarGrupos()]);
+  // Las unidades guardadas antes de que la lista dijera si están publicadas: se leen para poder avisar
+  await Promise.all(LISTA.filter(e => !e.guardada && !EXTRA[e.id]).map(completar));
+  if(id){
+    let f = null;
+    try{ f = await leerArchivo(`${RAIZ}grupos/${id}.json`); }catch(e){}
+    if(f){ G = {...G, ...f.datos, id}; GSHA = f.sha; }
+    else { const e = GRUPOS.find(g => g.id === id); if(e) G = {...G, ...e, id}; else $('gEstado').textContent = 'No se ha encontrado este grupo.'; }
+  }
+  $('gNombre').value = G.nombre || ''; $('gTema').value = G.tema || ''; $('gVista').value = ['ambas', 'lista', 'mapa'].includes(G.vista) ? G.vista : 'ambas';
+  const dentro = new Set(G.unidades || []);
+  $('gUnidades').innerHTML = LISTA.length ? LISTA.map(e => {
+    const d = datosFila(e), n = e.nombre || e.id, ini = esc(n.charAt(0).toUpperCase());
+    const av = d.avatar ? `<img class="av" src="${esc('../../' + d.avatar)}" alt="" data-ini="${ini}" onerror="const s = document.createElement('span'); s.className = 'av'; s.textContent = this.dataset.ini; this.replaceWith(s)">` : `<span class="av">${ini}</span>`;
+    const faltas = [!d.publicada && (e.guardada || d.listo) ? 'sin publicar: no sale en la app' : '', !e.ubicada ? 'sin punto en el mapa' : ''].filter(Boolean).join(' · ');
+    return `<label data-id="${esc(e.id)}"><input type="checkbox" value="${esc(e.id)}"${dentro.has(e.id) ? ' checked' : ''}>${av}<span class="n">${esc(n)}</span>${faltas ? `<small>${esc(faltas)}</small>` : ''}</label>`;
+  }).join('') : '<p class="nota">Todavía no hay unidades.</p>';
+  GGUARD = JSON.stringify(datosGrupo());
+  pintarGrupo();
+}
+const marcadas = () => [...$('gUnidades').querySelectorAll('input:checked')].map(i => i.value);
+const datosGrupo = () => ({id:G.id, nombre:$('gNombre').value.trim(), tema:$('gTema').value.trim(), vista:$('gVista').value, unidades:marcadas()});
+function pintarGrupo(){
+  $('gTitulo').textContent = G.id ? 'Grupo · ' + (G.nombre || G.id) : 'Grupo nuevo';
+  const u = encodeURIComponent(G.id || '');
+  $('gApp').hidden = $('gPrevia').hidden = !G.id;
+  $('gApp').setAttribute('href', `../?grupo=${u}`); $('gPrevia').setAttribute('href', `../?grupo=${u}&previa=1`);
+  const m = marcadas(), n = m.length;
+  $('gCuenta').textContent = n ? n + (n === 1 ? ' marcada' : ' marcadas') : 'ninguna marcada';
+  // La marca del grupo en la app es la del cliente de sus piezas (la primera que tenga cliente)
+  const ids = [...new Set(m.map(id => (LISTA.find(e => e.id === id) || {}).cliente).filter(Boolean))];
+  const nombre = id => (CLIENTES.find(c => c.id === id) || {}).nombre || id;
+  $('gMarca').textContent = !ids.length ? 'Ninguna pieza tiene cliente: la app enseña el grupo con el aspecto general de Hello Heritage.'
+    : ids.length === 1 ? `En la app, el grupo lleva el logo y la presentación de ${nombre(ids[0])}, el cliente de sus piezas.`
+    : `Sus piezas son de clientes distintos (${ids.map(nombre).join(', ')}): la app usa el de la primera, ${nombre(ids[0])}.`;
+}
+$('gUnidades').onchange = pintarGrupo;
+$('gGuardar').onclick = async () => {
+  const d = datosGrupo();
+  if(!d.nombre){ alert('Ponle un nombre al grupo.'); return; }
+  const nuevo = !G.id, id = G.id || slug(d.nombre);
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  if(nuevo && GRUPOS.some(g => g.id === id)){ alert('Ya hay un grupo con ese nombre.'); return; }
+  const b = $('gGuardar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const datos = {...d, id};
+    const r = await guardarArchivo(`${RAIZ}grupos/${id}.json`, aJSON(datos), `Panel libre: grupo ${d.nombre}`, nuevo ? 'nuevo' : GSHA);
+    const x = {id, nombre:d.nombre, tema:d.tema, unidades:d.unidades};
+    GRUPOS = await cambiarListaDe('grupos', l => { const e = l.find(g => g.id === id); if(e) Object.assign(e, x); else l.push(x); }, 'Panel libre: lista de grupos', GRUPOS);
+    G = datos; GSHA = r.sha; GGUARD = JSON.stringify(datosGrupo());
+    if(location.hash !== '#g=' + id) history.replaceState(null, '', '#g=' + id);
+    pintarGrupo();
+    $('gEstado').textContent = 'Guardado ahora. La app lo ve en menos de un minuto.';
+  }catch(e){ alert('No se ha guardado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+$('gInicio').onclick = () => { if(JSON.stringify(datosGrupo()) !== GGUARD && !confirm('Hay cambios sin guardar en este grupo. ¿Salir igualmente?')) return; location.hash = ''; };
+// Borrar un grupo no toca sus piezas: solo dejan de enseñarlo
+async function borrarGrupo(id, nombre, boton){
+  if(!confirm(`¿Borrar el grupo «${nombre}»? Sus piezas no se tocan: solo dejan de enseñar este grupo en la app.`)) return false;
+  if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
+  try{
+    await borrarArchivo(`${RAIZ}grupos/${id}.json`, `Panel libre: borra el grupo ${nombre}`);
+    GRUPOS = await cambiarListaDe('grupos', l => { const i = l.findIndex(g => g.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${nombre} de los grupos`, GRUPOS);
+    return true;
+  }catch(e){ alert('No se ha borrado: ' + e.message); return false; }
+  finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
+}
+$('gBorrar').onclick = async () => {
+  if(!G.id){ location.hash = ''; return; }
+  if(await borrarGrupo(G.id, G.nombre || G.id, $('gBorrar'))){ G = {id:''}; location.hash = ''; }
+};
+
+// Una unidad borrada sale de sus grupos: de cada archivo de grupo y de la lista
+async function quitarDeGrupos(id, nombre){
+  const con = (await leerListaDe('grupos')).filter(g => Array.isArray(g.unidades) && g.unidades.includes(id));
+  if(!con.length) return;
+  for(const g of con){
+    const f = await leerArchivo(`${RAIZ}grupos/${g.id}.json`);
+    if(f && Array.isArray(f.datos.unidades)){ f.datos.unidades = f.datos.unidades.filter(u => u !== id); await guardarArchivo(`${RAIZ}grupos/${g.id}.json`, aJSON(f.datos), `Panel libre: quita ${nombre} de ${g.nombre || g.id}`, f.sha); }
+  }
+  GRUPOS = await cambiarListaDe('grupos', l => l.forEach(g => { if(Array.isArray(g.unidades)) g.unidades = g.unidades.filter(u => u !== id); }), `Panel libre: quita ${nombre} de los grupos`, GRUPOS);
+}
+
+/* ======================= Los clientes ======================= */
+// Cada cliente en urbano-pruebas/clientes/<id>.json: {id, nombre, logo, presentacion}; su logo en img/clientes/<id>.<ext>
+let C = {id:''}, CSHA = null, CLOGO = null, CGUARD = '';
+const LOGOS = {};   // los logos recién subidos, para verlos mientras GitHub Pages tarda en servirlos
+const logoUrl = ruta => LOGOS[ruta] || '../../' + ruta;
+const EXT_LOGO = {'image/svg+xml':'svg', 'image/png':'png', 'image/jpeg':'jpg', 'image/webp':'webp'};
+const unidadesDe = id => LISTA.filter(e => e.cliente === id).length;
+function clienteFila(c){
+  const ini = esc((c.nombre || c.id).charAt(0).toUpperCase()), n = unidadesDe(c.id);
+  const logo = c.logo ? `<img class="av logo" src="${esc(logoUrl(c.logo))}" alt="" data-ini="${ini}" onerror="const s = document.createElement('span'); s.className = 'av'; s.textContent = this.dataset.ini; this.replaceWith(s)">` : `<span class="av">${ini}</span>`;
+  return `<div class="fila" data-id="${esc(c.id)}">${logo}<div class="info"><b>${esc(c.nombre || c.id)}</b><small>${n ? n + (n === 1 ? ' unidad' : ' unidades') : 'Ninguna unidad todavía'}</small></div>
+    <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button></div></div>`;
+}
+function pintarClientesInicio(){
+  $('clientes').innerHTML = CLIENTES.length ? CLIENTES.map(clienteFila).join('') : '<p class="nota" style="margin:0">Ningún cliente todavía.</p>';
+}
+$('nuevoCliente').onclick = () => { location.hash = 'nuevo-cliente'; };
+$('clientes').onclick = async ev => {
+  const b = ev.target.closest('button[data-a]'); if(!b) return;
+  const id = b.closest('.fila').dataset.id, c = CLIENTES.find(x => x.id === id); if(!c) return;
+  if(b.dataset.a === 'abrir') location.hash = 'c=' + id;
+  else if(await borrarCliente(id, c.nombre || id, b)) pintarClientesInicio();
+};
+async function abrirCliente(id){
+  C = {id:'', nombre:'', logo:'', presentacion:''}; CSHA = null; CLOGO = null; $('cLogo').value = ''; $('cEstado').textContent = '';
+  if(id){
+    let f = null;
+    try{ f = await leerArchivo(`${RAIZ}clientes/${id}.json`); }catch(e){}
+    if(f){ C = {...C, ...f.datos, id}; CSHA = f.sha; }
+    else try{ const r = await fetch(`${IA}/cliente?id=${encodeURIComponent(id)}`); if(r.ok) C = {...C, ...(await r.json()), id}; else $('cEstado').textContent = 'No se ha encontrado este cliente.'; }catch(e){ $('cEstado').textContent = 'No se ha podido leer este cliente.'; }
+  }
+  $('cNombre').value = C.nombre || ''; $('cPres').value = C.presentacion || '';
+  CGUARD = JSON.stringify(datosCliente());
+  pintarCliente();
+}
+const datosCliente = () => ({id:C.id, nombre:$('cNombre').value.trim(), logo:CLOGO ? '(nuevo)' : (C.logo || ''), presentacion:$('cPres').value.trim()});
+function pintarCliente(){
+  $('cTitulo').textContent = C.id ? 'Cliente · ' + (C.nombre || C.id) : 'Cliente nuevo';
+  const src = CLOGO ? CLOGO.url : C.logo ? logoUrl(C.logo) : '';
+  $('cLogoVer').innerHTML = src ? `<img src="${esc(src)}" alt="Logo"><button type="button" class="secondary outline" id="cLogoQuitar">Quitar el logo</button>` : '<span class="nota" style="margin:0">Sin logo.</span>';
+  if(src) $('cLogoQuitar').onclick = () => { CLOGO = null; C.logo = ''; $('cLogo').value = ''; pintarCliente(); };
+}
+$('cLogo').onchange = () => {
+  const f = $('cLogo').files[0]; if(!f) return;
+  const ext = EXT_LOGO[f.type];
+  if(!ext){ alert('El logo tiene que ser SVG, PNG, JPG o WebP.'); $('cLogo').value = ''; return; }
+  if(f.size > 1000000){ alert('El logo pesa demasiado: tiene que ser de menos de 1 MB.'); $('cLogo').value = ''; return; }
+  const lector = new FileReader();
+  lector.onload = () => { CLOGO = {url:lector.result, datos:lector.result.split(',')[1], ext}; pintarCliente(); };
+  lector.readAsDataURL(f);
+};
+$('cGuardar').onclick = async () => {
+  const nombre = $('cNombre').value.trim();
+  if(!nombre){ alert('Ponle un nombre al cliente.'); return; }
+  const nuevo = !C.id, id = C.id || slug(nombre);
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  if(nuevo && CLIENTES.some(c => c.id === id)){ alert('Ya hay un cliente con ese nombre.'); return; }
+  const b = $('cGuardar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    let logo = C.logo || '';
+    if(CLOGO){
+      logo = `img/clientes/${id}.${CLOGO.ext}`;
+      await guardarArchivo(logo, CLOGO.datos, `Panel libre: logo de ${nombre}`, undefined, true);
+      LOGOS[logo] = CLOGO.url;
+    }
+    const datos = {id, nombre, logo, presentacion:$('cPres').value.trim()};
+    const r = await guardarArchivo(`${RAIZ}clientes/${id}.json`, aJSON(datos), `Panel libre: cliente ${nombre}`, nuevo ? 'nuevo' : CSHA);
+    CLIENTES = await cambiarListaDe('clientes', l => { const e = l.find(c => c.id === id); if(e) e.nombre = nombre; else l.push({id, nombre}); }, 'Panel libre: lista de clientes', CLIENTES);
+    C = datos; CSHA = r.sha; CLOGO = null; $('cLogo').value = ''; CGUARD = JSON.stringify(datosCliente());
+    if(location.hash !== '#c=' + id) history.replaceState(null, '', '#c=' + id);
+    pintarCliente();
+    $('cEstado').textContent = 'Guardado ahora (GitHub Pages tarda un minuto en servirlo).';
+  }catch(e){ alert('No se ha guardado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+$('cInicio').onclick = () => { if(JSON.stringify(datosCliente()) !== CGUARD && !confirm('Hay cambios sin guardar en este cliente. ¿Salir igualmente?')) return; location.hash = ''; };
+// Borrar: su archivo y su línea de la lista. Su logo se queda en el repositorio; las unidades que lo tenían se quedan sin él en la app
+async function borrarCliente(id, nombre, boton){
+  const n = unidadesDe(id);
+  if(!confirm(`¿Borrar el cliente «${nombre}»?${n ? ` Lo ${n === 1 ? 'tiene una unidad, que dejará' : `tienen ${n} unidades, que dejarán`} de enseñar su logo y su presentación.` : ''}`)) return false;
+  if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
+  try{
+    await borrarArchivo(`${RAIZ}clientes/${id}.json`, `Panel libre: borra el cliente ${nombre}`);
+    CLIENTES = await cambiarListaDe('clientes', l => { const i = l.findIndex(c => c.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita a ${nombre} de los clientes`, CLIENTES);
+    return true;
+  }catch(e){ alert('No se ha borrado: ' + e.message); return false; }
+  finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
+}
+$('cBorrar').onclick = async () => {
+  if(!C.id){ location.hash = ''; return; }
+  if(await borrarCliente(C.id, C.nombre || C.id, $('cBorrar'))){ C = {id:''}; location.hash = ''; }
+};
+
 /* ======================= El inicio ======================= */
-// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad>, su editor; #nueva, una unidad nueva
+// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad> o #nueva, una unidad; #g=<grupo> o #nuevo-grupo, un grupo;
+// #c=<cliente> o #nuevo-cliente, un cliente
 const EXTRA = {};   // lo que no está en la lista (unidades guardadas antes): avatar, modelo y publicación, leídos de la propia unidad
-function vista(){ const h = decodeURIComponent(location.hash.slice(1)); return h === 'nueva' ? {editor:true, id:''} : h.startsWith('u=') ? {editor:true, id:h.slice(2)} : {editor:false}; }
+function vista(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  return h === 'nueva' ? {que:'unidad', id:''} : h.startsWith('u=') ? {que:'unidad', id:h.slice(2)}
+    : h === 'nuevo-cliente' ? {que:'cliente', id:''} : h.startsWith('c=') ? {que:'cliente', id:h.slice(2)}
+    : h === 'nuevo-grupo' ? {que:'grupo', id:''} : h.startsWith('g=') ? {que:'grupo', id:h.slice(2)} : {que:'inicio'};
+}
 let EN_EDITOR = false;
 async function mostrar(){
   const v = vista();
-  $('inicio').hidden = v.editor; $('editor').hidden = !v.editor;
-  if(v.editor){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; }
-  else { EN_EDITOR = false; await pintarInicio(); }
+  $('inicio').hidden = v.que !== 'inicio'; $('editor').hidden = v.que !== 'unidad'; $('clienteEd').hidden = v.que !== 'cliente'; $('grupoEd').hidden = v.que !== 'grupo';
+  if(v.que === 'unidad'){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; iniciarMapaUbi(); return; }
+  EN_EDITOR = false;
+  if(v.que === 'cliente') await abrirCliente(v.id);
+  else if(v.que === 'grupo') await abrirGrupo(v.id);
+  else await pintarInicio();
 }
 $('aInicio').onclick = () => { location.hash = ''; };
 $('nuevaInicio').onclick = () => { location.hash = 'nueva'; };
@@ -1113,6 +1491,7 @@ async function pintarInicio(){
   await cargarLista();
   $('filas').innerHTML = LISTA.length ? LISTA.map(filaHTML).join('') : '<p class="nota">Todavía no hay ninguna unidad. Empieza con «Nueva unidad».</p>';
   LISTA.filter(e => !e.guardada && !EXTRA[e.id]).forEach(completar);
+  await Promise.all([cargarClientes(), cargarGrupos()]); pintarGruposInicio(); pintarClientesInicio();
 }
 // Las unidades guardadas antes de que la lista llevara estos datos: se leen una vez
 async function completar(e){
@@ -1140,6 +1519,7 @@ $('filas').onclick = async ev => {
 (async () => {
   pintarFicha(); pintarChat();
   await cargarLista();
+  await cargarClientes();
   await mostrar();
   addEventListener('hashchange', mostrar);
   await cargarFragmentos();

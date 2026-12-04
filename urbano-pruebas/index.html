@@ -60,6 +60,14 @@ h1{font-size:clamp(2.1rem,9vw,3.1rem);font-family:var(--fuente-titulos);font-wei
 .mk{width:46px;height:46px;border-radius:50%;border:2px solid var(--fg);background:#1a1a1b center/cover no-repeat;box-shadow:0 6px 18px rgba(0,0,0,.6);padding:0}
 .mk b{position:absolute;right:-7px;top:-7px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--fg);color:var(--tinta);font-size:.75rem;font-weight:900;display:grid;place-items:center}
 .mk.sel{width:58px;height:58px;border-width:3px}
+.mk.mkG{box-shadow:0 0 0 5px color-mix(in srgb,var(--fg) 28%,transparent),0 6px 18px rgba(0,0,0,.6)}
+.mcard.varias{grid-template-columns:1fr}
+.mcard .vr{display:grid;grid-template-columns:44px 1fr 18px;gap:12px;align-items:center;width:100%;text-align:left;padding:6px 0;border-bottom:1px solid var(--hair)}
+.mcard .vr:last-child{border-bottom:0}
+.mcard .vr img{width:44px;height:44px}
+#salaV.sinOrden .ob{grid-template-columns:64px 1fr 20px}
+.ob .ya{color:var(--fg);font-weight:700}
+.conocidas{font-size:.9rem;font-weight:700;margin-top:14px}
 .mk.aqui{box-shadow:0 0 0 5px color-mix(in srgb,var(--fg) 35%,transparent),0 6px 18px rgba(0,0,0,.6)}
 .yo{width:18px;height:18px;border-radius:50%;background:#3d8bfd;border:3px solid #fff;box-shadow:0 0 0 7px rgba(61,139,253,.25)}
 .mcard{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;background:var(--panel);border:1px solid var(--hair);box-shadow:0 18px 50px rgba(0,0,0,.65);padding:12px;display:grid;grid-template-columns:56px 1fr;gap:10px 12px;align-items:center}
@@ -391,7 +399,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
 :root[data-tema=claro] .mk,:root[data-tema=claro] .mcard,:root[data-tema=claro] .tj{box-shadow:0 8px 24px rgba(0,0,0,.18)}
 /* El logo del cliente, si lo hay: arriba del índice y en la portada */
 .marcaLogo{display:block;height:34px;margin-bottom:22px;color:var(--fg)}
-.marcaLogo svg{height:100%;width:auto;display:block;max-width:100%}
+.marcaLogo svg,.marcaLogo img{height:100%;width:auto;display:block;max-width:100%}
 #inicio .marcaLogo{height:28px;margin:0 auto 6px}
 /* Reglas de la marca: sin mayúsculas, sin la foto difuminada de fondo, texto alineado a la izquierda, botón principal recto */
 :root[data-mayus=no] .eyb,:root[data-mayus=no] .ep b{text-transform:none;letter-spacing:0}
@@ -414,7 +422,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
 .carrTop{flex:none;height:44px;display:flex;align-items:center;min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:calc(max(6px,env(safe-area-inset-right,0px)) + 96px)}
 #salaV.conPortada .carrTop{padding-left:calc(max(6px,env(safe-area-inset-left,0px)) + 46px)}
 .carrMarca{display:block;min-width:0;color:var(--fg)}
-.carrMarca svg{height:24px;width:auto;display:block;max-width:100%}
+.carrMarca svg,.carrMarca img{height:24px;width:auto;display:block;max-width:100%}
 .carrMapaB,.carrYoB{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(max(6px,env(safe-area-inset-right,0px)) + 46px);margin:0}
 .carrYoB{right:calc(max(6px,env(safe-area-inset-right,0px)) + 92px)}
 /* Ubicación: hueca hasta saber dónde estás; parpadea mientras la busca; llena cuando el GPS la da */
@@ -700,6 +708,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
         <p class="eyb salaL" id="salaL" hidden></p>
         <h1 id="salaT"></h1>
         <p class="salaD" id="salaD"></p>
+        <p class="conocidas" id="conocidas" hidden></p>
         <div class="seg vistaSel" id="vistaSel" hidden><button type="button" data-v="lista" aria-pressed="true">Lista</button><button type="button" data-v="mapa" aria-pressed="false">Mapa</button></div>
         <p class="cerca" id="cerca" hidden></p>
         <ol class="obras" id="obras"></ol>
@@ -810,6 +819,12 @@ dd a{text-decoration:underline;text-underline-offset:2px}
       <fieldset><legend>Disposición de la pieza · pruebas</legend><div class="seg" id="sDisp"><button type="button" data-v="abajo">Sello abajo<small>La de ahora</small></button><button type="button" data-v="arriba">Sello arriba<small>Como una llamada</small></button><button type="button" data-v="filetes">Entre filetes<small>Arriba, con rayas</small></button></div></fieldset>
       <div class="menu"><button class="fila-m" type="button" id="sobreB"><span><b>Sobre esta experiencia</b><small>Cómo funciona, la voz y la privacidad</small></span><span aria-hidden="true">→</span></button></div></div>
     <div class="foot"><button class="b1" id="sAplicar" type="button"><span>Aplicar</span><span aria-hidden="true">→</span></button><button class="b3" type="button" data-close>Cancelar</button></div>
+  </div>
+</div>
+<div class="sheet" id="gruposS" hidden>
+  <div class="pn" role="dialog" aria-labelledby="gruposT">
+    <div class="hd"><b id="gruposT">Esta escultura forma parte de…</b><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="deep"><div class="menu" id="gruposL"></div></div>
   </div>
 </div>
 <div class="sheet" id="fichaS" hidden>
@@ -987,7 +1002,10 @@ const PARAM = k => { try{ const v = new URLSearchParams(location.search).get(k);
 const PIEZA_ID = PARAM('pieza') || 'fueros';
 // Una unidad del panel libre (?unidad=<id>): la publicada; con &previa=1, la de trabajo (la «Vista previa» del panel)
 const UNIDAD_ID = PARAM('unidad');
-const PREVIA = UNIDAD_ID && PARAM('previa') === '1';
+// Un grupo del panel libre (?grupo=<id>): sus piezas publicadas en lista y mapa, con el tema encima y la marca de su cliente.
+// Los grupos son solo de la app: el modelo no sabe en qué grupos está cada pieza
+const GRUPO_ID = PARAM('grupo');
+const PREVIA = !!(UNIDAD_ID || GRUPO_ID) && PARAM('previa') === '1';
 let UNIDAD_ERROR = '';
 // Pruebas de voz: la de la ficha de la pieza, la del dispositivo o la de un proveedor (?vozde=pieza|dispositivo|mistral|gemini)
 const VOCES_DE = ['pieza', 'dispositivo', 'mistral', 'gemini'];
@@ -1046,26 +1064,84 @@ const panelListo = PANEL_MODO
 const AVATAR_RESERVA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#262626"/><circle cx="400" cy="300" r="120" fill="#3a3a3a"/><rect x="250" y="460" width="300" height="240" rx="40" fill="#3a3a3a"/></svg>');
 // Una unidad del panel libre se convierte en una obra del motor: su nombre, su avatar como sello, su voz y sus medios.
 // La conversación va por su propio camino (preguntarUnidad), con las instrucciones que monta el código compartido
+const API = () => CONFIG.api.replace(/\/+$/, '');
 async function cargarUnidad(){
   let r;
-  try{ r = await fetch(`${CONFIG.api.replace(/\/+$/, '')}/unidad?id=${encodeURIComponent(UNIDAD_ID)}${PREVIA ? '&previa=1' : ''}`, {cache:'no-store'}); }
+  try{ r = await fetch(`${API()}/unidad?id=${encodeURIComponent(UNIDAD_ID)}${PREVIA ? '&previa=1' : ''}`, {cache:'no-store'}); }
   catch(e){ UNIDAD_ERROR = 'No se ha podido cargar la unidad. Revisa la conexión y vuelve a abrir la página.'; throw e; }
   if(!r.ok){ UNIDAD_ERROR = r.status === 404 ? (PREVIA ? 'No existe esa unidad.' : 'Esta unidad todavía no está publicada.') : 'No se ha podido cargar la unidad.'; throw new Error('unidad'); }
-  const u = await r.json(), raiz = new URL('../', location.href).href;
-  const v = AM_UNIDAD.vozDe(u);
-  const o = {id:UNIDAD_ID, titulo:u.nombre || UNIDAD_ID, autor:'', pieza:'la escultura', img:u.avatar ? new URL(u.avatar, raiz).href : AVATAR_RESERVA, encuadre:null,
+  const u = await r.json();
+  // Su cliente pone su logo y su presentación, como en sus grupos (se pide a la vez que se prepara la pieza)
+  const cli = u.cliente && /^[a-z0-9][\w-]*$/.test(u.cliente) ? fetch(`${API()}/cliente?id=${encodeURIComponent(u.cliente)}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
+  const o = await obraDeUnidad({...u, id:UNIDAD_ID}, PREVIA);
+  const c = cli && await cli; if(c) marcaDeCliente(c);
+  SALA = {nombre:u.nombre || UNIDAD_ID, d:'', obras:[o]};
+  gruposDeUnidad();
+}
+// Un grupo: su nombre, su tema, cómo se ve (lista, mapa o las dos), sus piezas publicadas (con previa, las de trabajo) y su cliente
+async function cargarGrupo(){
+  let r;
+  try{ r = await fetch(`${API()}/grupo?id=${encodeURIComponent(GRUPO_ID)}${PREVIA ? '&previa=1' : ''}`, {cache:'no-store'}); }
+  catch(e){ UNIDAD_ERROR = 'No se ha podido cargar el grupo. Revisa la conexión y vuelve a abrir la página.'; throw e; }
+  if(!r.ok){ UNIDAD_ERROR = r.status === 404 ? 'Este grupo no existe.' : 'No se ha podido cargar el grupo.'; throw new Error('grupo'); }
+  const g = await r.json();
+  const obras = await Promise.all((g.unidades || []).filter(u => u && /^[a-z0-9][\w-]*$/.test(u.id || '')).map(u => obraDeUnidad(u, PREVIA)));
+  if(!obras.length){ UNIDAD_ERROR = PREVIA ? 'Este grupo todavía no tiene piezas.' : 'Este grupo todavía no tiene piezas publicadas.'; throw new Error('grupo vacío'); }
+  if(g.cliente) marcaDeCliente(g.cliente);
+  SALA = {nombre:g.nombre || GRUPO_ID, d:g.tema || '', obras, grupo:true, vista:['lista', 'mapa'].includes(g.vista) ? g.vista : 'ambas'};
+}
+// La marca de un cliente del panel: su logo (como imagen) y su presentación al pie
+function marcaDeCliente(c){
+  const logo = c.logo ? `<img src="${esc(new URL(c.logo, new URL('../', location.href)).href)}" alt="">` : '';
+  MARCA = {nombre:c.nombre || '', logo, pie:c.presentacion || '', acentoPorObra:false};
+}
+async function obraDeUnidad(u, previa){
+  const raiz = new URL('../', location.href).href, v = AM_UNIDAD.vozDe(u), lug = u.ubicacion;
+  const o = {id:u.id, titulo:u.nombre || u.id, autor:'', pieza:'la escultura', img:u.avatar ? new URL(u.avatar, raiz).href : AVATAR_RESERVA, encuadre:null,
     zonas:{}, citas:{}, ficha:[], visitas:{conversacion:{n:'Conversación'}},
     voces:{pieza: v ? {nube:v.voz, estilo:v.estilo || '', modelo:v.modelo, pitch:1, rate:1} : {pitch:1, rate:1}},
     mediadores:{pieza:{nombre:u.nombre, corto:u.nombre, por:u.nombre, voz:'pieza', relato:[], qa:[]}},
     imagenes:Object.fromEntries((u.medios || []).filter(m => m.tipo === 'imagen').map(m => [m.id, {src:new URL(m.archivo, raiz).href, muestra:m.descripcion || m.id, credito:m.fuente || ''}])),
     _audios:Object.fromEntries((u.medios || []).filter(m => m.tipo === 'audio').map(m => [m.id, {src:new URL(m.archivo, raiz).href, pie:[m.descripcion, m.fuente].filter(Boolean).join(' · ')}])),
-    nube:true, _unidad:{...u, id:u.id || UNIDAD_ID}, _previa:PREVIA};
+    nube:true, _unidad:{...u}, _previa:previa};
+  // Su punto en el mapa (para los grupos); sin coordenadas, solo la dirección
+  if(lug && typeof lug.lat === 'number' && typeof lug.lng === 'number' && isFinite(lug.lat) && isFinite(lug.lng)) o.lugar = {lat:lug.lat, lng:lug.lng, dir:lug.dir || ''};
+  else if(lug && lug.dir) o.dir = lug.dir;
   o.fondo = o.img;
   await new Promise(ok => { const im = new Image(); im.onload = () => { o.iw = im.naturalWidth || 800; o.ih = im.naturalHeight || 800; ok(); }; im.onerror = () => { o.img = o.fondo = AVATAR_RESERVA; o.iw = o.ih = 800; ok(); }; im.src = o.img; });
-  SALA = {nombre:u.nombre || UNIDAD_ID, d:'', obras:[o]};
+  return o;
 }
+// Desde una pieza suelta (su QR), la flecha lleva a sus grupos: sin grupos no hay flecha; con uno, va directa; con varios, se elige
+let GRUPOS_DE = [];
+async function gruposDeUnidad(){
+  pintarAtras();
+  try{ const r = await fetch(`${API()}/grupos?unidad=${encodeURIComponent(UNIDAD_ID)}`, {cache:'no-store'}); if(r.ok){ const l = await r.json(); if(Array.isArray(l)) GRUPOS_DE = l.filter(g => g && /^[a-z0-9][\w-]*$/.test(g.id || '')); } }catch(e){}
+  pintarAtras();
+}
+const sueltaConGrupos = () => !!UNIDAD_ID && !GRUPO_ID;
+function pintarAtras(){
+  if(!sueltaConGrupos()) return;   // en un grupo o en una sala, la flecha vuelve a su carátula
+  const n = GRUPOS_DE.length, b = $('atras');
+  b.hidden = !n;
+  b.setAttribute('aria-label', n === 1 ? `Ver ${GRUPOS_DE[0].nombre}` : 'Ver los grupos de esta pieza');
+}
+function irAGrupo(id){
+  if(U){ pausa(); cerrarEscribir(); }
+  const u = new URL(location.pathname, location.href); u.searchParams.set('grupo', id); if(PREVIA) u.searchParams.set('previa', '1');
+  location.href = u.href;
+}
+const corto = (t, n = 90) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+function abrirGrupos(){
+  $('gruposL').innerHTML = GRUPOS_DE.map(g => `<button class="fila-m" type="button" data-grupo="${esc(g.id)}"><span><b>${esc(g.nombre || g.id)}</b><small>${esc([corto(g.tema), g.n ? g.n + (g.n === 1 ? ' pieza' : ' piezas') : ''].filter(Boolean).join(' · '))}</small></span><span aria-hidden="true">→</span></button>`).join('');
+  $('gruposS').hidden = false;
+}
+$('gruposL').onclick = e => { const b = e.target.closest('[data-grupo]'); if(b) irAGrupo(b.dataset.grupo); };
+// Las piezas que ya se han conocido en este móvil (con las que se ha hablado): las cuentan todos sus grupos
+const conocidas = () => { try{ const l = JSON.parse(st.get('am.recorrido', '[]')); return Array.isArray(l) ? l : []; }catch(e){ return []; } };
+function conocer(id){ const l = conocidas(); if(!l.includes(id)){ l.push(id); st.set('am.recorrido', JSON.stringify(l)); } }
 async function cargarSala(){
   if(SALA) return;
+  if(GRUPO_ID) return cargarGrupo();
   if(UNIDAD_ID) return cargarUnidad();
   await panelListo;
   const abs = (v, desde) => v && !/^(data:|blob:|https?:)/.test(v) ? new URL(v, desde).href : v;
@@ -1117,12 +1193,17 @@ function pintarSala(){
   const conP = !!SALA.portada; $('salaV').classList.toggle('conPortada', conP); $('salaAtras').hidden = !conP;
   if(conP){ $('salaL').hidden = true; $('salaD').hidden = true; }
   $('salaF').style.backgroundImage = `url(${SALA.obras[0].fondo})`;
-  const geo = conLugar(); $('vistaSel').hidden = !geo; $('cerca').hidden = !geo;
+  const geo = conLugar(); $('vistaSel').hidden = !geo || !!SALA.grupo && SALA.vista !== 'ambas'; $('cerca').hidden = !geo;
+  // Un grupo no tiene orden (sin números ni línea de recorrido) y cuenta las piezas que ya has conocido
+  const sinOrden = !!SALA.grupo, ya = new Set(sinOrden ? conocidas() : []), k = SALA.obras.filter(o => ya.has(o.id)).length, n = SALA.obras.length;
+  $('salaV').classList.toggle('sinOrden', sinOrden); $('conocidas').hidden = !sinOrden;
+  $('conocidas').textContent = k ? `Has conocido ${k} de ${n}` : `${n} ${n === 1 ? 'pieza' : 'piezas'} por conocer`;
   // El número es el del recorrido; con tu ubicación, la lista se ordena por cercanía
   const orden = SALA.obras.map((o, n) => ({o, n}));
   if(GEO.pos) orden.sort((a, b) => (dist(a.o) ?? 1e9) - (dist(b.o) ?? 1e9));
   $('obras').innerHTML = orden.map(({o, n}) => { const d = dist(o), lejos = d == null ? '' : `<small class="dist">${estaJunto(o) ? 'Estás aquí' : fmtDist(d)}</small>`;
-    return `<li><button class="ob" type="button" data-id="${o.id}"><span class="num">${n + 1}</span><img src="${o.img}" alt="" style="object-position:${encuadrePos(o) || '50% 50%'}"><span class="obt"><b>${esc(o.titulo)}</b><small>${esc(o.autor)} · ${esc(o.fecha)}</small>${quienHabla(o)}${lejos}</span><span class="fl" aria-hidden="true">→</span></button></li>`; }).join('');
+    const sub = [o.autor, o.fecha].filter(Boolean).join(' · ') || (o.lugar && o.lugar.dir) || o.dir || '';
+    return `<li><button class="ob" type="button" data-id="${o.id}">${sinOrden ? '' : `<span class="num">${n + 1}</span>`}<img src="${o.img}" alt="" style="object-position:${encuadrePos(o) || '50% 50%'}"><span class="obt"><b>${esc(o.titulo)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${quienHabla(o)}${lejos}${ya.has(o.id) ? '<small class="ya">Ya la has conocido</small>' : ''}</span><span class="fl" aria-hidden="true">→</span></button></li>`; }).join('');
   if(geo) $('cerca').innerHTML = !GEO.pos ? (GEO.watch != null ? 'Buscando dónde estás…' : '<button class="lk" type="button" data-cerca>Ordenar por cercanía</button>')
     : GEO.desde ? `Por cercanía desde ${esc(GEO.desde)} · <button class="lk" type="button" data-cerca>Usar mi ubicación</button>` : 'Ordenadas por cercanía';
   if(GEO.mapa) pintarMapa();
@@ -1137,6 +1218,8 @@ const GEO = {pos:null, desde:null, watch:null, vista:'lista', mapa:null, marcas:
 // vivo, la pieza señalada en el mapa; fijo, mientras el carrusel va solo a la que se tocó en el mapa
 const JT = {on:false, tarjetas:false, nuevo:false, fresco:false, oye:false, cargando:false, arriba:0, abajo:0, margen:36, corte:-1, solape:-1, fallo:false, vivo:-1, raf:0, fijo:false};
 const conLugar = () => !!(SALA && SALA.obras.some(o => o.lugar));
+// Un grupo puede pedir solo lista: entonces no hay mapa, aunque sus piezas tengan punto
+const mapaSala = () => conLugar() && !(SALA.grupo && SALA.vista === 'lista');
 function distancia(a, b){ const R = 6371000, r = x => x*Math.PI/180, dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng); const h = Math.sin(dLa/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 const dist = o => GEO.pos && o.lugar ? distancia(GEO.pos, o.lugar) : null;
 // A pie, unos 80 m por minuto
@@ -1200,12 +1283,17 @@ function iniciarMapa(){
       if(t && /name/.test(JSON.stringify(t))) m.setLayoutProperty(c.id, 'text-field', ['coalesce', ['get', 'name:' + L], ['get', 'name']]); });
     plegarCredito();
     // El recorrido, en el orden de la sala. El mapa se ve oscuro porque se invierte con CSS: esta línea casi negra se ve casi blanca
-    m.addSource('ruta', {type:'geojson', data:{type:'Feature', properties:{}, geometry:{type:'LineString', coordinates:pts.map(o => [o.lugar.lng, o.lugar.lat])}}});
-    m.addLayer({id:'ruta', type:'line', source:'ruta', layout:{'line-cap':'round'}, paint:{'line-color':'#0b0b0c', 'line-width':2.5, 'line-dasharray':[1.5, 2], 'line-opacity':.8}});
+    // Un grupo no tiene orden: sin línea
+    if(!SALA.grupo){
+      m.addSource('ruta', {type:'geojson', data:{type:'Feature', properties:{}, geometry:{type:'LineString', coordinates:pts.map(o => [o.lugar.lng, o.lugar.lat])}}});
+      m.addLayer({id:'ruta', type:'line', source:'ruta', layout:{'line-cap':'round'}, paint:{'line-color':'#0b0b0c', 'line-width':2.5, 'line-dasharray':[1.5, 2], 'line-opacity':.8}});
+    }
+    agruparMarcas();
   });
+  if(SALA.grupo){ m.on('zoomend', agruparMarcas); m.on('moveend', agruparMarcas); }
   pts.forEach(o => {
     const el = document.createElement('button'); el.type = 'button'; el.className = 'mk'; el.style.backgroundImage = `url('${o.img}')`; el.style.backgroundPosition = encuadrePos(o) || 'center';
-    el.innerHTML = `<b>${SALA.obras.indexOf(o) + 1}</b>`; el.dataset.id = o.id;
+    el.innerHTML = SALA.grupo ? '' : `<b>${SALA.obras.indexOf(o) + 1}</b>`; el.dataset.id = o.id;
     // Con el mapa y el carrusel juntos, tocar una pieza mueve el carrusel a ella (y él mueve el mapa); si no, sale su tarjeta
     el.addEventListener('click', ev => { ev.stopPropagation(); if(JT.on){ const k = SALA.obras.indexOf(o); CAR.tocado = true; JT.fijo = k !== CAR.i; seguirMapa(k); irA(k); } else tarjeta(o); });
     GEO.marcas[o.id] = new maplibregl.Marker({element:el}).setLngLat([o.lugar.lng, o.lugar.lat]).addTo(m);
@@ -1223,11 +1311,50 @@ function pintarMapa(){
     else GEO.yo.setLngLat([GEO.pos.lng, GEO.pos.lat]);
   } else if(GEO.yo){ GEO.yo.remove(); GEO.yo = null; }
   if(GEO.sel && !JT.on) tarjeta(SALA.obras.find(o => o.id === GEO.sel), false);
+  agruparMarcas();
+}
+// En un grupo, las piezas que en pantalla quedan muy juntas se ven como un solo marcador con su número.
+// Tocarlo acerca el mapa hasta separarlas; si están en el mismo sitio, sale una tarjeta para elegir.
+// La pieza elegida no se esconde nunca en un montón
+const JUNTAS_PX = 44;
+function agruparMarcas(){
+  const m = GEO.mapa; if(!m || !SALA || !SALA.grupo) return;
+  const vivo = JT.on ? (SALA.obras[CAR.i] || {}).id : GEO.sel, montones = [];
+  SALA.obras.filter(o => o.lugar && GEO.marcas[o.id]).forEach(o => {
+    const p = m.project([o.lugar.lng, o.lugar.lat]);
+    const g = o.id === vivo ? null : montones.find(g => !g.vivo && Math.hypot(g.p.x - p.x, g.p.y - p.y) < JUNTAS_PX);
+    if(g) g.os.push(o); else montones.push({p, os:[o], vivo:o.id === vivo});
+  });
+  (GEO.montones || []).forEach(k => k.remove()); GEO.montones = [];
+  montones.forEach(({os}) => {
+    os.forEach(o => { GEO.marcas[o.id].getElement().style.display = os.length > 1 ? 'none' : ''; });
+    if(os.length < 2) return;
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'mk mkG';
+    el.style.backgroundImage = `url('${os[0].img}')`; el.innerHTML = `<b>${os.length}</b>`;
+    el.addEventListener('click', ev => { ev.stopPropagation(); abrirMonton(os); });
+    const lat = os.reduce((a, o) => a + o.lugar.lat, 0)/os.length, lng = os.reduce((a, o) => a + o.lugar.lng, 0)/os.length;
+    GEO.montones.push(new maplibregl.Marker({element:el}).setLngLat([lng, lat]).addTo(m));
+    el.setAttribute('aria-label', `${os.length} piezas: ${os.map(o => o.titulo).join(', ')}`);
+  });
+}
+function abrirMonton(os){
+  const m = GEO.mapa, separadas = os.some(a => os.some(b => distancia(a.lugar, b.lugar) > 25));
+  if(separadas && m.getZoom() < 18){
+    const caja = new maplibregl.LngLatBounds(); os.forEach(o => caja.extend([o.lugar.lng, o.lugar.lat]));
+    m.fitBounds(caja, {padding:{top:90, bottom:200, left:70, right:70}, maxZoom:18, duration:RM ? 0 : 600}); return;
+  }
+  // En el mismo sitio: con el carrusel, va a la primera; si no, una tarjeta con todas
+  if(JT.on){ const k = SALA.obras.indexOf(os[0]); CAR.tocado = true; JT.fijo = k !== CAR.i; seguirMapa(k); irA(k); return; }
+  GEO.sel = null; Object.values(GEO.marcas).forEach(mk => mk.getElement().classList.remove('sel'));
+  $('mcard').classList.add('varias');
+  $('mcard').innerHTML = `<div><b>${os.length} piezas en el mismo sitio</b>${os[0].lugar.dir ? `<small>${esc(os[0].lugar.dir)}</small>` : ''}</div>`
+    + os.map(o => `<button class="vr" type="button" data-abrir="${esc(o.id)}"><img src="${esc(o.img)}" alt="" style="object-position:${encuadrePos(o) || '50% 50%'}"><b>${esc(o.titulo)}</b><span aria-hidden="true">→</span></button>`).join('');
+  $('mcard').hidden = false;
 }
 // Cómo llegar: con el mapa del móvil (Apple Maps en iPhone, Google Maps en el resto), a pie y sin API de pago
 const comoLlegar = o => /iP(hone|ad|od)/.test(navigator.userAgent) ? `https://maps.apple.com/?daddr=${o.lugar.lat},${o.lugar.lng}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${o.lugar.lat},${o.lugar.lng}&travelmode=walking`;
 function tarjeta(o, centrar = true){
-  if(!o) return; GEO.sel = o.id;
+  if(!o) return; GEO.sel = o.id; $('mcard').classList.remove('varias');
   const d = dist(o), junto = estaJunto(o);
   $('mcard').innerHTML = `<img src="${o.img}" alt="" style="object-position:${encuadrePos(o) || '50% 50%'}"><div><b>${esc(o.titulo)}</b><small>${esc(o.lugar.dir || o.autor)}</small>${d == null ? '' : `<small class="dist">${junto ? 'Estás aquí' : fmtDist(d)}</small>`}</div>`
     + `<div class="acc"><button class="pri" type="button" data-abrir="${o.id}">Abrir</button>${junto ? '' : `<a href="${comoLlegar(o)}" target="_blank" rel="noopener">Cómo llegar</a><button type="button" data-aqui="${o.id}">Estoy aquí</button>`}</div>`;
@@ -1235,7 +1362,7 @@ function tarjeta(o, centrar = true){
   Object.entries(GEO.marcas).forEach(([k, mk]) => mk.getElement().classList.toggle('sel', k === o.id));
   if(centrar && GEO.mapa) GEO.mapa.easeTo({center:[o.lugar.lng, o.lugar.lat], offset:[0, -70], duration:RM ? 0 : 500});
 }
-function cerrarTarjeta(){ GEO.sel = null; $('mcard').hidden = true; Object.values(GEO.marcas).forEach(mk => mk.getElement().classList.remove('sel')); }
+function cerrarTarjeta(){ GEO.sel = null; $('mcard').hidden = true; Object.values(GEO.marcas).forEach(mk => mk.getElement().classList.remove('sel')); agruparMarcas(); }
 $('mcard').onclick = e => {
   const a = e.target.closest('[data-abrir]'); if(a){ abrir(a.dataset.abrir); return; }
   const q = e.target.closest('[data-aqui]'); if(q){ const o = SALA.obras.find(x => x.id === q.dataset.aqui); aqui(o); toast(`Estás junto a: ${o.titulo}`); }
@@ -1268,7 +1395,7 @@ function pintarCarrusel(){
   $('carr').hidden = !on; $('salaV').classList.toggle('enCarr', on);
   const lista = $('vistaSel').querySelector('[data-v=lista]'); if(lista) lista.textContent = conCarrusel() ? 'Carrusel' : 'Lista';
   // Con el mapa encima se pone después de crear los sellos, para medir el panel ya completo
-  const jt = on && conMapa() && conLugar() && !JT.fallo, tj = jt && INDICE === 'mapa-tarjetas';
+  const jt = on && conMapa() && mapaSala() && !JT.fallo, tj = jt && INDICE === 'mapa-tarjetas';
   if(!jt) juntos(false);
   if(!on) return;
   const n = SALA.obras.length, forma = tj ? 'tarjetas' : 'sellos';
@@ -1285,7 +1412,7 @@ function pintarCarrusel(){
   const mk = $('carrMarca');
   if(MARCA && MARCA.logo){ mk.innerHTML = MARCA.logo; mk.setAttribute('role', 'img'); mk.setAttribute('aria-label', MARCA.nombre); }
   else { mk.textContent = ''; mk.removeAttribute('role'); mk.removeAttribute('aria-label'); }
-  $('carrMapaB').hidden = !conLugar() || JT.on;
+  $('carrMapaB').hidden = !mapaSala() || JT.on || !!SALA.grupo && SALA.vista !== 'ambas';
   const yo = $('carrYoB'), gps = !!(GEO.pos && !GEO.desde);
   yo.hidden = !conLugar(); yo.classList.toggle('buscando', GEO.watch != null && !GEO.pos);
   yo.setAttribute('aria-pressed', gps); yo.setAttribute('aria-label', gps ? 'Ir a la pieza más cercana' : 'Usar mi ubicación');
@@ -2412,6 +2539,7 @@ async function preguntarUnidad(q, abre = false){
   traza({tipo:'respuesta', q, ms:Math.round(performance.now() - t0), crudo:texto});
   if(!partes.length) return aviso('No he sabido contestar a eso. Prueba a preguntarlo de otra manera.');
   U.chat.push({role:'user', content:q}, {role:'assistant', content:sep.texto});
+  conocer(u.id);
   const otra = u.sugerencias && u.sugerencias_modo === 'otra';
   U.sugIA = otra ? [] : sep.preguntas;
   const frases = responder(partes.map(t => ({t, voz:U.voz})), false, '');
@@ -2817,7 +2945,7 @@ $('aplicar').onclick = () => {
   else if(U.ajAntes) play();
 };
 $('deNuevoB').onclick = () => { $('ajS').hidden = true; preparar(); (conVisitaAparte() ? $('escucharB') : $('empezar')).click(); };
-$('atras').onclick = volverSala;
+$('atras').onclick = () => { if(!sueltaConGrupos()) return volverSala(); if(GRUPOS_DE.length === 1) irAGrupo(GRUPOS_DE[0].id); else if(GRUPOS_DE.length) abrirGrupos(); };
 $('fichaB').onclick = () => {
   $('ajS').hidden = true;
   $('fTit').textContent = OBRA.titulo; $('fDl').hidden = false;
@@ -2898,11 +3026,11 @@ async function fichaViva(o){
   }catch(e){ const t = document.getElementById(id); if(t) t.nextElementSibling.textContent = 'No se ha podido cargar ahora.'; }
 }
 function cerrarFicha(){ $('fichaS').hidden = true; if(U && U.ajAntes) play(); }
-const cierres = {ajS:cerrarAjustes, fichaS:cerrarFicha, salaS:() => { $('salaS').hidden = true; }, memS:cerrarDejar, avisoS:cerrarAviso};
+const cierres = {ajS:cerrarAjustes, fichaS:cerrarFicha, salaS:() => { $('salaS').hidden = true; }, gruposS:() => { $('gruposS').hidden = true; }, memS:cerrarDejar, avisoS:cerrarAviso};
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => cierres[b.closest('.sheet').id]());
-['ajS','fichaS','salaS','memS','avisoS'].forEach(id => $(id).addEventListener('click', e => { if(e.target === $(id)) cierres[id](); }));
+['ajS','fichaS','salaS','gruposS','memS','avisoS'].forEach(id => $(id).addEventListener('click', e => { if(e.target === $(id)) cierres[id](); }));
 $('ctxV').onclick = () => { $('ctxV').hidden = true; };
-addEventListener('keydown', e => { if(e.key === 'Escape'){ if(!$('ctxV').hidden) $('ctxV').hidden = true; else if(!$('avisoS').hidden) cerrarAviso(); else if(!$('memS').hidden) cerrarDejar(); else if(!$('salaS').hidden) cierres.salaS(); else if(!$('fichaS').hidden) cerrarFicha(); else if(!$('ajS').hidden) cerrarAjustes(); else if(!$('askF').hidden) cerrarEscribir(); else cerrarPanel(); } });
+addEventListener('keydown', e => { if(e.key === 'Escape'){ if(!$('ctxV').hidden) $('ctxV').hidden = true; else if(!$('avisoS').hidden) cerrarAviso(); else if(!$('memS').hidden) cerrarDejar(); else if(!$('salaS').hidden) cierres.salaS(); else if(!$('gruposS').hidden) cierres.gruposS(); else if(!$('fichaS').hidden) cerrarFicha(); else if(!$('ajS').hidden) cerrarAjustes(); else if(!$('askF').hidden) cerrarEscribir(); else cerrarPanel(); } });
 
 /* ======================= Voz y música ======================= */
 let AC = null, MG = null, MSRC = null, MBUF = null;
@@ -3108,7 +3236,7 @@ async function wake(on){ try{ if(on && !WL && navigator.wakeLock){ WL = await na
 /* ======================= Arranque ======================= */
 // El código QR de cada obra apunta a esta página con el nombre de la obra tras «#»: entra directamente en ella
 function desdeEnlace(){
-  const h = decodeURIComponent(location.hash.slice(1)) || UNIDAD_ID || PIEZA_ID || '';
+  const h = decodeURIComponent(location.hash.slice(1)) || (GRUPO_ID ? '' : UNIDAD_ID || PIEZA_ID || '');
   if(SALA && h && SALA.obras.some(o => o.id === h)){
     const o = SALA.obras.find(x => x.id === h); if(o.lugar && !GEO.pos) aqui(o);   // el código dice dónde estás, sin GPS
     if(!OBRA || OBRA.id !== h || $('obraV').hidden) abrir(h);
@@ -3116,15 +3244,16 @@ function desdeEnlace(){
   // Sin código de pieza: la portada del recorrido, si la sala la trae; si no, el índice
   else if(SALA && $('obraV').hidden && $('salaV').hidden && $('portV').hidden){ if(SALA.portada) verPortada(); else $('salaV').hidden = false; }
 }
-if(!SALA_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').textContent = (SALA || SALA_WEB).d; }
+if(!SALA_ID && !GRUPO_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').textContent = (SALA || SALA_WEB).d; }
 // Barra de pruebas (solo en esta carpeta): cambia de pieza o de reglas y recarga
 (async () => {
   if(PANEL_MODO) return;   // dentro del panel, la pieza y las reglas se eligen en el panel
   let L = {piezas:[{id:PIEZA_ID, n:PIEZA_ID}], reglas:[{id:REGLAS_ID, n:REGLAS_ID}]};
   try{ L = await fetch('pruebas.json').then(r => r.json()); }catch(e){}
   // Las unidades del panel libre, en el mismo selector («u:<id>»)
-  let UN = [];
+  let UN = [], GR = [];
   try{ UN = ((await fetch('unidades.json', {cache:'no-cache'}).then(r => r.json())).unidades || []).filter(x => x && /^[a-z0-9-]+$/.test(x.id)); }catch(e){}
+  try{ GR = ((await fetch('grupos.json', {cache:'no-cache'}).then(r => r.json())).grupos || []).filter(x => x && /^[a-z0-9-]+$/.test(x.id)); }catch(e){}
   // Plegada en una pastilla abajo a la izquierda, para no tapar el micrófono; al tocarla se abren los selectores
   const b = document.createElement('div'); b.id = 'pruebasBarra';
   b.style.cssText = 'position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;font:12px/1.2 system-ui,sans-serif';
@@ -3133,16 +3262,16 @@ if(!SALA_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').tex
   const abierta = st.get('am.pruebas.abierta', '0') === '1';
   b.innerHTML = `<button type="button" id="pruebasB" aria-expanded="${abierta}" style="font:inherit;padding:4px 10px;background:#000a;color:#fffc;border:1px solid #fff4;border-radius:999px">Pruebas ${abierta ? '▾' : '▴'}</button>` +
     `<div id="pruebasP"${abierta ? '' : ' hidden'} style="width:min(360px,calc(100vw - 16px));display:grid;gap:6px;padding:8px;background:#000e;border:1px solid #fff4">` +
-    sel('pieza', [...L.piezas, ...UN.map(x => ({id:'u:' + x.id, n:'Unidad del panel: ' + x.nombre}))], UNIDAD_ID ? 'u:' + UNIDAD_ID : PIEZA_ID) +
-    // Con una unidad mandan sus instrucciones y su modelo: no hay reglas ni modelo que elegir
-    (UNIDAD_ID ? `<span style="padding:2px 0;color:#fffc">${PREVIA ? 'Vista previa: la versión de trabajo' : 'La versión publicada'}</span>`
+    sel('pieza', [...L.piezas, ...UN.map(x => ({id:'u:' + x.id, n:'Unidad del panel: ' + x.nombre})), ...GR.map(x => ({id:'g:' + x.id, n:'Grupo del panel: ' + x.nombre}))], GRUPO_ID ? 'g:' + GRUPO_ID : UNIDAD_ID ? 'u:' + UNIDAD_ID : PIEZA_ID) +
+    // Con una unidad (o un grupo) mandan sus instrucciones y su modelo: no hay reglas ni modelo que elegir
+    (UNIDAD_ID || GRUPO_ID ? `<span style="padding:2px 0;color:#fffc">${PREVIA ? 'Vista previa: la versión de trabajo' : 'La versión publicada'}</span>`
       : sel('reglas', L.reglas, REGLAS_ID) + sel('modelo', modelos, MODELO_ID || '') +
         sel('inicio', [{id:'', n:'Inicio: el escrito, si lo hay'}, {id:'libre', n:'Inicio: libre (lo escribe el modelo)'}], INICIO_LIBRE ? 'libre' : '')) +
     '<span id="pruebasModelo" hidden style="padding:2px 0;color:#fffc"></span></div>';
   b.addEventListener('change', e => {
     const u = new URL(location.href), k = e.target.dataset.k, v = e.target.value;
-    if(k === 'pieza' && v.startsWith('u:')){ ['pieza', 'reglas', 'modelo', 'inicio', 'previa'].forEach(x => u.searchParams.delete(x)); u.searchParams.set('unidad', v.slice(2)); }
-    else { if(k === 'pieza'){ u.searchParams.delete('unidad'); u.searchParams.delete('previa'); } if(v) u.searchParams.set(k, v); else u.searchParams.delete(k); }
+    if(k === 'pieza' && /^[ug]:/.test(v)){ ['pieza', 'reglas', 'modelo', 'inicio', 'previa', 'unidad', 'grupo'].forEach(x => u.searchParams.delete(x)); u.searchParams.set(v[0] === 'u' ? 'unidad' : 'grupo', v.slice(2)); }
+    else { if(k === 'pieza') ['unidad', 'grupo', 'previa'].forEach(x => u.searchParams.delete(x)); if(v) u.searchParams.set(k, v); else u.searchParams.delete(k); }
     u.hash = ''; location.href = u.href;
   });
   b.querySelector('#pruebasB').addEventListener('click', e => {
@@ -3151,6 +3280,6 @@ if(!SALA_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').tex
   });
   document.body.appendChild(b);
 })();
-cargarSala().then(() => { pintarSala(); desdeEnlace(); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>`; });
+cargarSala().then(() => { pintarSala(); desdeEnlace(); if(SALA.grupo && SALA.vista === 'mapa' && conLugar() && $('obraV').hidden) verVista('mapa'); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>`; });
 addEventListener('hashchange', desdeEnlace);
 </script>
