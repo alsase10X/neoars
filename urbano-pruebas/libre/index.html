@@ -24,6 +24,10 @@ header.barra button{padding:.35rem .8rem}
 .fila .info b{display:block}
 .fila .info small{display:block;color:var(--pico-muted-color);font-size:.8rem}
 .fila .acc{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+#ubiMapa{height:15rem;border-radius:var(--pico-border-radius);margin:.4rem 0;border:1px solid var(--pico-muted-border-color)}
+.ubi .sugAjustes input{margin:0;padding:.2rem .45rem;font-size:.85rem;height:auto}
+#ubiDir{width:19rem;max-width:100%}
+#ubiCoord{width:13rem}
 .fila .acc button,.fila .acc a{margin:0;width:auto;padding:.2rem .65rem;font-size:.8rem}
 .estado{font-size:.85rem;color:var(--pico-muted-color);margin:0 0 1rem}
 .estado button{padding:.1rem .6rem;font-size:.8rem;margin:0 0 0 .5rem;width:auto}
@@ -208,6 +212,21 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
           </div>
           <p class="nota" id="vozNota" style="margin:.35rem 0 0"></p>
         </div>
+      </div>
+
+      <div class="cab" style="margin-top:1.4rem"><h2>Dónde está y de quién</h2></div>
+      <div class="sit ubi">
+        <div class="sugAjustes">
+          <label>Cliente <select id="cliente"><option value="">Ninguno</option></select></label>
+          <label>Dirección <input id="ubiDir" autocomplete="off" placeholder="Paseo de Sarasate, Pamplona"></label>
+        </div>
+        <div id="ubiMapa"></div>
+        <div class="sugAjustes">
+          <label>Coordenadas <input id="ubiCoord" autocomplete="off" spellcheck="false" placeholder="42.8157, -1.6436"></label>
+          <button type="button" class="secondary outline" id="ubiYo">Usar mi ubicación</button>
+          <button type="button" class="secondary outline" id="ubiQuitar">Quitar el punto</button>
+        </div>
+        <p class="nota" id="ubiNota" style="margin:.35rem 0 0">Toca el mapa donde está la pieza, pega las coordenadas como las copia Google Maps o, si estás delante, usa tu ubicación. El cliente pone su logo y su presentación en la app.</p>
       </div>
 
       <div class="cab" style="margin-top:1.4rem"><h2>Fragmentos guardados</h2><span id="cuentaFr"></span></div>
@@ -398,7 +417,7 @@ Texto: `}
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
-const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:''});
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:'', ubicacion:null, cliente:''});
 let U = VACIA();          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
@@ -490,6 +509,7 @@ function pintarFicha(){
   $('conSug').checked = !!U.sugerencias; $('sugTexto').value = U.sugerencias_texto || ''; $('sugCaja').hidden = !U.sugerencias;
   $('sugPrompt').value = U.sugerencias_prompt || ''; $('sugModelo').value = modeloDe(U.sugerencias_modelo).id; $('sugContexto').checked = !!U.sugerencias_contexto; $('sugMensajes').value = U.sugerencias_mensajes || 0; pintarModoSug();
   pintarVoz();
+  pintarUbicacion();
   pintarFoto(); pintarCuentas(); pintarModelo(); pintarMedios();
 }
 function fotoUrl(){ return FOTO || (U.avatar ? '../../' + U.avatar : ''); }
@@ -584,7 +604,7 @@ async function guardarUnidad(){
     const datos = {...U, id, actualizada: hoy()};
     const r = await guardarArchivo(`${RAIZ}unidades/${id}.json`, aJSON(datos), `Panel libre: ${U.nombre}`, nueva ? 'nuevo' : USHA);
     // La lista se pone al día (nombre, avatar, modelo y cuándo se guardó) para que el inicio lo enseñe
-    await anotar(id, {nombre:U.nombre, avatar:datos.avatar || '', modelo:U.modelo, guardada:new Date().toISOString()}, `Panel libre: lista de unidades`);
+    await anotar(id, {nombre:U.nombre, avatar:datos.avatar || '', modelo:U.modelo, ubicada:tienePunto(U), cliente:U.cliente || '', guardada:new Date().toISOString()}, `Panel libre: lista de unidades`);
     st.set(kB(U.id), null); st.set(kB(id), null);
     U = {...U, id}; delete U.actualizada; FOTO = null; USHA = r.sha; GUARDADA = JSON.stringify(U);
     st.set('am.libre.actual', id);
@@ -1082,6 +1102,73 @@ $('otra').onclick = () => {
 $('reiniciar').onclick = () => { if(ENVIANDO) return; CHAT = []; pintarChat(); };
 $('empezarApp').onclick = () => { if(ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:AM_UNIDAD.PRIMER_MENSAJE}); responder(); };
 
+/* ======================= Dónde está y de quién ======================= */
+// El punto de la pieza (para el mapa de sus grupos) y su cliente (su logo y su presentación en la app)
+let MAPA = null, MARCA_UBI = null, CARGA_MAPA = null, CLIENTES = [];
+const tienePunto = u => !!(u.ubicacion && typeof u.ubicacion.lat === 'number' && typeof u.ubicacion.lng === 'number');
+function pintarUbicacion(){
+  const u = U.ubicacion;
+  $('ubiDir').value = (u && u.dir) || '';
+  $('ubiCoord').value = tienePunto(U) ? `${u.lat.toFixed(6)}, ${u.lng.toFixed(6)}` : '';
+  pintarClientes();
+  ponerMarca();
+}
+function ponerUbicacion(lat, lng){
+  U.ubicacion = {lat:+lat.toFixed(6), lng:+lng.toFixed(6), dir:$('ubiDir').value.trim()};
+  pintarUbicacion(); cambio();
+}
+function ponerMarca(){
+  if(!MAPA) return;
+  if(tienePunto(U)){ const p = [U.ubicacion.lng, U.ubicacion.lat]; if(MARCA_UBI) MARCA_UBI.setLngLat(p); else MARCA_UBI = new maplibregl.Marker({color:'#c0392b'}).setLngLat(p).addTo(MAPA); }
+  else if(MARCA_UBI){ MARCA_UBI.remove(); MARCA_UBI = null; }
+}
+const centrarMapa = () => { if(MAPA && tienePunto(U)) MAPA.jumpTo({center:[U.ubicacion.lng, U.ubicacion.lat], zoom:Math.max(MAPA.getZoom(), 16)}); };
+function cargarMapLibre(){
+  if(window.maplibregl) return Promise.resolve();
+  return CARGA_MAPA || (CARGA_MAPA = new Promise((ok, ko) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+    js.onload = () => window.maplibregl ? ok() : ko(); js.onerror = () => { CARGA_MAPA = null; ko(); }; document.head.appendChild(js);
+  }));
+}
+// El mapa se crea al abrir el editor (con el editor oculto saldría sin tamaño)
+async function iniciarMapaUbi(){
+  try{ await cargarMapLibre(); }catch(e){ $('ubiMapa').hidden = true; $('ubiNota').textContent = 'El mapa no ha cargado: pega las coordenadas o usa tu ubicación.'; return; }
+  if(MAPA){ MAPA.resize(); ponerMarca(); centrarMapa(); return; }
+  const con = tienePunto(U);
+  MAPA = new maplibregl.Map({container:'ubiMapa', style:'https://tiles.openfreemap.org/styles/positron', center:con ? [U.ubicacion.lng, U.ubicacion.lat] : [-1.6432, 42.8169], zoom:con ? 16 : 13, attributionControl:{compact:true}});
+  MAPA.on('click', e => ponerUbicacion(e.lngLat.lat, e.lngLat.lng));
+  ponerMarca();
+}
+$('ubiDir').oninput = () => { const d = $('ubiDir').value.trim(); U.ubicacion = tienePunto(U) ? {...U.ubicacion, dir:d} : (d ? {dir:d} : null); cambio(); };
+$('ubiCoord').onchange = () => {
+  const v = $('ubiCoord').value.trim(), m = v.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if(m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180){ ponerUbicacion(+m[1], +m[2]); centrarMapa(); }
+  else if(!v){ $('ubiQuitar').click(); }
+  else $('ubiNota').textContent = 'Escribe la latitud y la longitud separadas por una coma, como las copia Google Maps: 42.8157, -1.6436';
+};
+$('ubiYo').onclick = () => {
+  if(!navigator.geolocation){ $('ubiNota').textContent = 'Este navegador no da la ubicación.'; return; }
+  $('ubiNota').textContent = 'Buscando dónde estás…';
+  navigator.geolocation.getCurrentPosition(p => { ponerUbicacion(p.coords.latitude, p.coords.longitude); centrarMapa(); $('ubiNota').textContent = `Punto puesto donde estás (precisión de unos ${Math.round(p.coords.accuracy || 0)} m).`; },
+    () => { $('ubiNota').textContent = 'No se ha podido saber dónde estás.'; }, {enableHighAccuracy:true, timeout:15000});
+};
+$('ubiQuitar').onclick = () => { const d = $('ubiDir').value.trim(); U.ubicacion = d ? {dir:d} : null; pintarUbicacion(); cambio(); };
+// Los clientes, de su lista (urbano-pruebas/clientes.json)
+async function cargarClientes(){
+  let l = null;
+  try{ const f = await leerArchivo(RAIZ + 'clientes.json'); if(f) l = f.datos; }catch(e){}
+  if(!l) try{ l = await fetch('../clientes.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null); }catch(e){}
+  CLIENTES = (l && Array.isArray(l.clientes)) ? l.clientes : [];
+}
+function pintarClientes(){
+  const ids = new Set(CLIENTES.map(c => c.id));
+  $('cliente').innerHTML = '<option value="">Ninguno</option>' + CLIENTES.map(c => `<option value="${esc(c.id)}">${esc(c.nombre || c.id)}</option>`).join('')
+    + (U.cliente && !ids.has(U.cliente) ? `<option value="${esc(U.cliente)}">${esc(U.cliente)}</option>` : '');
+  $('cliente').value = U.cliente || '';
+}
+$('cliente').onchange = () => { U.cliente = $('cliente').value; cambio(); };
+
 /* ======================= El inicio ======================= */
 // La dirección dice qué se ve: sin nada, el inicio; #u=<unidad>, su editor; #nueva, una unidad nueva
 const EXTRA = {};   // lo que no está en la lista (unidades guardadas antes): avatar, modelo y publicación, leídos de la propia unidad
@@ -1090,7 +1177,7 @@ let EN_EDITOR = false;
 async function mostrar(){
   const v = vista();
   $('inicio').hidden = v.editor; $('editor').hidden = !v.editor;
-  if(v.editor){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; }
+  if(v.editor){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; iniciarMapaUbi(); }
   else { EN_EDITOR = false; await pintarInicio(); }
 }
 $('aInicio').onclick = () => { location.hash = ''; };
@@ -1140,6 +1227,7 @@ $('filas').onclick = async ev => {
 (async () => {
   pintarFicha(); pintarChat();
   await cargarLista();
+  await cargarClientes();
   await mostrar();
   addEventListener('hashchange', mostrar);
   await cargarFragmentos();
