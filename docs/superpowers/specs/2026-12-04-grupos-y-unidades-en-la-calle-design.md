@@ -89,6 +89,15 @@ contexto
 
 El primer mensaje que envía «Empezar» (por defecto «(Alguien se para delante.)») está en `urbano-pruebas/comun/bloques.json`, para pulirlo sin tocar código. La forma de montar las instrucciones vive en un solo archivo, `urbano-pruebas/comun/instrucciones.js`, que cargan el panel y la app: es la garantía de que la pieza dice lo mismo en los dos sitios.
 
+### Preguntas sugeridas por otra llamada (añadido el 4 de diciembre)
+
+Dentro de «Preguntas sugeridas», la unidad elige quién las escribe:
+
+- **La pieza** (lo hecho en el paso 1): el texto «Al terminar» va al final de sus instrucciones y ella escribe las marcas `[pregunta: …]`.
+- **Otra llamada**: la pieza responde sin esa instrucción y, en cuanto su respuesta está en pantalla, el panel hace una segunda llamada que solo escribe las preguntas. Lleva su propio prompt (editable, con texto de partida), su modelo (por defecto Claude Haiku 5.5) y lo que ve: los últimos mensajes de la conversación (por defecto 4; 0, toda) como una transcripción «Visitante: … / Pieza: …», y, si se marca, el contexto de la unidad. La identidad no. Devuelve una pregunta por línea; cada línea es un botón. Si falla, la respuesta de la pieza queda igual y se avisa en pequeño. «Ver lo que se ha enviado» enseña también esta llamada.
+
+Campos de la unidad: `sugerencias_modo` (`pieza` u `otra`), `sugerencias_prompt`, `sugerencias_modelo`, `sugerencias_contexto` (sí o no) y `sugerencias_mensajes`. En la app entrará con el paso 2.
+
 ### El panel
 
 **Pantalla de inicio**, al entrar:
