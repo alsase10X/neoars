@@ -18,7 +18,7 @@
  "sugerencias_modelo": "anthropic/claude-haiku-5-5",
  "sugerencias_contexto": true,
  "sugerencias_mensajes": 4,
- "voz_activa": true,
+ "voz_activa": false,
  "voz_de": "gemini",
  "voz_id": "Charon",
  "voz_estilo": "Castilian Spanish accent from Spain.",
