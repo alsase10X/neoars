@@ -3,6 +3,15 @@
   {
    "id": "monumento-a-los-fueros",
    "nombre": "Monumento a los Fueros"
+  },
+  {
+   "id": "monumento-a-los-fueros-askmona",
+   "nombre": "Monumento a los Fueros · Ask Mona",
+   "avatar": "img/calle/fueros.jpg",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-04T21:00:00Z"
   }
  ]
 }
