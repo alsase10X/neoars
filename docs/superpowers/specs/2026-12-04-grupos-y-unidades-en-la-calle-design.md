@@ -178,6 +178,26 @@ Lo que ve el visitante ya existe; solo se conecta:
 7. La app habla con la **voz por defecto** de la página hasta que cada unidad tenga la suya.
 8. El intermediario **lee la unidad** para usar su modelo sin contraseña; las instrucciones siguen siendo públicas, como todo el repositorio en esta fase.
 
+## Grupos v1 (hecho el 4 de diciembre)
+
+Lo acordado: lista y mapa con lo que ya hay (MapLibre y OpenFreeMap), marcadores con el avatar, agrupación automática, el tema encima, el logo y la presentación del cliente, y cada unidad con su punto. Cómo quedó:
+
+- **Cada unidad**: «Dónde está y de quién» en su editor. Punto (mapa, coordenadas pegadas de Google Maps o «Usar mi ubicación»), dirección y cliente. Se guardan en la unidad: `ubicacion: {lat, lng, dir}` y `cliente`.
+- **Clientes**: en el inicio del panel, con su editor. `clientes/<id>.json` = `{id, nombre, logo, presentacion}`; el logo en `img/clientes/`.
+- **Grupos**: en el inicio del panel, con su editor. `grupos/<id>.json` = `{id, nombre, tema, vista, unidades}`; `vista` es `ambas`, `lista` o `mapa`. La lista `grupos.json` lleva también el tema y las piezas, para que el intermediario sepa en qué grupos está cada una sin abrirlos todos. No hay «Publicar» de grupos: guardar basta, porque lo que se publica son las piezas.
+- **Intermediario**: `GET /grupos?unidad=`, `GET /grupo?id=[&previa=1]` (con sus piezas publicadas en su orden, saltando las que no lo están, y el cliente de la primera que tenga) y `GET /cliente?id=`. El panel puede guardar y borrar grupos, clientes y logos (las listas no se borran).
+- **App**: `?grupo=` abre la carátula; la flecha de una pieza suelta lleva a sus grupos (ninguno, sin flecha; uno, directa; varios, «Esta escultura forma parte de…»); «Has conocido X de N».
+
+Decisiones mías en esta versión, para revisar:
+
+1. **Agrupar en el mapa** se hace en pantalla: dos piezas a menos de 44 píxeles se juntan en un marcador con el avatar de la primera y el número. Tocarlo acerca el mapa; si están a menos de 25 metros entre sí (por ejemplo, dos unidades de la misma estatua), sale una tarjeta para elegir. La pieza elegida no se esconde nunca en un montón.
+2. **«Has conocido»** cuenta una pieza en cuanto responde la primera vez, también con «Empezar». Se guarda en el móvil (`am.recorrido`) y vale para todos sus grupos. Sin ninguna conocida, dice «5 piezas por conocer».
+3. **Una pieza suelta con cliente** lleva también su logo y su presentación, como en sus grupos.
+4. **El logo** se enseña como imagen, tal cual: no toma el color del texto como los SVG de las marcas de antes. Un logo oscuro no se verá sobre el tema oscuro; conviene subir la versión clara. Esto puede ir a la futura pestaña App («logo para fondo oscuro»).
+5. **Un SVG con código no se acepta** (script, eventos, `javascript:`, HTML dentro): se sirve desde la misma dirección que el panel, donde está guardada su contraseña.
+6. Con **«Solo mapa»**, la app abre en el mapa y sin selector; las piezas sin punto siguen en la lista de debajo. Con **«Solo lista»**, no hay mapa en ningún índice.
+7. **Borrar una unidad** no la quita de sus grupos: la app ya no la enseña, pero el número de piezas del grupo en el panel y en «forma parte de» la sigue contando hasta que se vuelve a guardar el grupo. Pendiente.
+
 ## Lo que se deja al constructor
 
 Cómo se adaptan las unidades al formato de pieza que espera la app; el aspecto de los editores dentro del estilo del panel (Pico); la redacción inicial de «Al terminar».
