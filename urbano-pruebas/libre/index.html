@@ -53,6 +53,16 @@ form.pregunta button{margin:0;width:auto;padding:.5rem 1rem}
 .mandos{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0}
 .mandos button{margin:0;width:auto;padding:.3rem .7rem;font-size:.82rem}
 .frag{border-top:1px solid var(--pico-muted-border-color);padding:.55rem 0}
+.imagen{display:flex;gap:.7rem;align-items:flex-start;border-top:1px solid var(--pico-muted-border-color);padding:.55rem 0}
+.imagen img{width:4.5rem;height:4.5rem;object-fit:cover;border-radius:var(--pico-border-radius);background:#222;flex:none}
+.imagen code{font-size:.78rem}
+.imagen .d{font-size:.8rem;color:var(--pico-muted-color);margin:.1rem 0 .35rem}
+.imagen button,#imForm button{margin:0;width:auto;padding:.15rem .6rem;font-size:.78rem}
+#imForm{margin-top:.6rem}
+.msg .t figure{margin:.5rem 0}
+.msg .t figure img{width:auto;max-width:100%;height:auto;max-height:22rem;border-radius:var(--pico-border-radius)}
+.msg .t figcaption{font-size:.75rem;color:var(--pico-muted-color)}
+.msg .t .falta{color:var(--pico-del-color);font-size:.85rem}
 .frag b{font-size:.9rem}
 .frag .d{font-size:.8rem;color:var(--pico-muted-color);margin:.1rem 0 .35rem}
 .frag .b{display:flex;flex-wrap:wrap;gap:.4rem}
@@ -93,6 +103,18 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
       <p class="nota">Va detrás de la identidad, en las mismas instrucciones. Lo que la pieza sabe y puede usar.</p>
       <textarea id="contexto" spellcheck="true"></textarea>
 
+      <div class="cab" style="margin-top:.6rem"><h2>Imágenes disponibles</h2><span id="cuentaIm"></span></div>
+      <p class="nota" style="margin-top:0">Las que la pieza puede enseñar. Le llega una lista con el nombre y la descripción de cada una (se ve en «Ver lo que se ha enviado»); para enseñar una, escribe su marca y el chat la cambia por la imagen.</p>
+      <div id="imagenes"></div>
+      <details id="imForm">
+        <summary id="imTit">Añadir imagen</summary>
+        <label>Archivo <input type="file" id="imArchivo" accept="image/jpeg,image/png,image/webp"></label>
+        <label>Nombre <input id="imNombre" placeholder="inauguracion-1903"></label>
+        <label>Descripción <input id="imDesc" placeholder="La plaza llena el día de la inauguración, 1903"></label>
+        <label>Fuente y licencia <input id="imFuente" placeholder="Archivo Municipal de Pamplona"></label>
+        <span style="display:flex;gap:.5rem"><button type="button" id="imGuardar">Guardar la imagen</button><button type="button" class="secondary outline" id="imCancelar">Cancelar</button></span>
+      </details>
+
       <div class="cab"><h2>Modelo</h2><span id="precio"></span></div>
       <div class="params">
         <label>Modelo <select id="modelo"></select></label>
@@ -106,6 +128,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
           </select>
         </label>
         <label>Longitud máxima (tokens) <input type="number" id="maxSalida" min="50" max="4000" step="50"></label>
+        <label>Memoria (mensajes) <input type="number" id="memoria" min="0" max="40" step="1" title="0: toda la conversación, hasta 40 mensajes"></label>
         <label>Temperatura
           <span style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" id="conTemp" role="switch" style="margin:0"><input type="number" id="temp" min="0" max="2" step="0.1" style="margin:0"></span>
         </label>
@@ -269,7 +292,7 @@ Texto: `}
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
-const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null});
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, imagenes:[]});
 let U = VACIA();          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
@@ -349,7 +372,8 @@ function pintarFicha(){
   $('maxSalida').value = U.max_salida;
   $('conTemp').checked = U.temperatura != null;
   $('temp').value = U.temperatura != null ? U.temperatura : 1;
-  pintarFoto(); pintarCuentas(); pintarModelo();
+  $('memoria').value = U.memoria || 0;
+  pintarFoto(); pintarCuentas(); pintarModelo(); pintarImagenes();
 }
 function fotoUrl(){ return FOTO || (U.avatar ? '../../' + U.avatar : ''); }
 function pintarFoto(){ const u = fotoUrl(); $('fotoVer').src = u || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; }
@@ -462,6 +486,88 @@ $('guardar').onclick = async () => {
 $('unidad').onchange = e => abrir(e.target.value);
 $('nueva').onclick = () => abrir('');
 
+/* ======================= Imágenes disponibles de la unidad ======================= */
+// Se suben al momento a img/unidades/<unidad>/<nombre>.jpg; la lista (nombre, descripción, fuente) va en la unidad y se guarda con ella.
+// VISTAS guarda las recién subidas para verlas ya, mientras GitHub Pages tarda en servirlas
+const VISTAS = {};
+let IEDIT = null;
+const imagenUrl = i => VISTAS[i.id] || ('../../' + i.archivo);
+function pintarImagenes(){
+  const l = U.imagenes || [];
+  $('cuentaIm').textContent = l.length ? l.length + (l.length === 1 ? ' imagen' : ' imágenes') : '';
+  $('imagenes').innerHTML = l.length ? l.map(i => `<div class="imagen" data-id="${esc(i.id)}">
+      <img src="${esc(imagenUrl(i))}" alt="">
+      <div><code>[imagen: ${esc(i.id)}]</code>
+        <p class="d">${esc(i.descripcion || '')}${i.fuente ? ' · ' + esc(i.fuente) : ''}</p>
+        <span style="display:flex;gap:.4rem"><button type="button" class="secondary outline" data-a="editar">Editar</button><button type="button" class="secondary outline" data-a="quitar">Quitar</button></span>
+      </div></div>`).join('')
+    : '<p class="nota" style="margin:0">Ninguna.</p>';
+}
+// En las respuestas, cada marca se cambia por su imagen con su pie; si la pieza nombra una que no existe, se avisa
+function conImagenes(texto){
+  return esc(texto).replace(/\[imagen:\s*([\w-]+)\s*\]/gi, (m, id) => {
+    const i = (U.imagenes || []).find(x => x.id === id.toLowerCase());
+    if(!i) return `<span class="falta">[imagen que no existe: ${id}]</span>`;
+    return `<figure><img src="${esc(imagenUrl(i))}" alt="${esc(i.descripcion || '')}"><figcaption>${esc(i.descripcion || '')}${i.fuente ? ' · ' + esc(i.fuente) : ''}</figcaption></figure>`;
+  });
+}
+function formImagen(i){
+  IEDIT = i ? i.id : null;
+  $('imTit').textContent = i ? 'Editar: ' + i.id : 'Añadir imagen';
+  $('imNombre').value = i ? i.id : ''; $('imNombre').disabled = !!i;
+  $('imDesc').value = i ? (i.descripcion || '') : ''; $('imFuente').value = i ? (i.fuente || '') : '';
+  $('imArchivo').value = '';
+  $('imForm').open = !!i;
+}
+// Una imagen se reduce a 1200 px de lado como mucho, en JPEG
+function reducir(f, lado){
+  return new Promise((ok, mal) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const k = Math.min(1, lado / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se puede leer la imagen.')); };
+    img.src = url;
+  });
+}
+$('imagenes').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const id = b.closest('.imagen').dataset.id, i = (U.imagenes || []).find(x => x.id === id); if(!i) return;
+  if(b.dataset.a === 'editar'){ formImagen(i); $('imDesc').focus(); }
+  else if(b.dataset.a === 'quitar' && confirm(`¿Quitar «${id}» de la unidad? El archivo se queda en el repositorio.`)){
+    U.imagenes = U.imagenes.filter(x => x.id !== id); if(IEDIT === id) formImagen(null);
+    pintarImagenes(); cambio();
+  }
+};
+$('imGuardar').onclick = async () => {
+  if(!U.id){ alert('Guarda antes la unidad (con su nombre) para poder subirle imágenes.'); return; }
+  const f = $('imArchivo').files && $('imArchivo').files[0];
+  const id = IEDIT || slug($('imNombre').value);
+  if(!id){ alert('La imagen necesita un nombre.'); return; }
+  if(!IEDIT && !f){ alert('Elige el archivo de la imagen.'); return; }
+  if(!IEDIT && (U.imagenes || []).some(x => x.id === id)){ alert('Ya hay una imagen con ese nombre en esta unidad.'); return; }
+  const b = $('imGuardar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const archivo = `img/unidades/${U.id}/${id}.jpg`;
+    if(f){
+      const datos = await reducir(f, 1200);
+      await guardarArchivo(archivo, datos.split(',')[1], `Panel libre: imagen ${id} de ${U.nombre}`, undefined, true);
+      VISTAS[id] = datos;
+    }
+    const nueva = {id, descripcion: $('imDesc').value.trim(), fuente: $('imFuente').value.trim(), archivo};
+    const l = (U.imagenes || []).slice(), k = l.findIndex(x => x.id === id);
+    if(k >= 0) l[k] = nueva; else l.push(nueva);
+    U.imagenes = l;
+    formImagen(null); pintarImagenes(); pintarChat(); cambio();
+  }catch(err){ alert('No se ha subido: ' + err.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+$('imCancelar').onclick = () => formImagen(null);
+$('memoria').onchange = e => { U.memoria = Math.min(40, Math.max(0, parseInt(e.target.value, 10) || 0)); e.target.value = U.memoria; cambio(); };
+
 /* ======================= Fragmentos guardados ======================= */
 // Todos en un archivo, junto a las unidades. El guion bajo evita que choque con el nombre de una unidad
 const RFRAG = RAIZ + 'unidades/_fragmentos.json';
@@ -532,10 +638,19 @@ $('frGuardar').onclick = async () => {
 $('frCancelar').onclick = () => formFragmento(null);
 
 /* ======================= Probar: la misma llamada que hará la unidad publicada ======================= */
-// Las instrucciones son la identidad y, detrás, el contexto. Nada más: ni envoltorios ni reglas escondidas
-const instrucciones = () => [U.identidad.trim(), U.contexto.trim()].filter(Boolean).join('\n\n');
+// Las instrucciones son la identidad y, detrás, el contexto. Si la unidad tiene imágenes, al final va su lista y cómo enseñarlas:
+// es lo único que añade el panel, y solo cuando hay imágenes
+function listaImagenes(){
+  const l = U.imagenes || [];
+  if(!l.length) return '';
+  return '## Imágenes que puedo enseñar\nPara enseñar una, escribo su marca en la respuesta, así: [imagen: nombre].\n'
+    + l.map(i => `- ${i.id}: ${i.descripcion || ''}${i.fuente ? ` (${i.fuente})` : ''}`).join('\n');
+}
+const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaImagenes()].filter(Boolean).join('\n\n');
 function peticion(){
-  const p = {instrucciones: instrucciones(), input: CHAT.map(m => ({role:m.role, content:m.content})), modelo: U.modelo, razonar: U.razonar, max_salida: U.max_salida};
+  // La memoria: los últimos N mensajes de la conversación (0, toda; el intermediario corta en 40)
+  const n = U.memoria > 0 ? U.memoria : CHAT.length;
+  const p = {instrucciones: instrucciones(), input: CHAT.slice(-n).map(m => ({role:m.role, content:m.content})), modelo: U.modelo, razonar: U.razonar, max_salida: U.max_salida};
   if(U.temperatura != null && tempVale()) p.temperatura = U.temperatura;
   return p;
 }
@@ -543,7 +658,7 @@ function pintarChat(){
   const ft = fotoUrl();
   $('chat').innerHTML = CHAT.length ? CHAT.map(m => m.role === 'user'
     ? `<div class="msg yo"><div class="t">${esc(m.content)}</div></div>`
-    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${esc(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}</div></div>`
+    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${m.error ? esc(m.content) : conImagenes(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}</div></div>`
   ).join('') + (ENVIANDO ? '<p class="vacio" aria-busy="true">La pieza está pensando…</p>' : '')
     : '<p class="vacio">Escribe lo que diría el visitante. Para que empiece la pieza, escribe una acotación, por ejemplo «(Alguien se para delante)».</p>';
   $('chat').scrollTop = $('chat').scrollHeight;
