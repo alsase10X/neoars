@@ -80,6 +80,12 @@ form.pregunta button{margin:0;width:auto;padding:.5rem 1rem}
 .sugAjustes select,.sugAjustes input[type=number]{margin:0;padding:.2rem .45rem;font-size:.85rem;width:auto;height:auto}
 .sugAjustes select{padding-right:2rem;width:16rem;max-width:100%}
 .sugAjustes input[type=number]{width:4.5rem}
+.sugAjustes button{margin:0;width:auto;padding:.2rem .6rem;font-size:.78rem}
+#vozId{margin:0;padding:.2rem .45rem;font-size:.85rem;width:19rem;max-width:100%;height:auto}
+#vozEstiloL{display:block;margin-top:.5rem;font-size:.85rem}
+#etiqL{margin-top:.5rem}
+.acot{color:var(--pico-muted-color);font-style:italic;font-size:.88em}
+.msg .escuchar{margin:.35rem 0 0;width:auto;padding:.15rem .6rem;font-size:.78rem}
 .frag b{font-size:.9rem}
 .frag .d{font-size:.8rem;color:var(--pico-muted-color);margin:.1rem 0 .35rem}
 .frag .b{display:flex;flex-wrap:wrap;gap:.4rem}
@@ -156,6 +162,31 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
         </label>
       </div>
       <p class="nota" id="notaTemp"></p>
+
+      <div class="cab" style="margin-top:1.4rem"><h2>Voz</h2></div>
+      <div class="sit">
+        <label><input type="checkbox" id="conVoz" role="switch"> Voz de la unidad <span class="nota" style="display:inline;margin:0">· con ella, «Escuchar» bajo cada respuesta</span></label>
+        <div id="vozCaja" hidden>
+          <div class="sugAjustes">
+            <label>Quién pone la voz <select id="vozDe"><option value="gemini">Gemini</option><option value="mistral">Mistral</option><option value="elevenlabs">ElevenLabs</option><option value="movil">La del móvil (gratis)</option></select></label>
+            <label>Voz <input id="vozId" list="vozLista" autocomplete="off" spellcheck="false"></label>
+            <button type="button" class="secondary outline" id="vozCargar">Cargar voces</button>
+            <datalist id="vozLista"></datalist>
+          </div>
+          <label id="vozEstiloL">Estilo: cómo suena, en palabras <textarea id="vozEstilo" rows="2"></textarea></label>
+          <div id="vozEleven" hidden>
+            <div class="sugAjustes"><label>Modelo de voz <select id="vozModelo"><option value="eleven_v4">Eleven v4</option><option value="eleven_v4_turbo">Eleven v4 Turbo · rápido</option><option value="eleven_v3">Eleven v3</option><option value="eleven_multilingual_v2">Multilingual v2</option><option value="eleven_flash_v2_5">Flash v2.5 · rápido</option></select></label></div>
+            <div id="etiqL">
+              <label><input type="checkbox" id="conEtiq" role="switch"> La pieza puede dirigir su voz</label>
+              <div id="etiqCaja" hidden>
+                <textarea id="etiqTexto" rows="3" spellcheck="true"></textarea>
+                <span style="display:flex;gap:.5rem;align-items:center"><button type="button" class="secondary outline" id="etiqPartida">Volver al texto de partida</button><span class="nota" style="margin:0">Va en las instrucciones. Las acotaciones se ven atenuadas en «Probar» y solo las oye ElevenLabs.</span></span>
+              </div>
+            </div>
+          </div>
+          <p class="nota" id="vozNota" style="margin:.35rem 0 0"></p>
+        </div>
+      </div>
 
       <div class="cab" style="margin-top:1.4rem"><h2>Fragmentos guardados</h2><span id="cuentaFr"></span></div>
       <p class="nota" style="margin-top:0">Trozos de prompt con nombre, para reutilizarlos en cualquier unidad. Se guardan en el repositorio.</p>
@@ -342,7 +373,7 @@ Texto: `}
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
-const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4});
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:''});
 let U = VACIA();          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
@@ -431,6 +462,7 @@ function pintarFicha(){
   $('memoria').value = U.memoria || 0;
   $('conSug').checked = !!U.sugerencias; $('sugTexto').value = U.sugerencias_texto || ''; $('sugCaja').hidden = !U.sugerencias;
   $('sugPrompt').value = U.sugerencias_prompt || ''; $('sugModelo').value = modeloDe(U.sugerencias_modelo).id; $('sugContexto').checked = !!U.sugerencias_contexto; $('sugMensajes').value = U.sugerencias_mensajes || 0; pintarModoSug();
+  pintarVoz();
   pintarFoto(); pintarCuentas(); pintarModelo(); pintarMedios();
 }
 function fotoUrl(){ return FOTO || (U.avatar ? '../../' + U.avatar : ''); }
@@ -611,7 +643,7 @@ function pintarMedios(){
 }
 // En las respuestas, cada marca se cambia por su imagen (con su pie) o por su reproductor; si la pieza nombra uno que no existe, se avisa
 function conMedios(texto){
-  return esc(texto).replace(/\[(imagen|audio):\s*([\w-]+)\s*\]/gi, (m, tipo, id) => {
+  return esc(texto).replace(ACOT, a => `<span class="acot">${a}</span>`).replace(/\[(imagen|audio):\s*([\w-]+)\s*\]/gi, (m, tipo, id) => {
     tipo = tipo.toLowerCase();
     const i = medioDe(tipo, id);
     if(!i) return `<span class="falta">[${tipo} que no existe: ${id}]</span>`;
@@ -837,6 +869,106 @@ $('conSug').onchange = () => {
 };
 $('sugTexto').oninput = () => { U.sugerencias_texto = $('sugTexto').value; cambio(); };
 $('sugPartida').onclick = () => { U.sugerencias_texto = SUG_PARTIDA; $('sugTexto').value = SUG_PARTIDA; cambio(); };
+/* ======================= La voz de la unidad ======================= */
+// Quién pone la voz: Gemini (por nombre, con estilo), Mistral (por identificador), ElevenLabs (de la cuenta, con modelo) o la del navegador
+const VOZ_DEF = {gemini:'Charon', mistral:'01a0f318-4afd-77a5-aa5e-f4d741c30187', elevenlabs:'', movil:''};
+const VOCES_GEMINI = ['Charon', 'Kore', 'Puck', 'Zephyr', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat'];
+const NOTA_VOZ = {
+  gemini: 'Voces de Google por su nombre. El estilo dice cómo suena (tono, ritmo, acento), en palabras.',
+  mistral: 'Voces de Mistral por su identificador. «Cargar voces» trae las que hablan español.',
+  elevenlabs: 'Voces de tu cuenta de ElevenLabs: «Cargar voces» las trae. Necesita la clave ELEVENLABS_API_KEY en Cloudflare.',
+  movil: 'La voz del navegador: gratis, y suena distinta en cada móvil. Puedes escribir el nombre de una voz instalada.'
+};
+// Con estos modelos de ElevenLabs, la pieza puede dirigir su voz con acotaciones entre corchetes, en inglés
+const ETIQ_MODELOS = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3'];
+const ETIQ_PARTIDA = '## Cómo suena mi voz\nMi voz la pone un intérprete que entiende acotaciones entre corchetes, en inglés, delante de la frase a la que afectan, como [whispers], [sighs], [laughs softly] o [curious]. Las uso pocas veces, cuando el momento lo pide.';
+const ACOT = /\[[^\[\]:\d\n]{1,40}\]/g;   // [whispers]: sin dos puntos ni números, para no confundirse con [imagen: …]
+const VOCES_CARGADAS = {};
+let SONANDO = null;
+const conAcot = () => U.voz_de === 'elevenlabs' && ETIQ_MODELOS.includes(U.voz_modelo);
+const dirigirVoz = () => U.voz_activa && conAcot() && U.voz_etiquetas && (U.voz_etiquetas_texto || '').trim() ? U.voz_etiquetas_texto.trim() : '';
+// Lo que se lee: sin las marcas de medios ni de preguntas; las acotaciones, solo si la voz las entiende
+function textoParaVoz(t){
+  let s = String(t).replace(/\[(imagen|audio|pregunta):[^\]]*\]/gi, ' ');
+  if(!conAcot()) s = s.replace(ACOT, ' ');
+  return s.replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n +/g, '\n').replace(/ +([.,;:!?])/g, '$1').trim();
+}
+function listaVoces(){
+  let l = [];
+  if(U.voz_de === 'gemini') l = VOCES_GEMINI.map(n => ({id:n, nombre:n}));
+  else if(U.voz_de === 'movil'){ try{ l = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).map(v => ({id:v.name, nombre:v.lang})); }catch(e){} }
+  else l = VOCES_CARGADAS[U.voz_de] || [];
+  $('vozLista').innerHTML = l.map(v => `<option value="${esc(v.id)}">${esc(v.nombre || '')}</option>`).join('');
+}
+function pintarVoz(){
+  $('conVoz').checked = !!U.voz_activa; $('vozCaja').hidden = !U.voz_activa;
+  $('vozDe').value = U.voz_de; $('vozId').value = U.voz_id || ''; $('vozEstilo').value = U.voz_estilo || '';
+  $('vozModelo').value = U.voz_modelo; $('conEtiq').checked = !!U.voz_etiquetas; $('etiqTexto').value = U.voz_etiquetas_texto || '';
+  $('vozEstiloL').hidden = U.voz_de !== 'gemini'; $('vozEleven').hidden = U.voz_de !== 'elevenlabs';
+  $('etiqL').hidden = !conAcot(); $('etiqCaja').hidden = !U.voz_etiquetas;
+  $('vozCargar').hidden = !['mistral', 'elevenlabs'].includes(U.voz_de);
+  $('vozId').placeholder = {gemini:'Charon', mistral:'identificador de la voz', elevenlabs:'elige con «Cargar voces»', movil:'la que tenga el móvil'}[U.voz_de] || '';
+  $('vozNota').textContent = NOTA_VOZ[U.voz_de] || '';
+  listaVoces();
+}
+$('conVoz').onchange = () => { U.voz_activa = $('conVoz').checked; pintarVoz(); pintarChat(); cambio(); };
+$('vozDe').onchange = () => { U.voz_de = $('vozDe').value; U.voz_id = VOZ_DEF[U.voz_de] || ''; pintarVoz(); cambio(); };
+$('vozId').oninput = () => { U.voz_id = $('vozId').value.trim(); cambio(); };
+$('vozEstilo').oninput = () => { U.voz_estilo = $('vozEstilo').value; cambio(); };
+$('vozModelo').onchange = () => { U.voz_modelo = $('vozModelo').value; pintarVoz(); cambio(); };
+$('conEtiq').onchange = () => {
+  U.voz_etiquetas = $('conEtiq').checked;
+  if(U.voz_etiquetas && !(U.voz_etiquetas_texto || '').trim()) U.voz_etiquetas_texto = ETIQ_PARTIDA;
+  pintarVoz(); cambio();
+};
+$('etiqTexto').oninput = () => { U.voz_etiquetas_texto = $('etiqTexto').value; cambio(); };
+$('etiqPartida').onclick = () => { U.voz_etiquetas_texto = ETIQ_PARTIDA; $('etiqTexto').value = ETIQ_PARTIDA; cambio(); };
+$('vozCargar').onclick = async () => {
+  const de = U.voz_de; $('vozNota').textContent = 'Cargando voces…';
+  try{
+    const h = {}; if(de === 'elevenlabs'){ const c = clave(true); if(!c) throw new Error('falta la contraseña del panel'); h['X-Panel-Clave'] = c; }
+    const r = await fetch(IA + (de === 'elevenlabs' ? '/voces?de=elevenlabs' : '/voces?language=es'), {headers:h});
+    if(!r.ok) throw new Error(await r.text() || ('error ' + r.status));
+    VOCES_CARGADAS[de] = await r.json();
+    if(U.voz_de === de){ listaVoces(); $('vozNota').textContent = `${VOCES_CARGADAS[de].length} voces: elígela en «Voz» (escribe para filtrar).`; }
+  }catch(e){ $('vozNota').textContent = 'No se han podido cargar las voces: ' + e.message; }
+};
+try{ speechSynthesis.addEventListener('voiceschanged', () => { if(U.voz_de === 'movil') listaVoces(); }); }catch(e){}
+// Escuchar una respuesta: a demanda; la misma respuesta con la misma voz no se vuelve a pedir
+async function escuchar(m){
+  const texto = textoParaVoz(m.content);
+  m.errorVoz = '';
+  if(SONANDO){ try{ SONANDO.pause(); }catch(e){} SONANDO = null; }
+  if(!texto){ m.errorVoz = 'No hay nada que decir.'; return pintarChat(); }
+  if(U.voz_de === 'movil'){
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto); u.lang = 'es-ES';
+      const v = (speechSynthesis.getVoices() || []).find(x => x.name === U.voz_id); if(v) u.voice = v;
+      speechSynthesis.speak(u);
+    }catch(e){ m.errorVoz = 'Este navegador no tiene voz.'; pintarChat(); }
+    return;
+  }
+  const id = (U.voz_id || '').trim();
+  if(!id){ m.errorVoz = U.voz_de === 'elevenlabs' ? 'Elige una voz de ElevenLabs con «Cargar voces».' : 'Elige una voz.'; return pintarChat(); }
+  const p = {texto, voz: U.voz_de === 'gemini' ? 'gemini:' + id : U.voz_de === 'elevenlabs' ? 'eleven:' + id : id};
+  if(U.voz_de === 'gemini' && (U.voz_estilo || '').trim()) p.estilo = U.voz_estilo.trim();
+  if(U.voz_de === 'elevenlabs') p.modelo = U.voz_modelo;
+  const claveVoz = JSON.stringify(p);
+  if(!(m.voz && m.voz.clave === claveVoz)){
+    m.generandoVoz = true; pintarChat();
+    try{
+      const r = await fetch(IA + '/voz', {method:'POST', headers:{'Content-Type':'application/json'}, body:claveVoz});
+      if(!r.ok) throw new Error(await r.text() || ('error ' + r.status));
+      const blob = await r.blob();
+      if(m.voz) URL.revokeObjectURL(m.voz.url);
+      m.voz = {clave:claveVoz, url:URL.createObjectURL(blob)};
+    }catch(e){ m.errorVoz = 'No ha llegado la voz: ' + e.message; }
+    m.generandoVoz = false; pintarChat();
+    if(!m.voz || m.voz.clave !== claveVoz) return;
+  }
+  SONANDO = new Audio(m.voz.url); SONANDO.play().catch(() => {});
+}
 // Las preguntas que escribe la pieza ([pregunta: …]) se sacan del texto: salen como botones y no vuelven al modelo
 function separarPreguntas(texto){
   const preguntas = [], marca = /\[pregunta:\s*([^\]]*?)\s*\]/gi;
@@ -845,7 +977,7 @@ function separarPreguntas(texto){
     .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   return {texto: limpio, preguntas};
 }
-const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaMedios(), situacion(), alTerminar()].filter(Boolean).join('\n\n');
+const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaMedios(), dirigirVoz(), situacion(), alTerminar()].filter(Boolean).join('\n\n');
 function peticion(){
   // La memoria: los últimos N mensajes de la conversación (0, toda; el intermediario corta en 40)
   const n = U.memoria > 0 ? U.memoria : CHAT.length;
@@ -855,9 +987,9 @@ function peticion(){
 }
 function pintarChat(){
   const ft = fotoUrl();
-  $('chat').innerHTML = CHAT.length ? CHAT.map(m => m.role === 'user'
+  $('chat').innerHTML = CHAT.length ? CHAT.map((m, i) => m.role === 'user'
     ? `<div class="msg yo"><div class="t">${esc(m.content)}</div></div>`
-    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${m.error ? esc(m.content) : conMedios(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}${m.preguntas && m.preguntas.length ? `<div class="sugs">${m.preguntas.map(q => `<button type="button" class="sug secondary outline" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}${m.metaSug ? `<div class="meta">${esc(m.metaSug)}</div>` : ''}${m.cargandoSug ? '<div class="meta" aria-busy="true">Pensando las preguntas…</div>' : ''}${m.errorSug ? `<div class="meta falta">${esc(m.errorSug)}</div>` : ''}</div></div>`
+    : `<div class="msg${m.error ? ' error' : ''}">${ft ? `<img src="${esc(ft)}" alt="">` : ''}<div><div class="t">${m.error ? esc(m.content) : conMedios(m.content)}</div>${m.meta ? `<div class="meta">${esc(m.meta)}</div>` : ''}${m.preguntas && m.preguntas.length ? `<div class="sugs">${m.preguntas.map(q => `<button type="button" class="sug secondary outline" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}${m.metaSug ? `<div class="meta">${esc(m.metaSug)}</div>` : ''}${m.cargandoSug ? '<div class="meta" aria-busy="true">Pensando las preguntas…</div>' : ''}${m.errorSug ? `<div class="meta falta">${esc(m.errorSug)}</div>` : ''}${U.voz_activa && !m.error ? `<button type="button" class="escuchar secondary outline" data-i="${i}">${m.generandoVoz ? 'Generando la voz…' : 'Escuchar'}</button>` : ''}${m.errorVoz ? `<div class="meta falta">${esc(m.errorVoz)}</div>` : ''}</div></div>`
   ).join('') + (ENVIANDO ? '<p class="vacio" aria-busy="true">La pieza está pensando…</p>' : '')
     : '<p class="vacio">Escribe lo que diría el visitante. Para que empiece la pieza, escribe una acotación, por ejemplo «(Alguien se para delante)».</p>';
   $('chat').scrollTop = $('chat').scrollHeight;
@@ -917,7 +1049,9 @@ $('form').onsubmit = e => {
   responder();
 };
 // Tocar una pregunta sugerida es como si la dijera el visitante
-$('chat').onclick = e => { const b = e.target.closest('.sug'); if(!b || ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:b.dataset.q}); responder(); };
+$('chat').onclick = e => {
+  const v = e.target.closest('.escuchar'); if(v){ const m = CHAT[+v.dataset.i]; if(m && !m.generandoVoz) escuchar(m); return; }
+  const b = e.target.closest('.sug'); if(!b || ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:b.dataset.q}); responder(); };
 $('pregunta').onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('form').requestSubmit(); } };
 $('otra').onclick = () => {
   if(ENVIANDO) return; limpiar();

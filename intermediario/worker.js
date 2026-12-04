@@ -10,7 +10,11 @@
 //                temperatura (0 a 2) y conversaciones más largas. Devuelve además X-Uso (tokens) y X-Instrucciones: si
 //   POST /voz    {texto, voz}                      → audio mp3 de Mistral (Voxtral TTS 3)
 //   POST /voz    {texto, voz: 'gemini:Charon', estilo} → audio wav de Google (Gemini TTS); estilo, en lenguaje natural
+//   POST /voz    {texto, voz: 'eleven:<id>', modelo} → audio mp3 de ElevenLabs; modelo: eleven_v4 (por defecto), eleven_v4_turbo,
+//                                                     eleven_v3, eleven_multilingual_v2 o eleven_flash_v2_5. El texto va tal cual,
+//                                                     con sus acotaciones entre corchetes ([whispers]) si las lleva
 //   GET  /voces  ?language=es&gender=&query=       → lista de voces predefinidas de Mistral (JSON)
+//   GET  /voces  ?de=elevenlabs                    → las voces de la cuenta de ElevenLabs (JSON), solo desde el panel, con contraseña
 //   GET  /archivo  ?ruta=unidad/prompt.json         → el archivo tal cual está en GitHub ahora (sin esperar a Pages)
 //   GET  /iaph     ?ruta=busqueda/inmaterial/q=provincia_smv:Cádiz&rows=300
 //                                                   → la API de datos abiertos del IAPH (Guía Digital del Patrimonio Cultural de Andalucía),
@@ -27,6 +31,7 @@
 //   PERPLEXITY_API_KEY  (Secret)  la clave de la consola de Perplexity
 //   MISTRAL_API_KEY     (Secret)  la clave de la consola de Mistral
 //   GEMINI_API_KEY      (Secret)  la clave de Google AI Studio, para las voces «gemini:…»
+//   ELEVENLABS_API_KEY  (Secret)  la clave de ElevenLabs (elevenlabs.io › Developers › API Keys), para las voces «eleven:…»
 //   GITHUB_TOKEN        (Secret)  token «fine-grained» de GitHub, solo para este repositorio, con permiso Contents: Read and write
 //   PANEL_CLAVE         (Secret)  la contraseña del panel de creación
 //   IAPH_TOKEN          (Secret)  token de acceso de la tienda del IAPH (guiadigital.iaph.es/store › Applications › hello-heritage ›
@@ -62,6 +67,8 @@ const ORIGENES = 'https://alsase10x.github.io';
 const MAX_CUERPO = 60000;   // caracteres: la base de una pieza y unos pocos turnos caben de sobra
 const MAX_TURNOS = 12;
 const MAX_SALIDA = 1500;    // tokens de respuesta, contando lo que el modelo razona antes de escribir
+// Los modelos de voz de ElevenLabs que se pueden pedir
+const MODELOS_VOZ_ELEVEN = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3', 'eleven_multilingual_v2', 'eleven_flash_v2_5'];
 const MAX_VOZ = 3000;       // caracteres por locución (a 13 $ el millón, unos 4 céntimos como mucho)
 const REPO = 'alsase10X/neoars', RAMA = 'main';
 const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen en base64 cabe)
@@ -90,6 +97,16 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
 
     if (req.method === 'GET' && ruta === '/voces') {
+      // Las voces de la cuenta de ElevenLabs: solo el panel, con su contraseña
+      if (new URL(req.url).searchParams.get('de') === 'elevenlabs') {
+        if (!env.PANEL_CLAVE || (req.headers.get('X-Panel-Clave') || '') !== env.PANEL_CLAVE) return texto('Contraseña incorrecta', 401);
+        if (!env.ELEVENLABS_API_KEY) return texto('Falta la clave ELEVENLABS_API_KEY en Cloudflare', 500);
+        const r = await fetch('https://api.elevenlabs.io/v2/voices?page_size=100', {headers: {'xi-api-key': env.ELEVENLABS_API_KEY}});
+        if (!r.ok) return texto('ElevenLabs no ha respondido (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
+        const j = await r.json();
+        const voces = (j.voices || []).map(v => ({id: v.voice_id, nombre: v.name, categoria: v.category, desc: v.description || ''}));
+        return new Response(JSON.stringify(voces), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8'}});
+      }
       if (!env.MISTRAL_API_KEY) return texto('Falta la clave MISTRAL_API_KEY', 500);
       const q = new URL(req.url).searchParams, p = new URLSearchParams({type: 'preset', page_size: '100'});
       for (const k of ['language', 'gender', 'query']) if (q.get(k)) p.set(k, q.get(k).slice(0, 40));
@@ -189,7 +206,7 @@ export default {
     }
 
     // Abrir la dirección en el navegador sirve para comprobar que está bien montado
-    if (req.method === 'GET') return texto('artmedium-ia: texto ' + (env.PERPLEXITY_API_KEY ? 'listo' : 'sin clave') + ' · voz ' + (env.MISTRAL_API_KEY ? 'lista' : 'sin clave') + ' · voz Gemini ' + (env.GEMINI_API_KEY ? 'lista' : 'sin clave') + ' · panel ' + (env.PANEL_CLAVE && env.GITHUB_TOKEN ? 'listo' : 'sin clave') + ' · IAPH ' + (env.IAPH_TOKEN ? 'listo' : 'sin token'));
+    if (req.method === 'GET') return texto('artmedium-ia: texto ' + (env.PERPLEXITY_API_KEY ? 'listo' : 'sin clave') + ' · voz ' + (env.MISTRAL_API_KEY ? 'lista' : 'sin clave') + ' · voz Gemini ' + (env.GEMINI_API_KEY ? 'lista' : 'sin clave') + ' · voz ElevenLabs ' + (env.ELEVENLABS_API_KEY ? 'lista' : 'sin clave') + ' · panel ' + (env.PANEL_CLAVE && env.GITHUB_TOKEN ? 'listo' : 'sin clave') + ' · IAPH ' + (env.IAPH_TOKEN ? 'listo' : 'sin token'));
     if (req.method !== 'POST') return texto('Método no permitido', 405);
     if (!permitidos.includes(origen)) return texto('Origen no permitido', 403);
 
@@ -208,6 +225,21 @@ export default {
       if (!dicho) return texto('Falta el texto', 400);
       if (dicho.length > MAX_VOZ) return texto('Texto demasiado largo para una locución', 413);
       if (typeof datos.voz !== 'string' || !datos.voz || datos.voz.length > 80) return texto('Falta la voz', 400);
+      // Voces de ElevenLabs: «eleven:<id>», con su modelo. El texto va tal cual: con v4 y v3, las acotaciones entre corchetes dirigen la voz
+      if (datos.voz.startsWith('eleven:')) {
+        const id = datos.voz.slice(7);
+        if (!/^[\w-]{1,60}$/.test(id)) return texto('Falta la voz de ElevenLabs', 400);
+        const modeloVoz = datos.modelo == null ? MODELOS_VOZ_ELEVEN[0] : datos.modelo;
+        if (!MODELOS_VOZ_ELEVEN.includes(modeloVoz)) return texto('Modelo de voz no permitido', 400);
+        if (!env.ELEVENLABS_API_KEY) return texto('Falta la clave ELEVENLABS_API_KEY en Cloudflare', 500);
+        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${id}?output_format=mp3_44100_128`, {
+          method: 'POST',
+          headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json'},
+          body: JSON.stringify({text: dicho, model_id: modeloVoz})
+        });
+        if (!r.ok) return texto('ElevenLabs no ha respondido (' + r.status + '): ' + (await r.text()).slice(0, 300), r.status === 429 ? 429 : 502);
+        return new Response(await r.arrayBuffer(), {headers: {...cors, 'Content-Type': 'audio/mpeg'}});
+      }
       // Voces de Google: «gemini:Charon». El estilo (cómo habla) va aparte del texto, que se dice tal cual
       if (datos.voz.startsWith('gemini:')) {
         if (!env.GEMINI_API_KEY) return texto('Falta la clave GEMINI_API_KEY', 500);

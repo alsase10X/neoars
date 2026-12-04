@@ -98,6 +98,14 @@ Dentro de «Preguntas sugeridas», la unidad elige quién las escribe:
 
 Campos de la unidad: `sugerencias_modo` (`pieza` u `otra`), `sugerencias_prompt`, `sugerencias_modelo`, `sugerencias_contexto` (sí o no) y `sugerencias_mensajes`. En la app entrará con el paso 2.
 
+### La voz de la unidad (añadido el 4 de diciembre)
+
+Opción «Voz de la unidad» en la ficha, guardada con la unidad. Dentro: quién pone la voz (Gemini, Mistral, ElevenLabs o la del móvil), la voz (con «Cargar voces» para Mistral y ElevenLabs), el estilo en Gemini y el modelo de voz en ElevenLabs (eleven_v4 por defecto). Encendida, cada respuesta lleva «Escuchar» (a demanda; la misma respuesta con la misma voz no se vuelve a pagar).
+
+Con ElevenLabs v4, v4 turbo o v3, el interruptor «La pieza puede dirigir su voz» añade a las instrucciones un bloque editable (después de los medios, antes de «Ahora») que le dice que puede escribir acotaciones entre corchetes, en inglés, como [whispers]. En el panel se ven atenuadas; en la app no se verán; a la voz solo le llegan con esos modelos, y con cualquier otra voz se quitan antes de leer. Las marcas propias (`[imagen: …]`, `[audio: …]`, `[pregunta: …]`) nunca se leen.
+
+Campos: `voz_activa`, `voz_de`, `voz_id`, `voz_estilo`, `voz_modelo`, `voz_etiquetas`, `voz_etiquetas_texto`. El intermediario suma ElevenLabs a `/voz` (voces `eleven:<id>`, con `modelo`) y `GET /voces?de=elevenlabs` (con contraseña), con la clave `ELEVENLABS_API_KEY`.
+
 ### El panel
 
 **Pantalla de inicio**, al entrar:
