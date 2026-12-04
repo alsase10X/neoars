@@ -234,6 +234,12 @@ export default {
       // Texto (JSON) se manda tal cual; una imagen, ya en base64 con base64: true
       const base64 = d.base64 ? d.contenido : aBase64(d.contenido);
       if (/\.json$/.test(d.ruta)) { try { JSON.parse(d.contenido); } catch (e) { return texto('El contenido no es JSON válido', 400); } }
+      // Un logo SVG se sirve desde la misma dirección que el panel y la app: tiene que ser un SVG y nada en él puede ejecutarse
+      if (/\.svg$/.test(d.ruta)) {
+        let t = ''; try { t = new TextDecoder().decode(Uint8Array.from(atob(base64.replace(/\s/g, '')), c => c.charCodeAt(0))); } catch (e) {}
+        if (!/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(t) || /<script|<foreignObject|<iframe|<embed|<object|\bon[a-z]+\s*=|javascript:/i.test(t))
+          return texto('Ese SVG no vale: tiene que ser un SVG sencillo, sin código. Si no, sube el logo en PNG.', 400);
+      }
       // El sha del archivo actual, si existe: GitHub lo exige para cambiar un archivo y así no se pisa una versión que no se ha visto
       const previo = await gh(d.ruta);
       const sha = previo.ok ? (await previo.json()).sha : undefined;

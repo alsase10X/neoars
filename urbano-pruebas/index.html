@@ -1071,9 +1071,10 @@ async function cargarUnidad(){
   catch(e){ UNIDAD_ERROR = 'No se ha podido cargar la unidad. Revisa la conexión y vuelve a abrir la página.'; throw e; }
   if(!r.ok){ UNIDAD_ERROR = r.status === 404 ? (PREVIA ? 'No existe esa unidad.' : 'Esta unidad todavía no está publicada.') : 'No se ha podido cargar la unidad.'; throw new Error('unidad'); }
   const u = await r.json();
-  // Su cliente pone su logo y su presentación, como en sus grupos
-  if(u.cliente && /^[a-z0-9][\w-]*$/.test(u.cliente)) try{ const c = await fetch(`${API()}/cliente?id=${encodeURIComponent(u.cliente)}`).then(x => x.ok ? x.json() : null); if(c) marcaDeCliente(c); }catch(e){}
+  // Su cliente pone su logo y su presentación, como en sus grupos (se pide a la vez que se prepara la pieza)
+  const cli = u.cliente && /^[a-z0-9][\w-]*$/.test(u.cliente) ? fetch(`${API()}/cliente?id=${encodeURIComponent(u.cliente)}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
   const o = await obraDeUnidad({...u, id:UNIDAD_ID}, PREVIA);
+  const c = cli && await cli; if(c) marcaDeCliente(c);
   SALA = {nombre:u.nombre || UNIDAD_ID, d:'', obras:[o]};
   gruposDeUnidad();
 }
