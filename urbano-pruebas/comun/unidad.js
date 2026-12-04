@@ -1,0 +1,87 @@
+// Hello Heritage · lo que comparten el panel libre y la app.
+// Cómo se montan las instrucciones de una unidad y cómo se trata lo que responde: el mismo código en los dos sitios,
+// para que la pieza diga en la calle exactamente lo mismo que en el panel.
+(function(){
+  'use strict';
+  const SUG_PARTIDA = '## Al terminar\nCuando acabes de hablar, añade tres preguntas cortas que podría hacerte quien te escucha, nacidas de lo que acabas de contar. Escribe cada una en una línea aparte, así: [pregunta: ¿…?]';
+  const SUG_OTRA_PARTIDA = 'Delante de una escultura hay una persona que está hablando con ella. Por lo que acaba de oír, escribe tres preguntas cortas que esa persona podría hacerle ahora. Escribe solo las preguntas, una por línea.';
+  const ETIQ_PARTIDA = '## Cómo suena mi voz\nMi voz la pone un intérprete que entiende acotaciones entre corchetes, en inglés, delante de la frase a la que afectan, como [whispers], [sighs], [laughs softly] o [curious]. Las uso pocas veces, cuando el momento lo pide.';
+  // Con estos modelos de ElevenLabs la pieza puede dirigir su voz con acotaciones
+  const ETIQ_MODELOS = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3'];
+  // Lo que envía la app al pulsar «Empezar» (y el panel con «Empezar como en la app»)
+  const PRIMER_MENSAJE = '(Alguien se para delante.)';
+  // La voz que pone cada proveedor si no se elige otra; y la de la app cuando la unidad no tiene voz propia
+  const VOZ_DEF = {gemini:'Charon', mistral:'01a0f318-4afd-77a5-aa5e-f4d741c30187', elevenlabs:'', movil:''};
+  const VOZ_APP = {voz:'gemini:Charon', estilo:'Castilian Spanish accent from Spain.'};
+  // [whispers]: sin dos puntos ni números, para no confundirse con [imagen: …] ni [pregunta: …]
+  const ACOT = /\[[^\[\]:\d\n]{1,40}\]/g;
+  const MARCAS = /\[(imagen|audio|pregunta):[^\]]*\]/gi;
+
+  const conAcot = u => u.voz_de === 'elevenlabs' && ETIQ_MODELOS.includes(u.voz_modelo);
+
+  // Si la unidad tiene imágenes o audios: su lista y cómo usarlos
+  function listaMedios(u){
+    const l = u.medios || [];
+    if(!l.length) return '';
+    const hay = t => l.some(x => x.tipo === t);
+    const como = [hay('imagen') ? 'para enseñar una imagen, escribo su marca en la respuesta, así: [imagen: nombre]' : '',
+                  hay('audio') ? 'para que suene un audio, escribo su marca, así: [audio: nombre]' : ''].filter(Boolean).join('; ');
+    return '## Lo que puedo enseñar o hacer sonar\n' + como.charAt(0).toUpperCase() + como.slice(1) + '.\n'
+      + l.map(i => `- ${i.id} (${i.tipo}): ${i.descripcion || ''}${i.fuente ? ` (${i.fuente})` : ''}`).join('\n');
+  }
+  const dirigirVoz = u => u.voz_activa && conAcot(u) && u.voz_etiquetas && (u.voz_etiquetas_texto || '').trim() ? u.voz_etiquetas_texto.trim() : '';
+  const alTerminar = u => u.sugerencias && u.sugerencias_modo !== 'otra' && (u.sugerencias_texto || '').trim() ? u.sugerencias_texto.trim() : '';
+  // Las instrucciones de sistema, en este orden: identidad, contexto, medios, acotaciones, Ahora, Al terminar
+  function instrucciones(u, op = {}){
+    const ahora = (op.ahora || '').trim();
+    return [(u.identidad || '').trim(), (u.contexto || '').trim(), listaMedios(u), dirigirVoz(u), ahora ? '## Ahora\n' + ahora : '', alTerminar(u)].filter(Boolean).join('\n\n');
+  }
+  // La situación del visitante: fecha, hora, parte del día, que está delante y el idioma de su móvil
+  function situacionDeAhora(d = new Date(), lengua = (typeof navigator !== 'undefined' && navigator.language) || 'es'){
+    const h = d.getHours();
+    const parte = h < 6 ? 'Es de madrugada' : h < 12 ? 'Es por la mañana' : h < 15 ? 'Es mediodía' : h < 21 ? 'Es por la tarde' : 'Es de noche';
+    const fecha = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    let idioma = lengua;
+    try{ idioma = new Intl.DisplayNames(['es'], {type:'language'}).of(lengua.split('-')[0]); }catch(e){}
+    return `${fecha.charAt(0).toUpperCase() + fecha.slice(1)}, ${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}. ${parte}.\nLa persona ha escaneado mi QR y está delante de mí.\nSu móvil está en ${idioma}.`;
+  }
+  // Las preguntas que escribe la pieza ([pregunta: …]) se sacan del texto: salen como botones y no vuelven al modelo
+  function separarPreguntas(texto){
+    const preguntas = [], marca = /\[pregunta:\s*([^\]]*?)\s*\]/gi;
+    if(!marca.test(texto)) return {texto, preguntas};   // sin marcas, el texto queda tal cual
+    const limpio = String(texto).replace(marca, (m, q) => { if(q && preguntas.length < 6) preguntas.push(q); return ''; })
+      .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    return {texto: limpio, preguntas};
+  }
+  // Lo que devuelve la otra llamada de sugerencias: una pregunta por línea, sin numeración, viñetas ni marcas
+  function lineasPreguntas(texto){
+    return String(texto).split('\n').map(l => l.replace(/\[pregunta:\s*([^\]]*?)\s*\]/gi, '$1').replace(/^\s*(?:[-*•–]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 6);
+  }
+  // La otra llamada de sugerencias: su prompt, el contexto si se marca y la transcripción de los últimos mensajes
+  function peticionSugerencias(u, trozo){
+    const transcripcion = trozo.map(x => (x.role === 'user' ? 'Visitante: ' : 'Pieza: ') + x.content).join('\n\n');
+    const ins = [(u.sugerencias_prompt || SUG_OTRA_PARTIDA).trim(), u.sugerencias_contexto && (u.contexto || '').trim() ? '## Lo que sabe la escultura\n' + u.contexto.trim() : ''].filter(Boolean).join('\n\n');
+    return {instrucciones: ins, input: [{role:'user', content: transcripcion}], modelo: u.sugerencias_modelo || 'anthropic/claude-haiku-5-5', razonar: 'modelo', max_salida: 300, transcripcion};
+  }
+  const limpiar = s => s.replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n +/g, '\n').replace(/ +([.,;:!?])/g, '$1').trim();
+  // Lo que se lee en voz alta: sin las marcas; las acotaciones, solo si la voz las entiende
+  function textoParaVoz(u, t){
+    let s = String(t).replace(MARCAS, ' ');
+    if(!conAcot(u)) s = s.replace(ACOT, ' ');
+    return limpiar(s);
+  }
+  // Lo que se ve en la app: sin marcas ni acotaciones
+  const textoParaVer = t => limpiar(String(t).replace(MARCAS, ' ').replace(ACOT, ' '));
+  // La voz de la unidad, como la pide el intermediario; null es la del móvil. Sin voz propia, la de la app
+  function vozDe(u){
+    if(!u.voz_activa) return {...VOZ_APP};
+    const id = (u.voz_id || '').trim();
+    if(u.voz_de === 'movil') return null;
+    if(u.voz_de === 'gemini') return {voz:'gemini:' + (id || VOZ_DEF.gemini), estilo:(u.voz_estilo || '').trim()};
+    if(u.voz_de === 'mistral') return {voz: id || VOZ_DEF.mistral};
+    if(u.voz_de === 'elevenlabs') return id ? {voz:'eleven:' + id, modelo: u.voz_modelo || ETIQ_MODELOS[0]} : {...VOZ_APP};
+    return {...VOZ_APP};
+  }
+  window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
+    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe};
+})();
