@@ -20,7 +20,7 @@
 //   GET  /                                         → estado de las claves
 //
 // El panel manda la contraseña en la cabecera X-Panel-Clave. Solo se pueden guardar datos: los de unidad/, las piezas,
-// las reglas y la lista de urbano-pruebas/, y las imágenes de img/. Nunca código.
+// las reglas, las unidades y la lista de urbano-pruebas/, las imágenes de img/ y los audios de audio/. Nunca código.
 //
 // En Cloudflare (Settings › Variables and Secrets):
 //   PERPLEXITY_API_KEY  (Secret)  la clave de la consola de Perplexity
@@ -68,7 +68,7 @@ const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen e
 // Lo que se puede pedir a la API del IAPH: búsquedas, fichas, imágenes y municipios. Nada que escriba ni la lista entera del localizador
 const IAPH = 'https://guiadigital.iaph.es';
 const IAPH_OK = /^(busqueda\/(inmaterial|inmueble|mueble|paisaje|ruta|municipio|imagen)\/q=[^#]{1,400}|bien\/(inmueble|mueble|inmaterial)(\/enriquecido)?\/[\w-]+(\/[\w-]+)?|termino\/municipio\/[^/]{1,60}|municipio\/\d+|ruta\/\d+|paisaje\/\d+|repositorio\/imagen\/[\w-]+|localizador\/[\w-]+|tesauro(\/[\w.]+)?)$/;
-const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|unidades\.json|(piezas|reglas|unidades)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp))$/;
+const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|unidades\.json|(piezas|reglas|unidades)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
 
 export default {
   async fetch(req, env) {
