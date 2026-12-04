@@ -17,7 +17,15 @@ header.barra .acc{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end}
 header.barra label,header.barra button,header.barra select{margin:0;font-size:.85rem}
 header.barra select{padding-block:.35rem;width:auto;min-width:13rem}
 header.barra button{padding:.35rem .8rem}
-#filas{display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem}
+#filas,.filas{display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem}
+#inicio .cab{margin-top:1.6rem}
+.fila .av.logo{border-radius:.4rem;object-fit:contain;background:#fff;padding:.2rem}
+.ed{max-width:44rem}
+.ed label{font-size:.85rem}
+.ed textarea{field-sizing:content;min-height:5rem}
+#cLogoVer{display:flex;align-items:center;gap:.8rem;margin:.3rem 0 .6rem}
+#cLogoVer img{max-height:4.5rem;max-width:14rem;background:#fff;padding:.3rem;border-radius:.4rem;border:1px solid var(--pico-muted-border-color)}
+#cLogoVer button{width:auto;margin:0;padding:.2rem .65rem;font-size:.8rem}
 .fila{display:flex;flex-wrap:wrap;gap:.6rem .9rem;align-items:center;padding:.6rem .8rem;border:1px solid var(--pico-muted-border-color);border-radius:var(--pico-border-radius)}
 .fila .av{width:3.2rem;height:3.2rem;border-radius:50%;object-fit:cover;flex:none;background:var(--pico-muted-border-color);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
 .fila .info{flex:1;min-width:12rem}
@@ -118,6 +126,29 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
     </header>
     <div class="cab"><h2>Unidades</h2></div>
     <div id="filas"></div>
+    <div class="cab"><h2>Clientes</h2><button type="button" class="secondary outline" id="nuevoCliente">Nuevo cliente</button></div>
+    <p class="nota" style="margin:.2rem 0 0">Quien encarga las piezas. Su logo y su presentación salen en la app, en los grupos de sus piezas.</p>
+    <div class="filas" id="clientes"></div>
+  </section>
+
+  <!-- ======================= Un cliente ======================= -->
+  <section id="clienteEd" class="ed" hidden>
+    <header class="barra">
+      <h1 id="cTitulo">Cliente</h1>
+      <div class="acc">
+        <button type="button" class="secondary" id="cInicio">← Inicio</button>
+        <button type="button" id="cGuardar">Guardar</button>
+        <button type="button" class="secondary outline" id="cBorrar">Borrar</button>
+      </div>
+    </header>
+    <label>Nombre <input id="cNombre" autocomplete="off" placeholder="Ayuntamiento de Pamplona"></label>
+    <label for="cLogo">Logo</label>
+    <div id="cLogoVer"></div>
+    <input type="file" id="cLogo" accept="image/svg+xml,image/png,image/jpeg,image/webp">
+    <p class="nota">SVG, PNG, JPG o WebP, de menos de 1 MB. Mejor con fondo transparente.</p>
+    <label>Presentación <textarea id="cPres" rows="3" placeholder="Un proyecto del Ayuntamiento de Pamplona para…"></textarea></label>
+    <p class="nota">Unas líneas que la app enseña junto al logo.</p>
+    <p class="estado" id="cEstado"></p>
   </section>
 
   <div id="editor" hidden>
@@ -666,17 +697,31 @@ async function duplicar(datos, boton){
   finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
 }
 $('duplicar').onclick = () => { if(!U.id){ alert('Guarda antes esta unidad para poder duplicarla.'); return; } duplicar(U, $('duplicar')); };
+// Borra un archivo del repositorio (si ya no estaba, no pasa nada)
+async function borrarArchivo(ruta, mensaje){
+  const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
+  const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta, mensaje})});
+  if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
+  if(!r.ok && r.status !== 404) throw new Error(await r.text());
+}
+// Las listas de clientes y de grupos (urbano-pruebas/<nombre>.json, {<nombre>:[…]}): se releen justo antes de cambiarlas.
+// Si no se pueden leer, se parte de la que ya tiene el panel
+async function cambiarListaDe(nombre, cambia, mensaje, actual){
+  let l = null, sha = null;
+  try{ const f = await leerArchivo(`${RAIZ}${nombre}.json`); if(f){ l = f.datos; sha = f.sha; } }catch(e){}
+  l = (l && Array.isArray(l[nombre])) ? l : {[nombre]: (actual || []).slice()};
+  cambia(l[nombre]);
+  await guardarArchivo(`${RAIZ}${nombre}.json`, aJSON(l), mensaje, sha);
+  return l[nombre];
+}
 // Borrar: el archivo de la unidad, su versión publicada (la app deja de abrirla) y su línea de la lista.
 // Sus imágenes y audios se quedan en el repositorio (otras copias pueden usarlos)
 async function borrarUnidad(id, nombre, publicada, boton){
   if(!confirm(`¿Borrar la unidad «${nombre}»?${publicada ? ' Está publicada: dejará de oírse en la app.' : ''} Sus imágenes y audios se quedan en el repositorio.`)) return false;
   if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
   try{
-    const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
-    const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}unidades/${id}.json`, mensaje:`Panel libre: borra ${nombre}`})});
-    if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
-    if(!r.ok && r.status !== 404) throw new Error(await r.text());
-    try{ await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}publicadas/${id}.json`, mensaje:`Panel libre: retira ${nombre}`})}); }catch(e){}
+    await borrarArchivo(`${RAIZ}unidades/${id}.json`, `Panel libre: borra ${nombre}`);
+    try{ await borrarArchivo(`${RAIZ}publicadas/${id}.json`, `Panel libre: retira ${nombre}`); }catch(e){}
     await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${nombre} de la lista`);
     st.set(kB(id), null); delete EXTRA[id];
     return true;
@@ -1169,16 +1214,115 @@ function pintarClientes(){
 }
 $('cliente').onchange = () => { U.cliente = $('cliente').value; cambio(); };
 
+/* ======================= Los clientes ======================= */
+// Cada cliente en urbano-pruebas/clientes/<id>.json: {id, nombre, logo, presentacion}; su logo en img/clientes/<id>.<ext>
+let C = {id:''}, CSHA = null, CLOGO = null, CGUARD = '';
+const LOGOS = {};   // los logos recién subidos, para verlos mientras GitHub Pages tarda en servirlos
+const logoUrl = ruta => LOGOS[ruta] || '../../' + ruta;
+const EXT_LOGO = {'image/svg+xml':'svg', 'image/png':'png', 'image/jpeg':'jpg', 'image/webp':'webp'};
+const unidadesDe = id => LISTA.filter(e => e.cliente === id).length;
+function clienteFila(c){
+  const ini = esc((c.nombre || c.id).charAt(0).toUpperCase()), n = unidadesDe(c.id);
+  const logo = c.logo ? `<img class="av logo" src="${esc(logoUrl(c.logo))}" alt="" data-ini="${ini}" onerror="const s = document.createElement('span'); s.className = 'av'; s.textContent = this.dataset.ini; this.replaceWith(s)">` : `<span class="av">${ini}</span>`;
+  return `<div class="fila" data-id="${esc(c.id)}">${logo}<div class="info"><b>${esc(c.nombre || c.id)}</b><small>${n ? n + (n === 1 ? ' unidad' : ' unidades') : 'Ninguna unidad todavía'}</small></div>
+    <div class="acc"><button type="button" data-a="abrir">Abrir</button><button type="button" class="secondary outline" data-a="borrar">Borrar</button></div></div>`;
+}
+function pintarClientesInicio(){
+  $('clientes').innerHTML = CLIENTES.length ? CLIENTES.map(clienteFila).join('') : '<p class="nota" style="margin:0">Ningún cliente todavía.</p>';
+}
+$('nuevoCliente').onclick = () => { location.hash = 'nuevo-cliente'; };
+$('clientes').onclick = async ev => {
+  const b = ev.target.closest('button[data-a]'); if(!b) return;
+  const id = b.closest('.fila').dataset.id, c = CLIENTES.find(x => x.id === id); if(!c) return;
+  if(b.dataset.a === 'abrir') location.hash = 'c=' + id;
+  else if(await borrarCliente(id, c.nombre || id, b)) pintarClientesInicio();
+};
+async function abrirCliente(id){
+  C = {id:'', nombre:'', logo:'', presentacion:''}; CSHA = null; CLOGO = null; $('cLogo').value = ''; $('cEstado').textContent = '';
+  if(id){
+    let f = null;
+    try{ f = await leerArchivo(`${RAIZ}clientes/${id}.json`); }catch(e){}
+    if(f){ C = {...C, ...f.datos, id}; CSHA = f.sha; }
+    else try{ const r = await fetch(`${IA}/cliente?id=${encodeURIComponent(id)}`); if(r.ok) C = {...C, ...(await r.json()), id}; else $('cEstado').textContent = 'No se ha encontrado este cliente.'; }catch(e){ $('cEstado').textContent = 'No se ha podido leer este cliente.'; }
+  }
+  $('cNombre').value = C.nombre || ''; $('cPres').value = C.presentacion || '';
+  CGUARD = JSON.stringify(datosCliente());
+  pintarCliente();
+}
+const datosCliente = () => ({id:C.id, nombre:$('cNombre').value.trim(), logo:CLOGO ? '(nuevo)' : (C.logo || ''), presentacion:$('cPres').value.trim()});
+function pintarCliente(){
+  $('cTitulo').textContent = C.id ? 'Cliente · ' + (C.nombre || C.id) : 'Cliente nuevo';
+  const src = CLOGO ? CLOGO.url : C.logo ? logoUrl(C.logo) : '';
+  $('cLogoVer').innerHTML = src ? `<img src="${esc(src)}" alt="Logo"><button type="button" class="secondary outline" id="cLogoQuitar">Quitar el logo</button>` : '<span class="nota" style="margin:0">Sin logo.</span>';
+  if(src) $('cLogoQuitar').onclick = () => { CLOGO = null; C.logo = ''; $('cLogo').value = ''; pintarCliente(); };
+}
+$('cLogo').onchange = () => {
+  const f = $('cLogo').files[0]; if(!f) return;
+  const ext = EXT_LOGO[f.type];
+  if(!ext){ alert('El logo tiene que ser SVG, PNG, JPG o WebP.'); $('cLogo').value = ''; return; }
+  if(f.size > 1000000){ alert('El logo pesa demasiado: tiene que ser de menos de 1 MB.'); $('cLogo').value = ''; return; }
+  const lector = new FileReader();
+  lector.onload = () => { CLOGO = {url:lector.result, datos:lector.result.split(',')[1], ext}; pintarCliente(); };
+  lector.readAsDataURL(f);
+};
+$('cGuardar').onclick = async () => {
+  const nombre = $('cNombre').value.trim();
+  if(!nombre){ alert('Ponle un nombre al cliente.'); return; }
+  const nuevo = !C.id, id = C.id || slug(nombre);
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  if(nuevo && CLIENTES.some(c => c.id === id)){ alert('Ya hay un cliente con ese nombre.'); return; }
+  const b = $('cGuardar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    let logo = C.logo || '';
+    if(CLOGO){
+      logo = `img/clientes/${id}.${CLOGO.ext}`;
+      await guardarArchivo(logo, CLOGO.datos, `Panel libre: logo de ${nombre}`, undefined, true);
+      LOGOS[logo] = CLOGO.url;
+    }
+    const datos = {id, nombre, logo, presentacion:$('cPres').value.trim()};
+    const r = await guardarArchivo(`${RAIZ}clientes/${id}.json`, aJSON(datos), `Panel libre: cliente ${nombre}`, nuevo ? 'nuevo' : CSHA);
+    CLIENTES = await cambiarListaDe('clientes', l => { const e = l.find(c => c.id === id); if(e) e.nombre = nombre; else l.push({id, nombre}); }, 'Panel libre: lista de clientes', CLIENTES);
+    C = datos; CSHA = r.sha; CLOGO = null; $('cLogo').value = ''; CGUARD = JSON.stringify(datosCliente());
+    if(location.hash !== '#c=' + id) history.replaceState(null, '', '#c=' + id);
+    pintarCliente();
+    $('cEstado').textContent = 'Guardado ahora (GitHub Pages tarda un minuto en servirlo).';
+  }catch(e){ alert('No se ha guardado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+$('cInicio').onclick = () => { if(JSON.stringify(datosCliente()) !== CGUARD && !confirm('Hay cambios sin guardar en este cliente. ¿Salir igualmente?')) return; location.hash = ''; };
+// Borrar: su archivo y su línea de la lista. Su logo se queda en el repositorio; las unidades que lo tenían se quedan sin él en la app
+async function borrarCliente(id, nombre, boton){
+  const n = unidadesDe(id);
+  if(!confirm(`¿Borrar el cliente «${nombre}»?${n ? ` Lo ${n === 1 ? 'tiene una unidad, que dejará' : `tienen ${n} unidades, que dejarán`} de enseñar su logo y su presentación.` : ''}`)) return false;
+  if(boton){ boton.setAttribute('aria-busy', 'true'); boton.disabled = true; }
+  try{
+    await borrarArchivo(`${RAIZ}clientes/${id}.json`, `Panel libre: borra el cliente ${nombre}`);
+    CLIENTES = await cambiarListaDe('clientes', l => { const i = l.findIndex(c => c.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita a ${nombre} de los clientes`, CLIENTES);
+    return true;
+  }catch(e){ alert('No se ha borrado: ' + e.message); return false; }
+  finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
+}
+$('cBorrar').onclick = async () => {
+  if(!C.id){ location.hash = ''; return; }
+  if(await borrarCliente(C.id, C.nombre || C.id, $('cBorrar'))){ C = {id:''}; location.hash = ''; }
+};
+
 /* ======================= El inicio ======================= */
-// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad>, su editor; #nueva, una unidad nueva
+// La dirección dice qué se ve: sin nada, el inicio; #u=<unidad> o #nueva, una unidad; #c=<cliente> o #nuevo-cliente, un cliente
 const EXTRA = {};   // lo que no está en la lista (unidades guardadas antes): avatar, modelo y publicación, leídos de la propia unidad
-function vista(){ const h = decodeURIComponent(location.hash.slice(1)); return h === 'nueva' ? {editor:true, id:''} : h.startsWith('u=') ? {editor:true, id:h.slice(2)} : {editor:false}; }
+function vista(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  return h === 'nueva' ? {que:'unidad', id:''} : h.startsWith('u=') ? {que:'unidad', id:h.slice(2)}
+    : h === 'nuevo-cliente' ? {que:'cliente', id:''} : h.startsWith('c=') ? {que:'cliente', id:h.slice(2)} : {que:'inicio'};
+}
 let EN_EDITOR = false;
 async function mostrar(){
   const v = vista();
-  $('inicio').hidden = v.editor; $('editor').hidden = !v.editor;
-  if(v.editor){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; iniciarMapaUbi(); }
-  else { EN_EDITOR = false; await pintarInicio(); }
+  $('inicio').hidden = v.que !== 'inicio'; $('editor').hidden = v.que !== 'unidad'; $('clienteEd').hidden = v.que !== 'cliente';
+  if(v.que === 'unidad'){ if(!EN_EDITOR || v.id !== (U.id || '')) await abrir(v.id); EN_EDITOR = true; iniciarMapaUbi(); return; }
+  EN_EDITOR = false;
+  if(v.que === 'cliente'){ if(v.id !== (C.id || '') || !v.id) await abrirCliente(v.id); }
+  else await pintarInicio();
 }
 $('aInicio').onclick = () => { location.hash = ''; };
 $('nuevaInicio').onclick = () => { location.hash = 'nueva'; };
@@ -1200,6 +1344,7 @@ async function pintarInicio(){
   await cargarLista();
   $('filas').innerHTML = LISTA.length ? LISTA.map(filaHTML).join('') : '<p class="nota">Todavía no hay ninguna unidad. Empieza con «Nueva unidad».</p>';
   LISTA.filter(e => !e.guardada && !EXTRA[e.id]).forEach(completar);
+  await cargarClientes(); pintarClientesInicio();
 }
 // Las unidades guardadas antes de que la lista llevara estos datos: se leen una vez
 async function completar(e){
