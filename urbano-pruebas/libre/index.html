@@ -52,6 +52,10 @@ form.pregunta textarea{margin:0;field-sizing:content;min-height:2.6rem;max-heigh
 form.pregunta button{margin:0;width:auto;padding:.5rem 1rem}
 .mandos{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0}
 .mandos button{margin:0;width:auto;padding:.3rem .7rem;font-size:.82rem}
+.sit{margin-bottom:.7rem}
+.sit label{font-size:.88rem;margin:0}
+.sit textarea{margin:.4rem 0;font-size:.85rem;field-sizing:content;min-height:3.6rem}
+.sit button{margin:0;width:auto;padding:.2rem .6rem;font-size:.78rem;flex:none}
 .frag{border-top:1px solid var(--pico-muted-border-color);padding:.55rem 0}
 .medio{display:flex;gap:.7rem;align-items:flex-start;border-top:1px solid var(--pico-muted-border-color);padding:.55rem 0}
 .medio img{width:4.5rem;height:4.5rem;object-fit:cover;border-radius:var(--pico-border-radius);background:#222;flex:none}
@@ -84,6 +88,8 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
     <div class="acc">
       <label>Unidad <select id="unidad"></select></label>
       <button type="button" class="secondary outline" id="nueva">Nueva unidad</button>
+      <button type="button" class="secondary outline" id="duplicar">Duplicar</button>
+      <button type="button" class="secondary outline" id="borrar">Borrar</button>
       <button type="button" id="guardar">Guardar la unidad</button>
     </div>
   </header>
@@ -156,6 +162,13 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
 
     <!-- ======================= Probar ======================= -->
     <section class="probar">
+      <div class="sit">
+        <label><input type="checkbox" id="conSit" role="switch"> Situación del visitante</label>
+        <div id="sitCaja" hidden>
+          <textarea id="sit" rows="3" placeholder="Viernes, 4 de diciembre de 2026, 21:40. Es de noche y llueve.&#10;La persona ha escaneado mi QR y está delante de mí.&#10;Su móvil está en español."></textarea>
+          <span style="display:flex;gap:.5rem;align-items:center"><button type="button" class="secondary outline" id="sitAhora">Rellenar con lo de ahora</button><span class="nota" style="margin:0">Va al final de las instrucciones, como «## Ahora». Cámbialo para simular otra hora, lluvia o que llega desde el mapa.</span></span>
+        </div>
+      </div>
       <div class="chat" id="chat"></div>
       <form class="pregunta" id="form">
         <textarea id="pregunta" rows="1" placeholder="Lo que dice el visitante… (Intro envía; Mayús+Intro, salto de línea)"></textarea>
@@ -498,6 +511,48 @@ $('guardar').onclick = async () => {
 };
 $('unidad').onchange = e => abrir(e.target.value);
 $('nueva').onclick = () => abrir('');
+// Duplicar: una unidad nueva con todo lo de esta (las imágenes y audios se comparten, no se copian), guardada al momento
+$('duplicar').onclick = async () => {
+  if(!U.id){ alert('Guarda antes esta unidad para poder duplicarla.'); return; }
+  const nombre = (window.prompt('Nombre de la copia', U.nombre + ' (copia)') || '').trim(); if(!nombre) return;
+  const id = slug(nombre);
+  if(!id){ alert('El nombre necesita alguna letra o número.'); return; }
+  if(LISTA.some(u => u.id === id)){ alert('Ya hay una unidad con ese nombre.'); return; }
+  const b = $('duplicar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const copia = {...JSON.parse(JSON.stringify(U)), id, nombre, actualizada: hoy()};
+    await guardarArchivo(`${RAIZ}unidades/${id}.json`, aJSON(copia), `Panel libre: ${nombre} (copia de ${U.nombre})`, 'nuevo');
+    await cambiarLista(l => l.push({id, nombre}), 'Panel libre: lista de unidades');
+    await abrir(id);
+  }catch(e){ alert('No se ha duplicado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+// Borrar: el archivo de la unidad y su línea de la lista. Sus imágenes y audios se quedan en el repositorio (otras copias pueden usarlos)
+$('borrar').onclick = async () => {
+  if(!U.id){ if(confirm('¿Descartar esta unidad sin guardar?')){ st.set(kB(''), null); abrir(''); } return; }
+  if(!confirm(`¿Borrar la unidad «${U.nombre}»? Sus imágenes y audios se quedan en el repositorio.`)) return;
+  const b = $('borrar'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try{
+    const c = clave(true); if(!c) throw new Error('Sin contraseña no se puede borrar.');
+    const r = await fetch(`${IA}/archivo`, {method:'DELETE', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify({ruta:`${RAIZ}unidades/${U.id}.json`, mensaje:`Panel libre: borra ${U.nombre}`})});
+    if(r.status === 401){ st.set('am.panel.clave', null); throw new Error('Contraseña incorrecta.'); }
+    if(!r.ok && r.status !== 404) throw new Error(await r.text());
+    const id = U.id;
+    await cambiarLista(l => { const i = l.findIndex(u => u.id === id); if(i >= 0) l.splice(i, 1); }, `Panel libre: quita ${U.nombre} de la lista`);
+    st.set(kB(id), null);
+    await abrir('');
+  }catch(e){ alert('No se ha borrado: ' + e.message); }
+  finally{ b.removeAttribute('aria-busy'); b.disabled = false; }
+};
+// La lista de unidades se relee justo antes de cambiarla, para no pisar otra unidad añadida mientras tanto
+async function cambiarLista(cambia, mensaje){
+  let l = null, sha = null;
+  try{ const f = await leerArchivo(RAIZ + 'unidades.json'); if(f){ l = f.datos; sha = f.sha; } }catch(e){}
+  l = (l && Array.isArray(l.unidades)) ? l : {unidades: LISTA.slice()};
+  cambia(l.unidades);
+  await guardarArchivo(RAIZ + 'unidades.json', aJSON(l), mensaje, sha);
+  LISTA = l.unidades; pintarLista();
+}
 
 /* ======================= Medios disponibles de la unidad: imágenes y audios ======================= */
 // Se suben al momento: las imágenes a img/unidades/<unidad>/<nombre>.jpg y los audios a audio/unidades/<unidad>/<nombre>.<ext>.
@@ -681,7 +736,23 @@ function listaMedios(){
   return '## Lo que puedo enseñar o hacer sonar\n' + como.charAt(0).toUpperCase() + como.slice(1) + '.\n'
     + l.map(i => `- ${i.id} (${i.tipo}): ${i.descripcion || ''}${i.fuente ? ` (${i.fuente})` : ''}`).join('\n');
 }
-const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaMedios()].filter(Boolean).join('\n\n');
+// La situación del visitante: opcional, se guarda en este navegador (no en la unidad) y va al final, como «## Ahora»
+const situacion = () => ($('conSit').checked && $('sit').value.trim()) ? '## Ahora\n' + $('sit').value.trim() : '';
+function situacionDeAhora(){
+  const d = new Date(), h = d.getHours();
+  const parte = h < 6 ? 'Es de madrugada' : h < 12 ? 'Es por la mañana' : h < 15 ? 'Es mediodía' : h < 21 ? 'Es por la tarde' : 'Es de noche';
+  const fecha = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  let idioma = navigator.language || 'es';
+  try{ idioma = new Intl.DisplayNames(['es'], {type:'language'}).of(idioma.split('-')[0]); }catch(e){}
+  return `${fecha.charAt(0).toUpperCase() + fecha.slice(1)}, ${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}. ${parte}.\nLa persona ha escaneado mi QR y está delante de mí.\nSu móvil está en ${idioma}.`;
+}
+$('conSit').checked = st.get('am.libre.conSit') === '1';
+$('sit').value = st.get('am.libre.sit') || '';
+$('sitCaja').hidden = !$('conSit').checked;
+$('conSit').onchange = () => { st.set('am.libre.conSit', $('conSit').checked ? '1' : null); $('sitCaja').hidden = !$('conSit').checked; if($('conSit').checked && !$('sit').value.trim()){ $('sit').value = situacionDeAhora(); st.set('am.libre.sit', $('sit').value); } };
+$('sit').oninput = () => st.set('am.libre.sit', $('sit').value);
+$('sitAhora').onclick = () => { $('sit').value = situacionDeAhora(); st.set('am.libre.sit', $('sit').value); };
+const instrucciones = () => [U.identidad.trim(), U.contexto.trim(), listaMedios(), situacion()].filter(Boolean).join('\n\n');
 function peticion(){
   // La memoria: los últimos N mensajes de la conversación (0, toda; el intermediario corta en 40)
   const n = U.memoria > 0 ? U.memoria : CHAT.length;
