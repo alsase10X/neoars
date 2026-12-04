@@ -1,0 +1,13 @@
+// Configuración para que Cloudflare publique el intermediario desde GitHub (Workers Builds).
+// En Cloudflare: artmedium-ia › Settings › Builds › Connect, rama main, ruta «intermediario».
+// Las claves (secrets) no van aquí: siguen en Cloudflare y no se tocan al publicar.
+{
+  "name": "artmedium-ia",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-08",
+  // Conserva las variables de texto puestas en el panel de Cloudflare (MODELO, RAZONAR, ORIGENES…)
+  "keep_vars": true,
+  // La dirección de siempre (artmedium-ia.alberto-studio76.workers.dev) sigue activa; las de vista previa, apagadas, como ahora
+  "workers_dev": true,
+  "preview_urls": false
+}
