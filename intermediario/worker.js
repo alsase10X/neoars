@@ -38,6 +38,9 @@
 //   ORIGENES            (Text, opcional)  webs que pueden llamarlo, separadas por comas
 //
 // Sin herramientas: el modelo no busca en la web y responde solo con la base de la pieza que le manda la página.
+//
+// Se publica solo: Cloudflare (Workers Builds) lo despliega cada vez que cambia main en GitHub, con wrangler.jsonc.
+// No hace falta copiarlo a mano en el editor de Cloudflare.
 
 const MODELO = 'anthropic/claude-haiku-5-5';
 // Los modelos que puede pedir la página, y solo estos: así nadie puede usar el intermediario con uno caro
