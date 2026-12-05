@@ -424,6 +424,8 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
         <div id="sitCaja" hidden>
           <textarea id="sit" rows="3" placeholder="Viernes, 4 de diciembre de 2026, 21:40. Es de noche y llueve.&#10;La persona ha escaneado mi QR y está delante de mí.&#10;Su móvil está en español."></textarea>
           <span style="display:flex;gap:.5rem;align-items:center"><button type="button" class="secondary outline" id="sitAhora">Rellenar con lo de ahora</button><span class="nota" style="margin:0">Va al final de las instrucciones, como «## Ahora». Cámbialo para simular otra hora, lluvia o que llega desde el mapa.</span></span>
+          <label><input type="checkbox" id="conTiempo" role="switch"> Y el tiempo que hace junto a la pieza</label>
+          <p class="nota" id="tiempoNota">Temperatura, cielo, viento y si es de día o de noche, en el punto del mapa de la pieza (sin punto, no se añade). La app lo pide al abrir la pieza, mientras se ve la portada, así que no retrasa la primera respuesta. Datos de Open-Meteo (licencia CC BY 4.0), gratis solo para uso no comercial: para vender, su plan de pago o AEMET.</p>
         </div>
       </div>
       <div class="sit">
@@ -645,7 +647,7 @@ Encargo, realización, traslados y restauraciones.
 const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) || GUIAS[k][0];
 
 /* ======================= Estado ======================= */
-const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:'', ubicacion:null, cliente:''});
+const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, ahora_tiempo:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:'', ubicacion:null, cliente:''});
 let U = VACIA();          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
@@ -733,7 +735,7 @@ function pintarFicha(){
   $('conTemp').checked = U.temperatura != null;
   $('temp').value = U.temperatura != null ? U.temperatura : 1;
   $('memoria').value = U.memoria || 0;
-  $('conSit').checked = !!U.ahora; $('sitCaja').hidden = !U.ahora;
+  $('conSit').checked = !!U.ahora; $('sitCaja').hidden = !U.ahora; $('conTiempo').checked = !!U.ahora_tiempo;
   $('conSug').checked = !!U.sugerencias; $('sugTexto').value = U.sugerencias_texto || ''; $('sugCaja').hidden = !U.sugerencias;
   $('sugPrompt').value = U.sugerencias_prompt || ''; $('sugModelo').value = modeloDe(U.sugerencias_modelo).id; $('sugContexto').checked = !!U.sugerencias_contexto; $('sugMensajes').value = U.sugerencias_mensajes || 0; pintarModoSug();
   pintarVoz();
@@ -1119,11 +1121,18 @@ $('frCancelar').onclick = () => formFragmento(null);
 const listaMedios = () => AM_UNIDAD.listaMedios(U);
 // La situación del visitante: opcional, se guarda en este navegador (no en la unidad) y va al final, como «## Ahora»
 // La situación del visitante: se activa en cada unidad (se guarda con ella); el texto para simularla se queda en este navegador
-const situacionDeAhora = () => AM_UNIDAD.situacionDeAhora();
+// Con «el tiempo que hace», lo de ahora incluye el tiempo en el punto del mapa de la pieza, como lo recibiría en la app
+async function tiempoAhora(){
+  if(!U.ahora_tiempo || !tienePunto(U)) return null;
+  try{ const t = await fetch(`${IA}/tiempo?lat=${U.ubicacion.lat}&lng=${U.ubicacion.lng}`).then(r => r.ok ? r.json() : null); return t && typeof t.temperatura === 'number' ? t : null; }catch(e){ return null; }
+}
+const situacionDeAhora = async () => AM_UNIDAD.situacionDeAhora(undefined, undefined, await tiempoAhora());
+const rellenarSit = async () => { $('sit').value = await situacionDeAhora(); st.set('am.libre.sit', $('sit').value); };
 $('sit').value = st.get('am.libre.sit') || '';
-$('conSit').onchange = () => { U.ahora = $('conSit').checked; $('sitCaja').hidden = !U.ahora; if(U.ahora && !$('sit').value.trim()){ $('sit').value = situacionDeAhora(); st.set('am.libre.sit', $('sit').value); } cambio(); };
+$('conSit').onchange = () => { U.ahora = $('conSit').checked; $('sitCaja').hidden = !U.ahora; if(U.ahora && !$('sit').value.trim()) rellenarSit(); cambio(); };
+$('conTiempo').onchange = () => { U.ahora_tiempo = $('conTiempo').checked; cambio(); rellenarSit(); };
 $('sit').oninput = () => st.set('am.libre.sit', $('sit').value);
-$('sitAhora').onclick = () => { $('sit').value = situacionDeAhora(); st.set('am.libre.sit', $('sit').value); };
+$('sitAhora').onclick = rellenarSit;
 // Las preguntas sugeridas: opcionales, con su texto guardado en la unidad; van las últimas
 const {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, VOZ_DEF, ACOT, separarPreguntas, lineasPreguntas} = AM_UNIDAD;
 const alTerminar = () => AM_UNIDAD.alTerminar(U);
