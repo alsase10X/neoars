@@ -602,18 +602,18 @@ dd a{text-decoration:underline;text-underline-offset:2px}
 /* ---------- Expressive (Material 3 Expressive) ---------- */
 :root[data-plantilla=expressive]{
   --fuente:"Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;
-  --peso-titulos:640; --peso-titulos-2:580; --track-titulos:-.018em;
+  /* Títulos sobrios, como Google Arts & Culture: sin redondear y con peso normal (400 los grandes, 500 los nombres
+     de listas y tarjetas, que en la calle necesitan algo más de cuerpo). Antes: 640/580 con el eje ROND a 100 */
+  --peso-titulos:400; --peso-titulos-2:500; --track-titulos:-.01em;
   /* Superficie tonal: el color de la obra (--halo, en la pieza) o el del texto, mezclado con el fondo */
   --tonal:color-mix(in srgb,var(--halo,var(--fg)) 14%,var(--bg)); --tonal-2:color-mix(in srgb,var(--halo,var(--fg)) 22%,var(--bg));
   --muelle:cubic-bezier(.34,1.45,.64,1);
 }
-/* Títulos redondeados (eje ROND) y con tamaño óptico; el texto de lectura, sin redondear */
-:root[data-plantilla=expressive] h1,:root[data-plantilla=expressive] .carrT,:root[data-plantilla=expressive] .who b,:root[data-plantilla=expressive] .obt b,
-:root[data-plantilla=expressive] .mcard b,:root[data-plantilla=expressive] .tjT b,:root[data-plantilla=expressive] .num,:root[data-plantilla=expressive] .cap.preg{font-variation-settings:"ROND" 100}
 :root[data-plantilla=expressive] .cap{font-weight:500;letter-spacing:-.008em}
 :root[data-plantilla=expressive] .cap.preg{font-weight:620}
 :root[data-plantilla=expressive] .ans{font-weight:420}
 :root[data-plantilla=expressive] .num{font-weight:600}
+:root[data-plantilla=expressive] .who b{font-weight:var(--peso-titulos-2)}
 :root[data-plantilla=expressive] .b1,:root[data-plantilla=expressive] #empezar,:root[data-plantilla=expressive] .carrB{font-weight:600;letter-spacing:.005em}
 /* Botones tonales en lugar de con filete */
 :root[data-plantilla=expressive] .b2,:root[data-plantilla=expressive] .b3,:root[data-plantilla=expressive] .pasar,:root[data-plantilla=expressive] .mcard .acc a,
