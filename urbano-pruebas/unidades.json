@@ -12,6 +12,15 @@
    "ubicada": false,
    "cliente": "",
    "guardada": "2026-12-04T21:00:00Z"
+  },
+  {
+   "id": "monumento-al-encierro",
+   "nombre": "Monumento al Encierro",
+   "avatar": "img/calle/encierro.jpg",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-05T13:55:28.618Z"
   }
  ]
 }
