@@ -10,6 +10,10 @@
   const ETIQ_MODELOS = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3'];
   // Lo que envía la app al pulsar «Empezar» (y el panel con «Empezar como en la app»)
   const PRIMER_MENSAJE = '(Alguien se para delante.)';
+  // Con la entrada como llamada (pestaña App), la pieza llama al móvil de quien ha escaneado su QR; esto es lo que envía
+  // la app al pulsar «Contestar». La unidad es la misma: solo cambia cómo empieza
+  const PRIMER_MENSAJE_LLAMADA = '(Alguien se ha parado delante y ha escaneado tu QR. Le has llamado al móvil y acaba de contestar.)';
+  const primerMensaje = entrada => entrada === 'llamada' ? PRIMER_MENSAJE_LLAMADA : PRIMER_MENSAJE;
   // La voz que pone cada proveedor si no se elige otra; y la de la app cuando la unidad no tiene voz propia
   const VOZ_DEF = {gemini:'Charon', mistral:'01a0f318-4afd-77a5-aa5e-f4d741c30187', elevenlabs:'', movil:''};
   const VOZ_APP = {voz:'gemini:Charon', estilo:'Castilian Spanish accent from Spain.'};
@@ -86,6 +90,6 @@
   // GPT-6.1 Sol y GPT-6 Luna, solo sin razonar. Los demás (Claude, Astra, Argon) no la reciben aunque la unidad la tenga
   const TEMP_SI = /^(google\/gemini-3\.8-flash|xai\/grok-4\.7)$/, TEMP_SIN_RAZONAR = /^openai\/gpt-6(\.1)?-(sol|luna)$/;
   const temperatura = u => typeof u.temperatura === 'number' && (TEMP_SI.test(u.modelo || '') || (TEMP_SIN_RAZONAR.test(u.modelo || '') && u.razonar === 'none')) ? u.temperatura : null;
-  window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
+  window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, PRIMER_MENSAJE_LLAMADA, primerMensaje, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
     dirigirVoz, alTerminar, instrucciones, situacionDeAhora, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe, temperatura};
 })();
