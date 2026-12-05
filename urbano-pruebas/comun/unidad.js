@@ -40,14 +40,34 @@
     const ahora = (op.ahora || '').trim();
     return [(u.identidad || '').trim(), (u.contexto || '').trim(), listaMedios(u), dirigirVoz(u), ahora ? '## Ahora\n' + ahora : '', alTerminar(u)].filter(Boolean).join('\n\n');
   }
-  // La situación del visitante: fecha, hora, parte del día, que está delante y el idioma de su móvil
-  function situacionDeAhora(d = new Date(), lengua = (typeof navigator !== 'undefined' && navigator.language) || 'es'){
+  // El tiempo que hace junto a la pieza (opción de «Situación del visitante»), en una línea. Llega del intermediario (/tiempo):
+  // {temperatura, codigo (WMO), viento (km/h), dia, sale, pone (hora local)}. La luz se calcula con la salida y la puesta del sol
+  const CIELO = {0:'el cielo está despejado', 1:'está casi despejado', 2:'hay algunas nubes', 3:'está nublado', 45:'hay niebla', 48:'hay niebla',
+    51:'llovizna', 53:'llovizna', 55:'llovizna', 56:'cae llovizna helada', 57:'cae llovizna helada', 61:'llueve un poco', 63:'llueve', 65:'llueve con fuerza',
+    66:'cae lluvia helada', 67:'cae lluvia helada', 71:'nieva un poco', 73:'nieva', 75:'nieva con fuerza', 77:'caen granos de nieve',
+    80:'hay chubascos débiles', 81:'hay chubascos', 82:'hay chubascos fuertes', 85:'hay chubascos de nieve', 86:'hay chubascos de nieve',
+    95:'hay tormenta', 96:'hay tormenta con granizo', 99:'hay tormenta con granizo'};
+  function lineaDelTiempo(t, d = new Date()){
+    if(!t || typeof t.temperatura !== 'number' || !isFinite(t.temperatura)) return '';
+    const cielo = CIELO[t.codigo], v = +t.viento || 0;
+    let s = `Hace ${Math.round(t.temperatura)} °C` + (cielo ? ` y ${cielo}` : '') + (v >= 39 ? ', con viento fuerte' : v >= 20 ? ', con viento' : '') + '.';
+    const min = h => /^\d\d:\d\d$/.test(h || '') ? +h.slice(0, 2) * 60 + +h.slice(3) : null;
+    const ya = d.getHours() * 60 + d.getMinutes(), sale = min(t.sale), pone = min(t.pone);
+    if(sale != null && ya < sale) s += ` Aún no ha amanecido: el sol sale a las ${t.sale}.`;
+    else if(pone != null && ya >= pone) s += ` Ya ha anochecido: el sol se puso a las ${t.pone}.`;
+    else if(pone != null && pone - ya <= 45) s += ` Está atardeciendo: el sol se pone a las ${t.pone}.`;
+    else if(pone != null) s += ` El sol se pondrá a las ${t.pone}.`;
+    return s;
+  }
+  // La situación del visitante: fecha, hora, parte del día, el tiempo (si se pide), que está delante y el idioma de su móvil
+  function situacionDeAhora(d = new Date(), lengua = (typeof navigator !== 'undefined' && navigator.language) || 'es', tiempo = null){
     const h = d.getHours();
     const parte = h < 6 ? 'Es de madrugada' : h < 12 ? 'Es por la mañana' : h < 15 ? 'Es mediodía' : h < 21 ? 'Es por la tarde' : 'Es de noche';
     const fecha = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
     let idioma = lengua;
     try{ idioma = new Intl.DisplayNames(['es'], {type:'language'}).of(lengua.split('-')[0]); }catch(e){}
-    return `${fecha.charAt(0).toUpperCase() + fecha.slice(1)}, ${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}. ${parte}.\nLa persona ha escaneado mi QR y está delante de mí.\nSu móvil está en ${idioma}.`;
+    const cielo = lineaDelTiempo(tiempo, d);
+    return `${fecha.charAt(0).toUpperCase() + fecha.slice(1)}, ${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}. ${parte}.${cielo ? '\n' + cielo : ''}\nLa persona ha escaneado mi QR y está delante de mí.\nSu móvil está en ${idioma}.`;
   }
   // Las preguntas que escribe la pieza ([pregunta: …]) se sacan del texto: salen como botones y no vuelven al modelo
   function separarPreguntas(texto){
@@ -91,5 +111,5 @@
   const TEMP_SI = /^(google\/gemini-3\.8-flash|xai\/grok-4\.7)$/, TEMP_SIN_RAZONAR = /^openai\/gpt-6(\.1)?-(sol|luna)$/;
   const temperatura = u => typeof u.temperatura === 'number' && (TEMP_SI.test(u.modelo || '') || (TEMP_SIN_RAZONAR.test(u.modelo || '') && u.razonar === 'none')) ? u.temperatura : null;
   window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, PRIMER_MENSAJE_LLAMADA, primerMensaje, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
-    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe, temperatura};
+    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, lineaDelTiempo, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe, temperatura};
 })();

@@ -1793,8 +1793,21 @@ function preparar(){
   $('inicio').hidden = false; $('flujo').hidden = true; $('abajo').hidden = true;
   $('obraV').classList.remove('sonando', 'pausado', 'mirando');
   pintarEntrada();
+  if(OBRA._unidad) pedirTiempo(OBRA._unidad);
   anillo(0, 0); estado();
 }
+// El tiempo que hace junto a la pieza («Situación del visitante» › el tiempo que hace, con su punto en el mapa): se pide al
+// abrirla, mientras se ve la portada o la llamada, y va en «## Ahora» si ha llegado a tiempo. Si falla, la pieza no lo sabe y ya está
+const TIEMPOS = {};
+function pedirTiempo(u){
+  const p = u.ubicacion;
+  if(!(u.ahora && u.ahora_tiempo && p && typeof p.lat === 'number' && typeof p.lng === 'number') || TIEMPOS[u.id] === 'pidiendo') return;
+  TIEMPOS[u.id] = 'pidiendo';
+  fetch(`${API()}/tiempo?lat=${p.lat}&lng=${p.lng}`).then(r => r.ok ? r.json() : null)
+    .then(t => { TIEMPOS[u.id] = t && typeof t.temperatura === 'number' ? t : null; })
+    .catch(() => { TIEMPOS[u.id] = null; });
+}
+const tiempoDe = u => { const t = TIEMPOS[u.id]; return t && t !== 'pidiendo' ? t : null; };
 const conVisitaAparte = () => SUBT && U && U.caps[0] && U.caps[0].k === 'presenta' && U.caps.length > 1;
 function segVisita(){ const v = U.caps.filter(C => C.k !== 'presenta'); return v.reduce((a, C) => a + (C.au ? C.au.a - C.au.de : C.palabras/2.5), 0) + v.length*1.2 + v.filter(C => C.k === 'pregunta').length*espPregunta()/1000; }
 // v3: la segunda puerta de la portada. La visita entera, sin la presentación corta; al acabar, la conversación
@@ -2633,7 +2646,7 @@ async function preguntarUnidad(q, abre = false){
   if(abre && dots.previousElementSibling && dots.previousElementSibling.classList.contains('you')) dots.previousElementSibling.remove();
   const aviso = m => { dots.remove(); U.pensando = false; $('lineas').insertAdjacentHTML('beforeend', `<div class="ans"><p>${esc(m)}</p></div>`); sugerencias(); estado(); };
   const u = OBRA._unidad, ctl = U.ctl = new AbortController(), t0 = performance.now(), api = CONFIG.api.replace(/\/+$/, '');
-  const cuerpo = {unidad:u.id, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}), input:[...U.chat, {role:'user', content:q}]};
+  const cuerpo = {unidad:u.id, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora(undefined, undefined, tiempoDe(u)) : ''}), input:[...U.chat, {role:'user', content:q}]};
   if(OBRA._previa) cuerpo.previa = true;
   const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;   // solo si el modelo la acepta, como en el panel
   traza({tipo:'envio', q, unidad:u.id, turnos:cuerpo.input});

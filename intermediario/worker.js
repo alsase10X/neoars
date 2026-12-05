@@ -309,6 +309,32 @@ export default {
       return new Response(resp.body, {status: resp.status, headers: h});
     }
 
+    // El tiempo que hace junto a una pieza, para «Situación del visitante» (opción «el tiempo que hace»). La app lo pide al abrir
+    // la pieza, mientras se ve la portada. Se guarda 30 minutos por punto, redondeado a unos 1 km. Servicio: Open-Meteo, sin clave,
+    // gratis solo para uso no comercial (licencia CC BY 4.0); para vender, su plan de pago o AEMET. La app solo ve este formato
+    if (req.method === 'GET' && ruta === '/tiempo') {
+      if (!permitidos.includes(origen)) return texto('Origen no permitido', 403);
+      const q = new URL(req.url).searchParams, lat = parseFloat(q.get('lat')), lng = parseFloat(q.get('lng'));
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return texto('Faltan lat y lng', 400);
+      const destino = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}`
+        + '&current=temperature_2m,weather_code,wind_speed_10m,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1';
+      const cache = caches.default, clave = new Request(destino);
+      let resp = await cache.match(clave);
+      if (!resp) {
+        let a;
+        try { a = await fetch(destino); } catch (e) { return texto('Open-Meteo no ha respondido: ' + e.message, 502); }
+        if (!a.ok) return texto('Open-Meteo no ha respondido (' + a.status + ')', 502);
+        const d = await a.json().catch(() => ({})), c = d.current || {}, hora = s => (s || '').slice(11, 16);
+        const t = {temperatura: Math.round(c.temperature_2m), codigo: c.weather_code, viento: Math.round(c.wind_speed_10m), dia: c.is_day === 1,
+          sale: hora(d.daily && d.daily.sunrise && d.daily.sunrise[0]), pone: hora(d.daily && d.daily.sunset && d.daily.sunset[0]), fuente: 'Open-Meteo'};
+        resp = new Response(JSON.stringify(t), {headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800'}});
+        await cache.put(clave, resp.clone());
+      }
+      const h = new Headers(resp.headers);
+      for (const [k, v] of Object.entries(cors)) h.set(k, v);
+      return new Response(resp.body, {status: resp.status, headers: h});
+    }
+
     // Abrir la dirección en el navegador sirve para comprobar que está bien montado
     if (req.method === 'GET') return texto('artmedium-ia: texto ' + (env.PERPLEXITY_API_KEY ? 'listo' : 'sin clave') + ' · voz ' + (env.MISTRAL_API_KEY ? 'lista' : 'sin clave') + ' · voz Gemini ' + (env.GEMINI_API_KEY ? 'lista' : 'sin clave') + ' · voz ElevenLabs ' + (env.ELEVENLABS_API_KEY ? 'lista' : 'sin clave') + ' · panel ' + (env.PANEL_CLAVE && env.GITHUB_TOKEN ? 'listo' : 'sin clave') + ' · IAPH ' + (env.IAPH_TOKEN ? 'listo' : 'sin token'));
     if (req.method !== 'POST') return texto('Método no permitido', 405);
