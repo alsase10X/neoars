@@ -197,6 +197,10 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
             <label>Cristal <select id="aCristal"><option value="plano">Plano</option><option value="transparente">Transparente</option><option value="tintado">Tintado</option></select></label>
             <p class="nota">Botones y cristal solo cambian con la plantilla ADN: las otras traen los suyos.</p>
           </fieldset>
+          <fieldset><legend>La entrada a cada pieza</legend>
+            <label>Al abrir una pieza desde su QR <select id="aEntrada"><option value="empezar">Botón «Empezar»</option><option value="llamada">La pieza te llama: llamada entrante</option></select></label>
+            <p class="nota">Con la llamada, la pieza aparece llamando con su avatar y su nombre, como en Talking Statues; al pulsar «Contestar» empieza la conversación y la pieza sabe que le han contestado. «Ahora no» deja el botón de siempre. Desde un grupo se entra siempre con el botón. El móvil no puede sonar ni vibrar hasta que se toca la pantalla: la llamada se ve, no se oye. Para probarla sin guardar, añade <code>&amp;entrada=llamada</code> a la dirección de una pieza.</p>
+          </fieldset>
           <fieldset><legend>Los grupos</legend>
             <label>Cómo se enseñan las piezas <select id="aIndice"><option value="lista">Lista</option><option value="carrusel">Carrusel: una pieza cada vez</option><option value="mapa-carrusel">Mapa y carrusel, en una pantalla</option><option value="mapa-tarjetas">Mapa y una tarjeta por pieza</option></select></label>
             <p class="nota">Si el grupo es «Solo lista», no sale mapa en ninguno.</p>
@@ -450,7 +454,7 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
       <div class="mandos">
         <button type="button" class="secondary outline" id="otra">Otra respuesta</button>
         <button type="button" class="secondary outline" id="reiniciar">Nueva conversación</button>
-        <button type="button" class="secondary outline" id="empezarApp" title="Envía lo mismo que la app al pulsar «Empezar»">Empezar como en la app</button>
+        <button type="button" class="secondary outline" id="empezarApp" title="Envía lo mismo que la app al empezar: «Empezar» o, con la entrada como llamada de la pestaña App, «Contestar»">Empezar como en la app</button>
       </div>
       <details id="enviado">
         <summary>Ver lo que se ha enviado</summary>
@@ -1340,7 +1344,19 @@ $('otra').onclick = () => {
   if(CHAT.length && CHAT[CHAT.length - 1].role === 'user') responder();
 };
 $('reiniciar').onclick = () => { if(ENVIANDO) return; CHAT = []; pintarChat(); };
-$('empezarApp').onclick = () => { if(ENVIANDO) return; limpiar(); CHAT.push({role:'user', content:AM_UNIDAD.PRIMER_MENSAJE}); responder(); };
+// Lo mismo que la app al empezar: con la entrada como llamada (pestaña App, lo guardado), el mensaje de «Contestar»
+let ENTRADA_APP = null;
+async function entradaApp(){
+  if(AJ) return AJ.entrada === 'llamada' ? 'llamada' : 'empezar';
+  if(!ENTRADA_APP) try{ const a = await fetch(`${IA}/app`, {cache:'no-store'}).then(r => r.ok ? r.json() : {}); ENTRADA_APP = a && a.entrada === 'llamada' ? 'llamada' : 'empezar'; }catch(e){ return 'empezar'; }
+  return ENTRADA_APP;
+}
+$('empezarApp').onclick = async () => {
+  if(ENVIANDO) return;
+  const m = AM_UNIDAD.primerMensaje(await entradaApp());
+  if(ENVIANDO) return;
+  limpiar(); CHAT.push({role:'user', content:m}); responder();
+};
 
 /* ======================= Dónde está y de quién ======================= */
 // El punto de la pieza (para el mapa de sus grupos) y su cliente (su logo y su presentación en la app)
@@ -1739,7 +1755,7 @@ function pestana(t){
 /* ======================= La pestaña App: el aspecto general ======================= */
 // Se guarda en urbano-pruebas/app.json y la app lo pide al intermediario (GET /app). La vista previa es la app de verdad
 // en un marco: se le mandan los ajustes que se están editando y los aplica al momento
-const APP_FABRICA = {plantilla:'expressive', disposicion:'abajo', avatar:'normal', botones:'rectos', cristal:'plano', indice:'lista', mapa:{estilo:'auto', marcadores:'avatar', agrupar:true}};
+const APP_FABRICA = {plantilla:'expressive', disposicion:'abajo', avatar:'normal', botones:'rectos', cristal:'plano', indice:'lista', entrada:'empezar', mapa:{estilo:'auto', marcadores:'avatar', agrupar:true}};
 let AJ = null, AJ_SHA = null, AJ_GUARD = '', AJ_CARGANDO = null;
 async function abrirAjustes(){
   if(!AJ) await (AJ_CARGANDO || (AJ_CARGANDO = (async () => {
@@ -1749,13 +1765,13 @@ async function abrirAjustes(){
     d = d || {}; AJ_SHA = f ? f.sha : null;
     AJ = {...APP_FABRICA, ...d, mapa:{...APP_FABRICA.mapa, ...(d.mapa || {})}};
     $('aPlantilla').value = AJ.plantilla; $('aDisp').value = AJ.disposicion; $('aAvatar').value = AJ.avatar; $('aBotones').value = AJ.botones; $('aCristal').value = AJ.cristal;
-    $('aIndice').value = AJ.indice; $('aEstilo').value = AJ.mapa.estilo; $('aMarcadores').value = AJ.mapa.marcadores; $('aAgrupar').checked = AJ.mapa.agrupar !== false;
+    $('aIndice').value = AJ.indice; $('aEntrada').value = AJ.entrada === 'llamada' ? 'llamada' : 'empezar'; $('aEstilo').value = AJ.mapa.estilo; $('aMarcadores').value = AJ.mapa.marcadores; $('aAgrupar').checked = AJ.mapa.agrupar !== false;
     AJ_GUARD = JSON.stringify(ajustesApp()); cambioAjustes();
   })()));
   pintarVer();
 }
 const ajustesApp = () => ({plantilla:$('aPlantilla').value, disposicion:$('aDisp').value, avatar:$('aAvatar').value, botones:$('aBotones').value, cristal:$('aCristal').value,
-  indice:$('aIndice').value, mapa:{estilo:$('aEstilo').value, marcadores:$('aMarcadores').value, agrupar:$('aAgrupar').checked}});
+  indice:$('aIndice').value, entrada:$('aEntrada').value, mapa:{estilo:$('aEstilo').value, marcadores:$('aMarcadores').value, agrupar:$('aAgrupar').checked}});
 function cambioAjustes(){
   $('aBotones').disabled = $('aCristal').disabled = $('aPlantilla').value !== 'adn';
   $('aEstado').textContent = AJ && JSON.stringify(ajustesApp()) !== AJ_GUARD ? 'Hay cambios sin guardar: la vista previa ya los enseña.' : '';
