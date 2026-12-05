@@ -1,0 +1,14 @@
+{
+ "grupos": [
+  {
+   "id": "testa",
+   "nombre": "Testa",
+   "tema": "",
+   "cliente": "",
+   "unidades": [
+    "monumento-a-los-fueros",
+    "monumento-al-encierro"
+   ]
+  }
+ ]
+}
