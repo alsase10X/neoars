@@ -1,0 +1,11 @@
+{
+ "id": "testa",
+ "nombre": "Testa",
+ "tema": "",
+ "vista": "ambas",
+ "cliente": "",
+ "unidades": [
+  "monumento-a-los-fueros",
+  "monumento-al-encierro"
+ ]
+}
