@@ -30,4 +30,8 @@ Antes, como contexto que no le hace hablar: si la unidad tiene «Situación del 
 
 El prompt del agente vive en ElevenLabs (identidad y contexto de la unidad, más la sección «Al teléfono»). Sin servidor: el agente es público, así que cualquiera con su identificador gasta minutos de la cuenta. Antes de la calle: agente privado con un permiso por llamada desde el intermediario, límites de gasto, el agente como campo de cada unidad y «Publicar» que actualice su prompt.
 
+## Pruebas
+
+`pruebas/app_llamada.py` (Python y Playwright: `pip install playwright && playwright install chromium`) prueba la app con el intermediario y la librería de ElevenLabs simulados, sin gastar minutos: contestar, colgar, volver a llamar, llamada perdida, que cuelgue la pieza, sin intermediario, sin agente, sin publicar, sin micrófono y los subtítulos con la voz. Se lanza desde cualquier sitio con `python3 urbano-pruebas/llamada/pruebas/app_llamada.py`; con `--capturas <carpeta>` guarda además las pantallas en dos tamaños de móvil, y con `CHROME=<ruta>` usa otro Chrome.
+
 No se registra: lo que se dice en la llamada solo se guarda mientras la página está abierta (para volver a llamar). Las piezas con las que se ha hablado se apuntan en este móvil, igual que en la app de pantalla, para el «Has conocido X de N» de sus grupos.
