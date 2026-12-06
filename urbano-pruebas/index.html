@@ -160,6 +160,55 @@ h1{font-size:clamp(2.1rem,9vw,3.1rem);font-family:var(--fuente-titulos);font-wei
 .ll-x:focus-visible .ll-c{outline:3px solid var(--fg);outline-offset:4px}
 #llamada:not([hidden]) ~ #zonaSello{display:none}
 @media (prefers-reduced-motion:reduce){ .ll-onda,.ll-s .ini-s,.ll-x.si .ll-c{animation:none!important} .ll-onda{opacity:.25;transform:scale(1.12)} }
+/* Durante la llamada (como «Dial an Artist» de Google Arts & Culture): el retrato, en qué está, el nombre, subtítulos y colgar.
+   Nada más: ni la cabecera ni la conversación de siempre, que sigue debajo y vuelve al colgar */
+#enLlamada{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding-block:20px calc(20px + env(safe-area-inset-bottom,0px));text-align:center}
+#enLlamada[hidden]{display:none}
+#obraV.en-llamada .top,#obraV.en-llamada #flujo,#obraV.en-llamada #inicio,#obraV.en-llamada #llamada{display:none!important}
+#obraV.en-llamada:not(.escribiendo) #abajo{display:none!important}
+#obraV.en-llamada.escribiendo #abajo>:not(#askF){display:none!important}
+.el-r{position:relative;display:grid;place-items:center;background:none;border:0;padding:0;color:inherit;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.el-r .ini-s{display:block;position:relative;z-index:1;width:min(56vw,34vh,240px);transition:transform .45s var(--muelle,ease)}
+.el-r:focus-visible{outline:3px solid var(--fg);outline-offset:10px}
+.el-onda{position:absolute;inset:0;border-radius:50%;border:2px solid var(--fg);opacity:0}
+.el-halo{position:absolute;inset:-7px;border-radius:50%;border:3px solid transparent;opacity:0;transition:opacity .3s}
+/* Llamando: ondas, como al sonar. Hablando: ondas suaves. Escuchando: el halo con el color de la pieza. Pensando: el halo gira */
+#enLlamada[data-estado=llamando] .el-onda{animation:llOnda 2.4s ease-out infinite}
+#enLlamada[data-estado=llamando] .el-onda.dos{animation-delay:1.2s}
+#enLlamada[data-estado=hablando] .el-onda{animation:elHabla 1.8s ease-out infinite}
+#enLlamada[data-estado=hablando] .el-onda.dos{animation-delay:.9s}
+@keyframes elHabla{0%{transform:scale(1);opacity:.28}100%{transform:scale(1.22);opacity:0}}
+#enLlamada[data-estado=escuchando] .el-halo{opacity:1;border-color:var(--halo,var(--acento));animation:halo 1.6s ease-in-out infinite;box-shadow:0 0 30px 8px color-mix(in srgb,var(--halo,var(--acento)) 55%,transparent)}
+#enLlamada[data-estado=escuchando] .ini-s{transform:scale(1.03)}
+#enLlamada[data-estado=pensando] .el-halo{opacity:.9;border-top-color:var(--halo,var(--acento));animation:elGira 1.1s linear infinite}
+@keyframes elGira{to{transform:rotate(360deg)}}
+.el-estado{margin:0;min-height:1.4em;font-size:1rem;color:color-mix(in srgb,var(--fg) 78%,transparent)}
+#elSub[hidden]{display:none}
+.el-b{display:flex;align-items:flex-start;gap:28px;margin-top:4px}
+.el-x{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;color:var(--fg);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.el-c{height:60px;display:grid;place-items:center;transition:transform .3s var(--muelle,ease),background .2s}
+.el-c svg{width:26px;height:26px}
+.el-c.sub{width:68px;border-radius:20px;background:color-mix(in srgb,var(--halo,var(--fg)) 22%,var(--bg))}
+.el-c.sub svg{fill:none;stroke:currentColor;stroke-width:1.8}
+#elSubB[aria-checked=false] .el-c.sub{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fg) 35%,transparent)}
+#elSubB[aria-checked=true] .tachado{display:none}
+.el-c.colgar{width:120px;border-radius:30px;background:#E5484D;color:#fff}
+.el-c.colgar svg{fill:currentColor;width:34px;height:34px}
+.el-x:active .el-c{transform:scale(.94)}
+.el-x:focus-visible .el-c{outline:3px solid var(--fg);outline-offset:4px}
+/* Los subtítulos: solo lo que va diciendo, abajo, y lo anterior se desvanece por arriba */
+.el-cap{width:100%;max-width:34ch;height:calc(1.4em*5);margin:6px auto 0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;font-size:1.12rem;line-height:1.4;color:color-mix(in srgb,var(--fg) 90%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 1.6em);mask-image:linear-gradient(transparent,#000 1.6em)}
+.el-cap[hidden]{display:flex;visibility:hidden}
+.el-pista{font-size:.95rem;color:color-mix(in srgb,var(--fg) 62%,transparent)}
+@media (max-height:700px){ #enLlamada{gap:12px} .el-cap{height:calc(1.4em*3)} }
+@media (prefers-reduced-motion:reduce){ #enLlamada .el-onda,#enLlamada .el-halo{animation:none!important} #enLlamada[data-estado=llamando] .el-onda,#enLlamada[data-estado=hablando] .el-onda{opacity:.25;transform:scale(1.12)} }
+/* Al colgar: cuánto ha durado, lo que ha enseñado y sus grupos, al final de la conversación */
+.finLlamada{display:flex;flex-direction:column;gap:12px;padding-top:18px;border-top:1px solid var(--hair)}
+.fl-t{margin:0;font-weight:700}
+.fl-h{margin:6px 0 0;font-size:.85rem;font-weight:600;color:var(--muted)}
+.fl-ims{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.fl-im{flex:none;width:96px;height:96px;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--panel);cursor:pointer}
+.fl-im img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* El relato y la conversación, como un solo texto que crece hacia abajo */
 #flujo{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
@@ -798,6 +847,18 @@ dd a{text-decoration:underline;text-underline-offset:2px}
           <button class="ll-x no" id="llNo" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span>Ahora no</span></button>
           <button class="ll-x si" id="llSi" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span><span>Contestar</span></button>
         </div>
+      </div>
+
+      <!-- Durante la llamada: el retrato (tocarlo es hablar, o interrumpir), en qué está, el nombre, subtítulos y colgar -->
+      <div id="enLlamada" class="col" data-estado="llamando" hidden>
+        <button class="el-r" id="elRetrato" type="button" aria-label="Hablar"><span class="el-onda" aria-hidden="true"></span><span class="el-onda dos" aria-hidden="true"></span><span class="el-halo" aria-hidden="true"></span><span class="ini-s"><img id="elImg" alt=""></span></button>
+        <p class="el-estado" id="elEstado" aria-live="polite">Llamando…</p>
+        <div class="ll-t"><b id="elNom"></b><span id="elSub"></span></div>
+        <div class="el-b">
+          <button class="el-x" id="elSubB" type="button" role="switch" aria-checked="true"><span class="el-c sub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.4 10.3a2.2 2.2 0 1 0 0 3.4M16.9 10.3a2.2 2.2 0 1 0 0 3.4"/><path class="tachado" d="M3 3l18 18"/></svg></span><span>Subtítulos</span></button>
+          <button class="el-x" id="elColgar" type="button"><span class="el-c colgar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span>Colgar</span></button>
+        </div>
+        <div class="el-cap" id="elCap"></div>
       </div>
 
       <div id="flujo" hidden><div class="col" id="lineas" aria-live="polite"></div><div class="col" id="porvenir" aria-hidden="true" hidden></div></div>
@@ -1752,7 +1813,7 @@ $('salaAtras').onclick = () => { if(GEO.vista === 'mapa') verVista('lista'); cer
 /* ======================= Abrir una obra (como al escanear su código) ======================= */
 function abrir(id){
   const o = SALA.obras.find(x => x.id === id); if(!o) return;
-  if(U){ parar(); U.playing = false; }
+  if(U){ quitarLlamada(); parar(); U.playing = false; }
   OBRA = o; KEY = (V2 ? 'am.sala2.' : 'am.sala.') + id + '.';
   const meds = Object.keys(OBRA.mediadores), vis = Object.keys(OBRA.visitas);
   P = {guia:store.get('guia', vozDefecto(meds)), perfil:store.get('perfil', vis[0])};
@@ -1852,8 +1913,88 @@ function pintarEntrada(){
   if(antes) $('inicio').hidden = ll;
   $('obraV').classList.toggle('llamando', ll);
 }
-$('llSi').onclick = () => { LLAMADA_HECHA = true; CONTESTADA = true; $('llamada').hidden = true; $('obraV').classList.remove('llamando'); $('empezar').onclick(); };
+$('llSi').onclick = () => { LLAMADA_HECHA = true; CONTESTADA = true; $('llamada').hidden = true; $('obraV').classList.remove('llamando'); entrarEnLlamada(); $('empezar').onclick(); };
 $('llNo').onclick = () => { LLAMADA_HECHA = true; pintarEntrada(); $('empezar').focus(); };
+
+/* ======================= Durante la llamada ======================= */
+// Al contestar, la conversación es una llamada (como «Dial an Artist» de Google Arts & Culture): el retrato, en qué está,
+// el nombre, subtítulos y colgar. La unidad y lo que se le envía no cambian; cambia lo que se ve: ni preguntas sugeridas
+// ni imágenes mientras dura (lo que enseñe sale al colgar), y al acabar de hablar escucha sola. Tocar el retrato es hablar
+// (o interrumpirla). La conversación de siempre sigue escribiéndose debajo, oculta, y es lo que se ve al colgar
+const LL = {inicio:0, vozAntes:null, auto:false, dicho:false};
+const ESTADOS_LL = {llamando:'Llamando…', hablando:'Hablando…', escuchando:'Escuchando…', pensando:'Pensando…', espera:'Toca para hablar'};
+const ETIQ_LL = {llamando:'Espera a que conteste', hablando:'Interrumpir y hablar', escuchando:'Dejar de escuchar', pensando:'Espera a que conteste', espera:'Hablar'};
+function entrarEnLlamada(){
+  U.llamada = true; Object.assign(LL, {inicio:Date.now(), auto:false, dicho:false});
+  LL.vozAntes = G.voz; G.voz = true;   // una llamada sin voz no tiene sentido (no se guarda: al colgar vuelve lo que hubiera)
+  $('elImg').src = OBRA.img; $('elImg').style.objectPosition = encuadrePos(OBRA);
+  $('elNom').textContent = OBRA.titulo;
+  const dir = (OBRA.lugar && OBRA.lugar.dir) || OBRA.dir || ''; $('elSub').textContent = dir; $('elSub').hidden = !dir;
+  $('elCap').innerHTML = Object.keys(OBRA.imagenes || {}).length ? '<span class="el-pista">Lo que te enseñe lo verás al colgar</span>' : '';
+  $('obraV').classList.add('en-llamada'); $('enLlamada').hidden = false;
+  wake(true); pintarLlamada();
+}
+function pintarLlamada(){
+  if(!U || !U.llamada) return;
+  if(hablando) LL.dicho = true;
+  const e = $('obraV').classList.contains('oyendo') ? 'escuchando' : hablando ? 'hablando'
+    : U.pensando ? (LL.dicho ? 'pensando' : 'llamando') : $('lineas').querySelector('.ans') ? 'espera' : 'llamando';
+  const P = $('enLlamada'); if(P.dataset.estado !== e) P.dataset.estado = e;
+  if($('elEstado').textContent !== ESTADOS_LL[e]) $('elEstado').textContent = ESTADOS_LL[e];
+  $('elRetrato').setAttribute('aria-label', ETIQ_LL[e]);
+  $('elSubB').setAttribute('aria-checked', G.texto ? 'true' : 'false'); $('elCap').hidden = !G.texto;
+}
+// Los subtítulos: lo que lleva dicho de la última respuesta (si es un aviso, el aviso entero)
+function subtituloLlamada(){
+  if(!U || !U.llamada) return;
+  const a = [...$('lineas').querySelectorAll('.ans')].pop(); if(!a) return;
+  const ws = a.querySelectorAll('.w'), t = ws.length ? [...a.querySelectorAll('.w.on')].map(w => w.textContent).join(' ') : a.textContent.trim();
+  if(t && $('elCap').textContent !== t) $('elCap').textContent = t;
+}
+// Al acabar de hablar, escucha sola. Sin reconocimiento de voz en el navegador, espera a que se toque el retrato (y se escribe)
+function escucharEnLlamada(){
+  if(!U || !U.llamada || rec || U.pensando || hablando) return;
+  if(!SR){ pintarLlamada(); return; }
+  LL.auto = true; $('mic').onclick();
+}
+$('elRetrato').onclick = () => {
+  if(!U || !U.llamada) return;
+  if(rec){ try{ rec.stop(); }catch(e){} return; }
+  if(U.pensando) return;
+  if(hablando) parar();   // interrumpirla: se calla y escucha
+  LL.auto = false; $('mic').onclick();
+};
+$('elSubB').onclick = () => { ponTexto(!G.texto); pintarLlamada(); };
+// Salir de la llamada sin más (al colgar, o si se abre otra pieza)
+function quitarLlamada(){
+  if(!U || !U.llamada) return false;
+  U.llamada = false; LL.auto = false;
+  if(rec){ try{ rec.abort(); }catch(e){} }
+  if(U.ctl){ U.ctl.abort(); U.ctl = null; }
+  parar(); U.pensando = false;
+  $('lineas').querySelectorAll('.dots').forEach(d => d.remove());
+  if(LL.vozAntes !== null){ G.voz = LL.vozAntes; LL.vozAntes = null; }
+  $('enLlamada').hidden = true; $('obraV').classList.remove('en-llamada'); cerrarEscribir();
+  wake(false);
+  return true;
+}
+// Colgar: vuelve la conversación de siempre (todo lo dicho, con sus imágenes) y al final, cuánto ha durado,
+// lo que ha enseñado y, si es una pieza suelta, sus grupos
+function colgar(){
+  if(!quitarLlamada()) return;
+  const s = Math.max(1, Math.round((Date.now() - LL.inicio)/1000));
+  const ims = [...new Set([...$('lineas').querySelectorAll('figure.ctx [data-ctx]')].map(b => b.dataset.ctx))].filter(k => OBRA.imagenes && OBRA.imagenes[k]);
+  const grupos = sueltaConGrupos() ? GRUPOS_DE : [];
+  const d = document.createElement('div'); d.className = 'finLlamada';
+  d.innerHTML = `<p class="fl-t">Llamada terminada · ${Math.floor(s/60)}:${String(s%60).padStart(2, '0')}</p>`
+    + (ims.length ? `<p class="fl-h">Lo que te ha enseñado</p><div class="fl-ims">${ims.map(k => `<button class="fl-im" type="button" data-ctx="${esc(k)}" aria-label="Ver grande: ${esc(OBRA.imagenes[k].muestra)}"><img src="${esc(OBRA.imagenes[k].src)}" alt="" loading="lazy"></button>`).join('')}</div>` : '')
+    + (grupos.length ? `<p class="fl-h">Esta escultura forma parte de…</p><div>${grupos.map(g => `<button class="fila-m" type="button" data-grupo="${esc(g.id)}"><span><b>${esc(g.nombre || g.id)}</b><small>${esc([corto(g.tema), g.n ? g.n + (g.n === 1 ? ' pieza' : ' piezas') : ''].filter(Boolean).join(' · '))}</small></span><span aria-hidden="true">→</span></button>`).join('')}</div>` : '');
+  $('lineas').appendChild(d);
+  estado();
+  // El sello no se pudo encuadrar mientras estaba oculto: ahora sí
+  requestAnimationFrame(() => { selloCam(U.zona, false); alTope(d); });
+}
+$('elColgar').onclick = colgar;
 
 /* ======================= El relato: cápsulas, frases, palabras ======================= */
 function audioVisita(){ const a = M().audio; return a && a.src && (!a.visitas || tiene(a.visitas, P.perfil)) ? a : null; }
@@ -1988,7 +2129,7 @@ function siguiente(){
   U.i++; U.si = 0; if(U.playing) sonar(); else estado();
 }
 function limpiar(C){ if(C && C.frases) C.frases.forEach(f => f.w.forEach(w => w.classList.remove('on'))); }
-function encender(f, n){ const ws = f.w.slice(0, n == null ? f.w.length : n); let nuevas = 0; ws.forEach(w => { if(!w.classList.contains('on')){ w.classList.add('on'); nuevas++; } }); if(nuevas && n != null) latido(); seguir(ws[ws.length - 1]); }
+function encender(f, n){ const ws = f.w.slice(0, n == null ? f.w.length : n); let nuevas = 0; ws.forEach(w => { if(!w.classList.contains('on')){ w.classList.add('on'); nuevas++; } }); if(nuevas && n != null) latido(); seguir(ws[ws.length - 1]); if(nuevas && U && U.llamada) subtituloLlamada(); }
 // Conversación: el anillo del sello late con cada palabra que se dice (la obra habla)
 function latido(){ if(!V2 || RM) return; const s = $('sello'); s.classList.remove('late'); void s.getBoundingClientRect(); s.classList.add('late'); }
 const espPregunta = () => (VIS().lenta || VIS().preguntaZonas) ? 9000 : 7000;
@@ -2177,6 +2318,7 @@ function mostrarFin(){
 $('lineas').addEventListener('click', e => {
   if(e.target.closest('a')) return;
   const cx = e.target.closest('[data-ctx]'); if(cx){ verImagen(cx.dataset.ctx); return; }
+  const gr = e.target.closest('[data-grupo]'); if(gr){ irAGrupo(gr.dataset.grupo); return; }   // al colgar: sus grupos
   const k = e.target.closest('[data-k]'); if(k){ preguntaPreparada(M().qa[+k.dataset.k]); return; }
   const td = e.target.closest('[data-detalle]'); if(td){ abrirVisor(td.dataset.detalle); return; }
   if(e.target.closest('[data-entera]')){ $('lineas').querySelectorAll('.sug').forEach(s => s.remove()); if(SUBT) [...$('lineas').children].forEach(el => el.classList.add('viejo')); play(); return; }
@@ -2675,8 +2817,9 @@ async function preguntarUnidad(q, abre = false){
   frases.vozTexto = AM_UNIDAD.textoParaVoz(u, sep.texto);   // lo que se lee: con las acotaciones, si la voz las entiende
   mediosUnidad(sep.texto, $('lineas').lastElementChild);
   const n = U.nResp = (U.nResp || 0) + 1;
-  sugerencias(); estado(); hablar(frases);
-  if(otra) sugerirUnidad(u, n);
+  // En la llamada, al acabar de hablar escucha sola; las preguntas sugeridas no se ven, así que no se piden aparte
+  sugerencias(); estado(); hablar(frases, U.llamada ? escucharEnLlamada : undefined);
+  if(otra && !U.llamada) sugerirUnidad(u, n);
 }
 // Las imágenes y audios que nombra la pieza ([imagen: …], [audio: …]), con la respuesta
 function mediosUnidad(texto, host){
@@ -2920,7 +3063,12 @@ $('mic').onclick = () => {
     rec = new SR(); rec.lang = 'es-ES'; rec.interimResults = false;
     rec.onstart = () => { $('mic').classList.add('rec'); $('obraV').classList.add('oyendo'); $('pista').textContent = escucho(); pintarEstado(); };
     rec.onend = () => { $('mic').classList.remove('rec'); $('obraV').classList.remove('oyendo'); rec = null; if($('pista').textContent === escucho()) estado(); else pintarEstado(); };
-    rec.onerror = ev => { if(['not-allowed','service-not-allowed','audio-capture'].includes(ev.error)) sinMicro(); else toast('No te he oído bien. Prueba otra vez o escribe la pregunta.'); };
+    rec.onerror = ev => {
+      const sinPermiso = ['not-allowed','service-not-allowed','audio-capture'].includes(ev.error);
+      // En la llamada, si no oye nada (o no la dejan escuchar sola), espera a que se toque el retrato, sin avisos
+      if(U && U.llamada && (LL.auto || !sinPermiso)) return;
+      if(sinPermiso) sinMicro(); else toast('No te he oído bien. Prueba otra vez o escribe la pregunta.');
+    };
     rec.onresult = ev => { const q = (ev.results[0][0].transcript || '').trim(); if(q) preguntar(q); };
     rec.start();
   }catch(e){ rec = null; sinMicro(); }
@@ -2939,6 +3087,7 @@ document.addEventListener('click', e => { if(!$('panel').hidden && !e.target.clo
 /* ======================= Ideas de Google (pruebas): estado, halo, subtítulos y avisos ======================= */
 // Estado en palabras bajo el sello. «Pensando…» ya lo dice la pista, así que aquí no se repite
 function pintarEstado(){
+  pintarLlamada();
   const e = $('estadoV'); if(!e || !DIS.g.estado || !U) return;
   const V = $('obraV'); let t = '';
   if(V.classList.contains('oyendo')) t = 'Escuchando…';
