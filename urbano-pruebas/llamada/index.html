@@ -176,6 +176,14 @@ const ID_OK = /^[a-z0-9][\w-]{0,80}$/, AGENTE_OK = /^agent_[a-z0-9]{8,64}$/i;
 const ID = ID_OK.test(Q.get('unidad') || '') ? Q.get('unidad') : '';
 const PREVIA = Q.get('previa') === '1';
 const AGENTE_ENLACE = AGENTE_OK.test(Q.get('agente') || '') ? Q.get('agente') : '';
+// El motor de la llamada: ElevenLabs (su agente; por defecto) o Gemini Live (&motor=gemini), para compararlos con la misma pantalla.
+// Con Gemini: &modelo=4 (Gemini 4 Live, por defecto) o &modelo=3.8; &voz=<nombre> (sin ella, la voz Gemini de la unidad o Kore);
+// &eco=directo reproduce la voz sin pasar por la conexión de llamada que cancela el eco (para comparar)
+const MOTOR = Q.get('motor') === 'gemini' ? 'gemini' : 'elevenlabs';
+const MODELOS_GEMINI = {'4':'gemini-4-live', '3.8':'gemini-3.8-live'};
+const MODELO_GEMINI = MODELOS_GEMINI[Q.get('modelo')] || (/^gemini-[\w.-]{1,60}$/.test(Q.get('modelo') || '') ? Q.get('modelo') : MODELOS_GEMINI['4']);
+const VOZ_ENLACE = /^[A-Za-z][\w-]{1,40}$/.test(Q.get('voz') || '') ? Q.get('voz') : '';
+const ECO_DIRECTO = Q.get('eco') === 'directo';
 const RAIZ = new URL('../../', location.href);   // las rutas de las unidades (avatar, medios) van desde la raíz del repositorio
 const RESERVA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#262626"/><circle cx="400" cy="300" r="120" fill="#3a3a3a"/><rect x="250" y="460" width="300" height="240" rx="40" fill="#3a3a3a"/></svg>');
 
@@ -190,6 +198,9 @@ const AVISO = {
   devuelve: '(Alguien se ha parado delante y ha escaneado tu QR. Le llamaste al móvil y no lo cogió; ahora te devuelve la llamada y acabas de contestar.)',
   vuelve: '(Quien acaba de hablar contigo por teléfono te vuelve a llamar y acabas de contestar.)'
 };
+// Con Gemini, las instrucciones se montan aquí desde la unidad publicada: identidad, contexto y cómo se habla por teléfono (lo mismo
+// que lleva escrito a mano el agente de ElevenLabs de los Fueros, sin lo propio de esa pieza), más «## Ahora» y lo ya dicho
+const AL_TELEFONO = '## Al teléfono\nHe llamado yo al móvil de quien ha escaneado mi QR; está delante de mí, con el teléfono en la oreja, mirándome. Cuando contesta, me presento como quien llama: le digo quién soy y por qué le he llamado, en una o dos frases. Después hablo como se habla por teléfono: cada vez cuento una sola cosa, en una o dos frases, y le dejo hueco para que me conteste. Cuando algo tiene varias partes, le cuento una y le dejo elegir si quiere otra. Si me interrumpe, le escucho y sigo desde lo que me dice.';
 
 const C = {u:null, agente:'', grupos:[], tiempo:null, conv:null, sesion:0, tipo:'llama', inicio:0, dicho:false, habla:false, ultima:'', chat:[], siguiente:'llama', subs:st.get('am.llamada.subtitulos', '1') === '1'};
 let AHORA = 'cargando';
@@ -197,9 +208,9 @@ function pantalla(n){ AHORA = n; for(const id of ['cargando', 'suena', 'enLlamad
 
 /* ======================= La pieza ======================= */
 // Un pedido que no se queda colgado: si el intermediario no responde en unos segundos (sin conexión con él, o bloqueado), se sigue sin él
-async function pedir(url, ms = 5000){
+async function pedir(url, ms = 5000, op = {}){
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  try{ return await fetch(url, {cache:'no-store', signal:c.signal}); } finally{ clearTimeout(t); }
+  try{ return await fetch(url, {cache:'no-store', ...op, signal:c.signal}); } finally{ clearTimeout(t); }
 }
 // La unidad: del intermediario, tal como está en GitHub ahora; si no responde, la copia de esta misma web (la que deja Publicar)
 async function cargarUnidad(){
@@ -289,33 +300,36 @@ async function llamar(tipo){
   if(tipo !== 'vuelve') C.chat = [];
   subReiniciar(); $('elCap').textContent = '';
   pantalla('enLlamada'); pintar(); wake(true);
-  try{
-    const {Conversation} = await sdk();
-    const conv = await Conversation.startSession({agentId:C.agente, connectionType:'webrtc',
-      onModeChange: ({mode}) => {
-        if(!vale()) return;
-        const antes = C.habla; C.habla = mode === 'speaking';
-        if(C.habla){ C.dicho = true; if(!antes) subEmpieza(); } else if(antes) subCalla();
-        pintar();
-      },
-      onMessage: m => { if(vale()) linea(m); },
-      onAudioAlignment: a => { if(vale()) subAlinea(a); },
-      onInterruption: () => { if(vale()) subCorta(); },
-      onAgentResponseCorrection: c => { if(vale()) corregir(c); },
-      // Cuelga la pieza (o se corta): si llegó a hablar, la llamada ha terminado; si no, no se pudo conectar
-      onDisconnect: () => { if(!vale()) return; C.conv = null; C.dicho ? terminar('hecha') : terminar('fallo', 'Se ha cortado antes de empezar. Vuelve a intentarlo en un momento.'); },
-      onError: () => {}
-    });
-    if(!vale()){ try{ conv.endSession(); }catch(e){} return; }   // se colgó mientras se conectaba
-    C.conv = conv;
-    const antes = contexto(tipo); if(antes){ try{ conv.sendContextualUpdate(antes); }catch(e){} }
-    conv.sendUserMessage(AVISO[tipo]);
-  }catch(e){
+  try{ await (MOTOR === 'gemini' ? llamarGemini : llamarEleven)(tipo, vale); }
+  catch(e){
     if(!vale()) return;
     const mic = /permission|notallowed|denied|microphone|micr/i.test(`${e && e.name} ${e && e.message}`);
     terminar('fallo', mic ? 'Para hablar con la pieza, la página necesita usar el micrófono. Permítelo en el navegador y vuelve a intentarlo.'
-      : 'Comprueba la conexión y vuelve a intentarlo.');
+      : (e && e.aviso) || 'Comprueba la conexión y vuelve a intentarlo.');
   }
+}
+// Habla o calla la pieza. Con ElevenLabs, los subtítulos empiezan y acaban con su voz; con Gemini van por turnos (abajo)
+function ponHabla(h, conSub){
+  const antes = C.habla; C.habla = h;
+  if(h){ C.dicho = true; if(!antes && conSub) subEmpieza(); } else if(antes && conSub) subCalla();
+  pintar();
+}
+async function llamarEleven(tipo, vale){
+  const {Conversation} = await sdk();
+  const conv = await Conversation.startSession({agentId:C.agente, connectionType:'webrtc',
+    onModeChange: ({mode}) => { if(vale()) ponHabla(mode === 'speaking', true); },
+    onMessage: m => { if(vale()) linea(m); },
+    onAudioAlignment: a => { if(vale()) subAlinea(a); },
+    onInterruption: () => { if(vale()) subCorta(); },
+    onAgentResponseCorrection: c => { if(vale()) corregir(c); },
+    // Cuelga la pieza (o se corta): si llegó a hablar, la llamada ha terminado; si no, no se pudo conectar
+    onDisconnect: () => { if(!vale()) return; C.conv = null; C.dicho ? terminar('hecha') : terminar('fallo', 'Se ha cortado antes de empezar. Vuelve a intentarlo en un momento.'); },
+    onError: () => {}
+  });
+  if(!vale()){ try{ conv.endSession(); }catch(e){} return; }   // se colgó mientras se conectaba
+  C.conv = conv;
+  const antes = contexto(tipo); if(antes){ try{ conv.sendContextualUpdate(antes); }catch(e){} }
+  conv.sendUserMessage(AVISO[tipo]);
 }
 function contexto(tipo){
   const p = [];
@@ -411,6 +425,217 @@ function subPaso(){
 function subCalla(){ if(!SUB.alin){ clearTimeout(SUB.espera); subTexto(C.ultima); } }
 // Interrumpida: lo que no llegó a sonar no sale
 function subCorta(){ clearTimeout(SUB.espera); cancelAnimationFrame(SUB.raf); SUB.raf = 0; SUB.trozos = []; SUB.fin = 0; }
+// Con Gemini: un trozo de la transcripción, que sale cuando empieza a sonar el audio que llegó con él (t0, en performance.now())
+function subEn(texto, t0){
+  clearTimeout(SUB.espera); SUB.alin = true;
+  SUB.trozos.push({t0, chars:[texto], ini:[0]}); SUB.fin = Math.max(SUB.fin, t0 + 1);
+  if(!SUB.raf) SUB.raf = requestAnimationFrame(subPaso);
+}
+
+/* ======================= El motor Gemini Live (&motor=gemini) ======================= */
+// El móvil habla directamente con Google por WebSocket, con un permiso temporal que da el intermediario (la clave no sale de
+// Cloudflare). Google escucha, sabe cuándo se ha terminado de hablar, deja que se le interrumpa y habla con su voz. La página manda
+// el micrófono (16 kHz), reproduce la voz que llega (24 kHz), la corta al instante si se le interrumpe y pone los subtítulos con lo
+// que va sonando. La voz pasa por una conexión de llamada dentro del propio navegador (WebRTC, como ElevenLabs), para que la
+// cancelación de eco de las llamadas no deje que la pieza se oiga a sí misma por el micrófono y se interrumpa sola
+const GEM = {ws:'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage', salida:24000, colchon:.08, eco:.15};
+// El micrófono, a 16 kHz y 16 bits, en trozos de 100 ms
+const CAPTURA = `class Captura extends AudioWorkletProcessor{
+  constructor(){ super(); this.r = sampleRate/16000; this.p = 0; this.ult = 0; this.b = new Int16Array(1600); this.n = 0; }
+  process(entradas){
+    const x = entradas[0] && entradas[0][0]; if(!x) return true;
+    for(; this.p < x.length; this.p += this.r){
+      const i = Math.floor(this.p), f = this.p - i, a = i < 0 ? this.ult : x[i], b = i + 1 < x.length ? x[i + 1] : x[i];
+      let v = a + (b - a)*f; v = v < -1 ? -1 : v > 1 ? 1 : v;
+      this.b[this.n++] = v < 0 ? v*0x8000 : v*0x7fff;
+      if(this.n === this.b.length){ this.port.postMessage(this.b.buffer, [this.b.buffer]); this.b = new Int16Array(1600); this.n = 0; }
+    }
+    this.p -= x.length; this.ult = x[x.length - 1];
+    return true;
+  }
+}
+registerProcessor('captura-16k', Captura);`;
+const base64 = buf => { const u = new Uint8Array(buf); let t = ''; for(let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
+const vozGemini = () => VOZ_ENLACE || (C.u.voz_de === 'gemini' && (C.u.voz_id || '').trim()) || 'Kore';
+function instruccionesGemini(tipo){
+  const u = C.u, p = [(u.identidad || '').trim(), (u.contexto || '').trim(), AL_TELEFONO];
+  // El acento que la unidad pide a su voz de Gemini (por ejemplo, castellano de España), si se usa esa voz
+  const estilo = !VOZ_ENLACE && u.voz_de === 'gemini' ? (u.voz_estilo || '').trim() : '';
+  if(estilo) p.push('## Cómo suena mi voz\n' + estilo);
+  p.push(contexto(tipo));
+  return p.filter(Boolean).join('\n\n');
+}
+const setupGemini = tipo => ({setup:{
+  model:'models/' + MODELO_GEMINI,
+  generationConfig:{responseModalities:['AUDIO'], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:vozGemini()}}}},
+  systemInstruction:{parts:[{text:instruccionesGemini(tipo)}]},
+  inputAudioTranscription:{}, outputAudioTranscription:{}
+}});
+const errorAviso = aviso => Object.assign(new Error('gemini'), {aviso});
+async function permisoGemini(){
+  let r;
+  try{ r = await pedir(`${API}/llamada/gemini`, 8000, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}); }
+  catch(e){ throw errorAviso('No se ha podido pedir permiso a Google: el intermediario no responde. Comprueba la conexión y vuelve a intentarlo.'); }
+  const t = r.ok ? await r.json().catch(() => null) : null;
+  if(!t || !/^auth_tokens\//.test(t.token || '')) throw errorAviso(`Google no ha dado permiso para la llamada${r.ok ? '' : ` (${r.status})`}.`);
+  return t;
+}
+async function llamarGemini(tipo, vale){
+  // El audio se crea antes de esperar nada: el navegador solo lo deja sonar si nace del toque en «Contestar»
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const g = {ctx:new Ctx(), ws:null, mic:null, nodo:null, pcs:[], audio:null, salida:null, retraso:0, fuentes:new Set(), fin:0, desde:0, ultimo:0,
+    turnoNuevo:true, texto:'', oido:'', listo:false, cerrada:false, reloj:0, respuesta:0};
+  g.ctx.resume().catch(() => {});
+  C.conv = {endSession: () => cerrarGemini(g)};   // colgar, salir y los fallos cierran lo mismo
+  const sigue = () => { if(!vale() || g.cerrada){ cerrarGemini(g); return false; } return true; };
+  g.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}});
+  if(!sigue()) return;
+  const permiso = await permisoGemini(); if(!sigue()) return;
+  await salidaGemini(g); if(!sigue()) return;
+  await microGemini(g); if(!sigue()) return;
+  await conectarGemini(g, permiso, tipo, vale); if(!sigue()) return;
+  g.listo = true;
+  g.reloj = setInterval(() => vigilarGemini(g, vale), 80);
+  enviarGemini(g, {realtimeInput:{text:AVISO[tipo]}});
+  // Si en 5 s no ha empezado a responder, el aviso otra vez como turno cerrado (por si ese modelo no responde al texto en tiempo real)
+  g.respuesta = setTimeout(() => { if(!g.cerrada && vale() && g.turnoNuevo && !C.dicho) enviarGemini(g, {clientContent:{turns:[{role:'user', parts:[{text:AVISO[tipo]}]}], turnComplete:true}}); }, 5000);
+}
+const enviarGemini = (g, m) => { if(g.ws && g.ws.readyState === 1) g.ws.send(JSON.stringify(m)); };
+// La salida: por una conexión de llamada dentro del navegador (dos extremos WebRTC unidos), para la cancelación de eco.
+// Si no se puede montar en 4 s, directa a los altavoces
+async function salidaGemini(g){
+  if(!ECO_DIRECTO && window.RTCPeerConnection){
+    try{
+      const dest = g.ctx.createMediaStreamDestination(), a = new RTCPeerConnection(), b = new RTCPeerConnection(); g.pcs = [a, b];
+      a.onicecandidate = e => { if(e.candidate) b.addIceCandidate(e.candidate).catch(() => {}); };
+      b.onicecandidate = e => { if(e.candidate) a.addIceCandidate(e.candidate).catch(() => {}); };
+      const llega = new Promise(ok => { b.ontrack = e => ok(e.streams[0] || new MediaStream([e.track])); });
+      const unida = new Promise((ok, mal) => {
+        const mira = () => { if(['connected', 'completed'].includes(b.iceConnectionState)) ok(); else if(b.iceConnectionState === 'failed') mal(new Error('eco')); };
+        b.oniceconnectionstatechange = mira; mira();
+      });
+      dest.stream.getTracks().forEach(t => a.addTrack(t, dest.stream));
+      await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription);
+      await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription);
+      const flujo = await Promise.race([Promise.all([llega, unida]).then(([f]) => f), new Promise((ok, mal) => setTimeout(() => mal(new Error('eco')), 4000))]);
+      const el = new Audio(); el.autoplay = true; el.srcObject = flujo; g.audio = el;
+      await el.play();
+      g.salida = dest; g.retraso = GEM.eco; return;
+    }catch(e){
+      g.pcs.forEach(p => { try{ p.close(); }catch(x){} }); g.pcs = [];
+      if(g.audio){ try{ g.audio.pause(); g.audio.srcObject = null; }catch(x){} g.audio = null; }
+    }
+  }
+  g.salida = g.ctx.destination; g.retraso = 0;
+}
+async function microGemini(g){
+  const url = URL.createObjectURL(new Blob([CAPTURA], {type:'text/javascript'}));
+  try{ await g.ctx.audioWorklet.addModule(url); } finally{ URL.revokeObjectURL(url); }
+  const fuente = g.ctx.createMediaStreamSource(g.mic), nodo = new AudioWorkletNode(g.ctx, 'captura-16k'), mudo = g.ctx.createGain();
+  mudo.gain.value = 0;   // conectado a la salida sin sonar, para que el navegador lo haga trabajar; no se oye uno a sí mismo
+  nodo.port.onmessage = e => { if(g.listo && !g.cerrada) enviarGemini(g, {realtimeInput:{audio:{data:base64(e.data), mimeType:'audio/pcm;rate=16000'}}}); };
+  fuente.connect(nodo); nodo.connect(mudo); mudo.connect(g.ctx.destination);
+  g.nodo = nodo;
+}
+// La conexión: con la versión de la API que dio el permiso y, si Google la rechaza antes de empezar, con la otra
+async function conectarGemini(g, permiso, tipo, vale){
+  const v = permiso.version === 'v1alpha' ? 'v1alpha' : 'v1beta';
+  let ultimo = null;
+  for(const version of [v, v === 'v1beta' ? 'v1alpha' : 'v1beta']){
+    try{ return await abrirGemini(g, permiso.token, version, tipo, vale); }
+    catch(e){ ultimo = e; if(g.cerrada || !vale()) return; }
+  }
+  throw errorAviso('Google no ha aceptado la llamada' + (ultimo && ultimo.motivo ? `: ${ultimo.motivo}` : '.'));
+}
+function abrirGemini(g, token, version, tipo, vale){
+  return new Promise((ok, mal) => {
+    const ws = new WebSocket(`${GEM.ws}.${version}.GenerativeService.BidiGenerateContentConstrained?access_token=${token}`);
+    ws.binaryType = 'arraybuffer'; g.ws = ws;
+    let listo = false;
+    const espera = setTimeout(() => { if(!listo){ try{ ws.close(); }catch(e){} mal(Object.assign(new Error('tiempo'), {motivo:'no responde'})); } }, 10000);
+    ws.onopen = () => ws.send(JSON.stringify(setupGemini(tipo)));
+    ws.onmessage = ev => {
+      let m; try{ m = JSON.parse(typeof ev.data === 'string' ? ev.data : new TextDecoder().decode(ev.data)); }catch(e){ return; }
+      if(!listo){ if(m && m.setupComplete){ listo = true; clearTimeout(espera); ok(ws); } return; }
+      if(vale() && !g.cerrada) mensajeGemini(g, m);
+    };
+    ws.onerror = () => {};   // después llega onclose, con el motivo
+    ws.onclose = ev => {
+      clearTimeout(espera);
+      if(!listo){ mal(Object.assign(new Error('cerrada'), {motivo:String(ev.reason || '').slice(0, 160)})); return; }
+      if(g.ws !== ws || !vale() || g.cerrada) return;
+      // Cuelga Google (fin de la sesión, o un error): si la pieza llegó a hablar, la llamada ha terminado
+      C.conv = null; cerrarGemini(g);
+      C.dicho ? terminar('hecha') : terminar('fallo', 'Google ha cortado antes de empezar' + (ev.reason ? `: ${String(ev.reason).slice(0, 160)}` : '.'));
+    };
+  });
+}
+function mensajeGemini(g, m){
+  const sc = m && m.serverContent; if(!sc) return;
+  if(sc.inputTranscription && sc.inputTranscription.text) g.oido += sc.inputTranscription.text;
+  const audios = ((sc.modelTurn && sc.modelTurn.parts) || []).filter(p => p.inlineData && p.inlineData.data && /^audio\/pcm/i.test(p.inlineData.mimeType || 'audio/pcm'));
+  const dice = (sc.outputTranscription && sc.outputTranscription.text) || '';
+  if((audios.length || dice) && g.turnoNuevo) empiezaTurno(g);
+  audios.forEach(p => sonarGemini(g, p.inlineData.data));
+  if(dice){
+    g.texto += dice;
+    // Sale cuando empieza a sonar el último trozo de audio que ha llegado (más el retraso de la conexión de llamada)
+    const ahora = g.ctx.currentTime, t = Math.max(ahora, g.ultimo || 0) + g.retraso;
+    subEn(dice, performance.now() + (t - ahora)*1000);
+  }
+  if(sc.interrupted) interrumpidaGemini(g);
+  if(sc.turnComplete) terminaTurnoGemini(g);
+}
+// Un turno nuevo de la pieza: lo que había dicho el visitante pasa a lo hablado, y los subtítulos empiezan de cero
+function empiezaTurno(g){
+  g.turnoNuevo = false; g.texto = '';
+  const oido = g.oido.replace(/\s+/g, ' ').trim(); g.oido = '';
+  if(oido) C.chat.push({role:'user', content:oido});
+  subReiniciar(); $('elCap').textContent = '';
+}
+function terminaTurnoGemini(g){
+  if(g.turnoNuevo) return;
+  g.turnoNuevo = true;
+  const t = g.texto.replace(/\s+/g, ' ').trim();
+  if(t){ C.chat.push({role:'assistant', content:t}); C.ultima = t; conocer(); }
+}
+// Interrumpida: se corta la voz al momento y de lo dicho se queda lo que llegó a sonar
+function interrumpidaGemini(g){
+  cortarGemini(g); subCorta();
+  if(!g.turnoNuevo){
+    g.turnoNuevo = true;
+    const oido = SUB.visto;
+    if(oido){ C.chat.push({role:'assistant', content:oido + '…'}); C.ultima = oido + '…'; subTexto(oido + '…'); conocer(); }
+  }
+  if(C.habla) ponHabla(false, false);
+}
+function sonarGemini(g, datos){
+  const bin = atob(datos), n = bin.length >> 1; if(!n) return;
+  const buf = g.ctx.createBuffer(1, n, GEM.salida), d = buf.getChannelData(0);
+  for(let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | bin.charCodeAt(2*i + 1) << 8; if(v >= 0x8000) v -= 0x10000; d[i] = v/0x8000; }
+  const s = g.ctx.createBufferSource(); s.buffer = buf; s.connect(g.salida);
+  const ahora = g.ctx.currentTime, t = Math.max(ahora + GEM.colchon, g.fin);
+  if(t > g.fin + .005) g.desde = t;   // empieza a sonar tras un silencio
+  s.start(t); g.ultimo = t; g.fin = t + buf.duration;
+  g.fuentes.add(s); s.onended = () => g.fuentes.delete(s);
+}
+function cortarGemini(g){ for(const s of g.fuentes){ try{ s.stop(); }catch(e){} } g.fuentes.clear(); g.fin = 0; g.desde = 0; g.ultimo = 0; }
+// Habla mientras suena lo programado (con el retraso de la conexión de llamada)
+function vigilarGemini(g, vale){
+  if(g.cerrada || !vale()) return;
+  const t = g.ctx.currentTime - g.retraso, h = g.fin > 0 && t >= g.desde && t < g.fin;
+  if(h !== C.habla) ponHabla(h, false);
+}
+function cerrarGemini(g){
+  g.cerrada = true; clearInterval(g.reloj); g.reloj = 0; clearTimeout(g.respuesta);
+  try{ if(g.ws && g.ws.readyState < 2) g.ws.close(1000, 'colgado'); }catch(e){}
+  if(g.mic) g.mic.getTracks().forEach(t => t.stop());
+  if(g.nodo){ try{ g.nodo.port.onmessage = null; g.nodo.disconnect(); }catch(e){} }
+  cortarGemini(g);
+  g.pcs.forEach(p => { try{ p.close(); }catch(e){} });
+  if(g.audio){ try{ g.audio.pause(); g.audio.srcObject = null; }catch(e){} }
+  if(g.ctx.state !== 'closed') g.ctx.close().catch(() => {});
+}
 
 /* ======================= La pantalla encendida ======================= */
 let WL = null;
@@ -420,16 +645,18 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 /* ======================= Empezar ======================= */
 (async () => {
   if(!ID) return aviso('Falta la pieza en el enlace.');
-  const agente = agenteDe();
+  const agente = MOTOR === 'elevenlabs' ? agenteDe() : null;
   let u;
   try{ u = await cargarUnidad(); }catch(e){ return aviso('No se ha podido cargar la pieza. Revisa la conexión y vuelve a abrir la página.'); }
   if(!u) return aviso(PREVIA ? 'No existe esa pieza.' : 'Esta pieza todavía no está publicada.');
   C.u = u; pintarPieza(u);
   gruposDe(u).then(g => { C.grupos = g; if(AHORA === 'fin') pintarGrupos(); });
   tiempoDe(u).then(t => { C.tiempo = t; });
-  C.agente = await agente;
-  if(!C.agente) return aviso('Esta pieza todavía no tiene llamada.');
-  sdk().catch(() => {});
+  if(MOTOR === 'elevenlabs'){
+    C.agente = await agente;
+    if(!C.agente) return aviso('Esta pieza todavía no tiene llamada.');
+    sdk().catch(() => {});
+  }
   pantalla('suena');
 })();
 </script>

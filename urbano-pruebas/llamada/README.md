@@ -4,6 +4,7 @@ Una app aparte para la experiencia de llamada: la pieza llama al móvil de quien
 
 - En la web: `https://alsase10x.github.io/neoars/urbano-pruebas/llamada/?unidad=<id>`
 - Ahora mismo, con llamada: [Monumento a los Fueros](https://alsase10x.github.io/neoars/urbano-pruebas/llamada/?unidad=monumento-a-los-fueros)
+- Con Gemini Live en vez de ElevenLabs (para comparar): [la misma pieza con `&motor=gemini`](https://alsase10x.github.io/neoars/urbano-pruebas/llamada/?unidad=monumento-a-los-fueros&motor=gemini). Ver «El motor Gemini», abajo.
 
 ## Qué hace
 
@@ -29,5 +30,25 @@ Antes, como contexto que no le hace hablar: si la unidad tiene «Situación del 
 - **La librería**: `@elevenlabs/client` 1.39.1 desde jsDelivr, cargada mientras suena para que contestar sea inmediato.
 
 El prompt del agente vive en ElevenLabs (identidad y contexto de la unidad, más la sección «Al teléfono»). Sin servidor: el agente es público, así que cualquiera con su identificador gasta minutos de la cuenta. Antes de la calle: agente privado con un permiso por llamada desde el intermediario, límites de gasto, el agente como campo de cada unidad y «Publicar» que actualice su prompt.
+
+## El motor Gemini (`&motor=gemini`)
+
+La misma app, la misma pantalla y la misma pieza, pero la conversación la lleva Gemini Live de Google en vez del agente de ElevenLabs. Sirve para comparar voz, rapidez, escucha y coste. ElevenLabs sigue siendo el motor por defecto.
+
+- **En el enlace:** `&modelo=4` (Gemini 4 Live, por defecto; en vista previa) o `&modelo=3.8` (Gemini 3.8 Live); `&voz=<nombre>` para otra voz de Google (por ejemplo `Kore` o `Aoede`, de mujer); `&eco=directo` para oír la voz sin la conexión de llamada (abajo), y comparar.
+- **No hace falta agente:** las instrucciones se montan aquí con la unidad publicada: identidad, contexto, «## Al teléfono» (el mismo texto del agente de los Fueros, sin lo propio de esa pieza), el acento que la unidad pide a su voz de Gemini (si se usa esa voz), «## Ahora» y, al volver a llamar, lo ya dicho. Lo que se cambia en el panel y se publica llega a la llamada sin copiar nada.
+- **La voz:** sin `&voz=`, la voz de Gemini de la unidad (los Fueros: Charon); si la unidad no tiene voz de Gemini, Kore.
+- **Cómo empieza:** el mismo aviso que con ElevenLabs, como texto. Si en 5 s no ha empezado a hablar, se manda otra vez como turno cerrado.
+- **El permiso:** el móvil habla directamente con Google por WebSocket, con un permiso temporal que da el intermediario (`POST /llamada/gemini`, con la clave `GEMINI_API_KEY` de Cloudflare, que no sale de allí). Sirve para empezar en 2 minutos, dos intentos (si Google rechaza una versión de la API, v1beta o v1alpha, se prueba la otra) y dura 30 minutos como mucho.
+- **Lo que hace la página:** manda el micrófono a 16 kHz (con la cancelación de eco, el ruido y el volumen del navegador), reproduce la voz que llega a 24 kHz, la corta al instante si Google avisa de que se le ha interrumpido, y pone los subtítulos con la transcripción de Google, cada trozo cuando empieza a sonar su audio (un poco menos fino que con ElevenLabs, que da el momento de cada letra).
+- **El eco:** la voz no va directa a los altavoces, sino por una conexión de llamada dentro del propio navegador (WebRTC), como la de ElevenLabs, para que la cancelación de eco de las llamadas impida que la pieza se oiga a sí misma por el micrófono y se interrumpa sola. Si esa conexión no se monta en 4 s, la voz va directa.
+- **Colgar, volver a llamar y el final** son los mismos. Si Google cierra la sesión (las de solo audio duran como mucho unos 10 a 15 minutos), sale el final.
+- **Coste:** Gemini cobra por tokens (unos 0,005 $ por minuto de entrada y 0,018 $ de salida), y en cada turno vuelve a contar el audio acumulado: una llamada larga cuesta más que la suma simple. Con la clave del nivel gratuito, Google usa lo que se dice para mejorar sus productos; para visitantes, nivel de pago.
+
+Lo que solo se ve en un móvil de verdad: si el eco se cancela bien con el altavoz (en Android y en iPhone), cómo suena cada voz y si el acento es de España.
+
+## Pruebas
+
+`pruebas/app_llamada.py` (Python y Playwright: `pip install playwright && playwright install chromium`) prueba la app con el intermediario y la librería de ElevenLabs simulados, sin gastar minutos: contestar, colgar, volver a llamar, llamada perdida, que cuelgue la pieza, sin intermediario, sin agente, sin publicar, sin micrófono y los subtítulos con la voz. Con Gemini, hace de Google (Playwright recibe lo que manda la app por WebSocket y le contesta con audio y texto): lo que se le manda al empezar, el micrófono, hablar y callar, los subtítulos, interrumpir, colgar, volver a llamar, que Google cuelgue, la otra versión de la API, los fallos y `&eco=directo`. El permiso del intermediario se prueba aparte, con Node: `node urbano-pruebas/llamada/pruebas/worker_gemini.mjs`. Se lanza desde cualquier sitio con `python3 urbano-pruebas/llamada/pruebas/app_llamada.py`; con `--capturas <carpeta>` guarda además las pantallas en dos tamaños de móvil, y con `CHROME=<ruta>` usa otro Chrome.
 
 No se registra: lo que se dice en la llamada solo se guarda mientras la página está abierta (para volver a llamar). Las piezas con las que se ha hablado se apuntan en este móvil, igual que en la app de pantalla, para el «Has conocido X de N» de sus grupos.

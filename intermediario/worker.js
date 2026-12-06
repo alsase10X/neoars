@@ -31,6 +31,7 @@
 //   GET  /manifest ?cliente=…&inicio=<url>          → el manifiesto de la app instalada, con el nombre y el icono del cliente
 //   POST /       con unidad: '<id>' (y previa: true) → usa el modelo y los ajustes de esa unidad (razonamiento, longitud, memoria,
 //                temperatura) sin la contraseña del panel; con sugerencias: true, su modelo de preguntas sugeridas
+//   POST /llamada/gemini                           → {token, version}: permiso temporal para la llamada con Gemini Live (app de llamada)
 //   GET  /                                         → estado de las claves
 //
 // El panel manda la contraseña en la cabecera X-Panel-Clave. Solo se pueden guardar datos: los de unidad/, las piezas,
@@ -39,7 +40,7 @@
 // En Cloudflare (Settings › Variables and Secrets):
 //   PERPLEXITY_API_KEY  (Secret)  la clave de la consola de Perplexity
 //   MISTRAL_API_KEY     (Secret)  la clave de la consola de Mistral
-//   GEMINI_API_KEY      (Secret)  la clave de Google AI Studio, para las voces «gemini:…»
+//   GEMINI_API_KEY      (Secret)  la clave de Google AI Studio, para las voces «gemini:…» y la llamada con Gemini Live
 //   ELEVENLABS_API_KEY  (Secret)  la clave de ElevenLabs (elevenlabs.io › Developers › API Keys), para las voces «eleven:…»
 //   GITHUB_TOKEN        (Secret)  token «fine-grained» de GitHub, solo para este repositorio, con permiso Contents: Read and write
 //   PANEL_CLAVE         (Secret)  la contraseña del panel de creación
@@ -339,6 +340,34 @@ export default {
     if (req.method === 'GET') return texto('artmedium-ia: texto ' + (env.PERPLEXITY_API_KEY ? 'listo' : 'sin clave') + ' · voz ' + (env.MISTRAL_API_KEY ? 'lista' : 'sin clave') + ' · voz Gemini ' + (env.GEMINI_API_KEY ? 'lista' : 'sin clave') + ' · voz ElevenLabs ' + (env.ELEVENLABS_API_KEY ? 'lista' : 'sin clave') + ' · panel ' + (env.PANEL_CLAVE && env.GITHUB_TOKEN ? 'listo' : 'sin clave') + ' · IAPH ' + (env.IAPH_TOKEN ? 'listo' : 'sin token'));
     if (req.method !== 'POST') return texto('Método no permitido', 405);
     if (!permitidos.includes(origen)) return texto('Origen no permitido', 403);
+
+    // La llamada con Gemini Live (app de llamada, &motor=gemini): un permiso de corta vida para que el móvil hable directamente
+    // con Google sin ver la clave. Vale para empezar una sesión en los 2 minutos siguientes (dos intentos, por si la primera
+    // versión de la API falla) y la llamada dura como mucho 30 minutos. Google lo da en v1beta; si esa versión no existe, en v1alpha
+    if (ruta === '/llamada/gemini') {
+      if (!env.GEMINI_API_KEY) return texto('Falta la clave GEMINI_API_KEY en Cloudflare', 500);
+      const t0 = Date.now(), en = ms => new Date(t0 + ms).toISOString();
+      const pedido = JSON.stringify({uses: 2, expireTime: en(30 * 60000), newSessionExpireTime: en(2 * 60000)});
+      let fallo = 'Google no ha respondido';
+      for (const version of ['v1beta', 'v1alpha']) {
+        let r;
+        try {
+          r = await fetch(`https://generativelanguage.googleapis.com/${version}/auth_tokens`, {
+            method: 'POST', headers: {'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json'}, body: pedido
+          });
+        } catch (e) { fallo = 'Google no ha respondido: ' + e.message; break; }
+        const cuerpoR = await r.text();
+        if (r.ok) {
+          let j = null; try { j = JSON.parse(cuerpoR); } catch (e) {}
+          if (j && typeof j.name === 'string' && j.name.startsWith('auth_tokens/'))
+            return new Response(JSON.stringify({token: j.name, version}), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+          fallo = 'Google no ha dado el permiso: respuesta sin nombre'; break;
+        }
+        fallo = `Google no ha dado el permiso (${r.status}): ` + cuerpoR.slice(0, 200);
+        if (r.status !== 404) break;
+      }
+      return texto(fallo, 502);
+    }
 
     // El panel libre manda la contraseña: con ella puede elegir más modelos y parámetros. Si la manda mal, se dice
     const claveEnviada = req.headers.get('X-Panel-Clave');
