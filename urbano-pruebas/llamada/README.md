@@ -9,7 +9,7 @@ Una app aparte para la experiencia de llamada: la pieza llama al móvil de quien
 ## Qué hace
 
 1. **Suena.** El retrato de la pieza, su nombre y «te está llamando…», con «Ahora no» y «Contestar». El móvil no puede sonar ni vibrar antes del primer toque, así que la llamada se ve pero no se oye.
-2. **La llamada.** Al contestar se abre la conversación con el agente de ElevenLabs de la pieza: su voz, su escucha, las interrupciones y el modelo son suyos. En pantalla, el retrato, en qué está («Llamando…», «Hablando…», «Escuchando…»), el nombre, la dirección, los subtítulos (van con la voz, nunca antes; se quitan y se ponen, y se recuerda) y «Colgar». Se le interrumpe hablando.
+2. **La llamada.** Al contestar se abre la conversación con el agente de ElevenLabs de la pieza: su voz, su escucha, las interrupciones y el modelo son suyos. En pantalla, el retrato, en qué está («Conectando…» con un arco que gira, sin las ondas de cuando suena, para que no parezca otra llamada; «Hablando…»; «Escuchando…»), el nombre, la dirección, los subtítulos (van con la voz, nunca antes; se quitan y se ponen, y se recuerda) y «Colgar». Se le interrumpe hablando.
 3. **El final.** «Llamada terminada · m:ss» (o «Llamada perdida», o «No se ha podido conectar», con el motivo) y un botón para volver a llamar. Si la pieza está en grupos, «Forma parte de…» con sus grupos, que abren la app de pantalla con las demás piezas en lista y mapa.
 
 Lo que se le dice al agente al empezar depende de cómo empieza:

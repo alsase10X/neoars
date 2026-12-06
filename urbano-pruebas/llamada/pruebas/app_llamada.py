@@ -112,16 +112,16 @@ def prueba_llamada(p):
     expect(page.locator('#suNom')).to_have_text('Monumento de prueba')
     page.click('#suSi')
     expect(page.locator('#enLlamada')).to_be_visible()
-    expect(page.locator('#elEstado')).to_have_text('Llamando…')
+    expect(page.locator('#elEstado')).to_have_text('Conectando…')
     expect(page.locator('#elSub')).to_have_text('Paseo de Sarasate, Pamplona')
     ag = enviados(page)
     assert ag['opciones']['agentId'] == AGENTE and ag['opciones']['connectionType'] == 'webrtc', ag['opciones']
     assert 'Le has llamado al móvil' in ag['enviados'][0], ag['enviados']
     # Lo que tiene que saber de ahora, antes de hablar (la unidad tiene «ahora»)
     assert len(ag['contextos']) == 1 and ag['contextos'][0].startswith('## Ahora\n') and 'escaneado mi QR' in ag['contextos'][0], ag['contextos']
-    # El texto llega antes que la voz: hasta que suena, «Llamando…» y sin subtítulos
+    # El texto llega antes que la voz: hasta que suena, «Conectando…» y sin subtítulos
     page.evaluate(f"window.__ag.opciones.onMessage({{message:{PRIMERA!r}, role:'agent'}})")
-    time.sleep(.2); expect(page.locator('#elEstado')).to_have_text('Llamando…')
+    time.sleep(.2); expect(page.locator('#elEstado')).to_have_text('Conectando…')
     page.evaluate("window.__ag.opciones.onModeChange({mode:'speaking'})")
     estado(page, 'Hablando…')
     assert 'cadena' not in page.locator('#elCap').inner_text()
@@ -314,7 +314,7 @@ def prueba_gemini(p):
     espera(lambda: len(G.audios()) >= 3, 4, 'no llega el micrófono')
     a = G.audios()[0]
     assert a['mimeType'] == 'audio/pcm;rate=16000' and len(base64.b64decode(a['data'])) == 3200, (a['mimeType'], len(a['data']))
-    expect(page.locator('#elEstado')).to_have_text('Llamando…')
+    expect(page.locator('#elEstado')).to_have_text('Conectando…')
     # Habla: «Hablando…» mientras suena, con su subtítulo; al acabar el audio, «Escuchando…»
     G.habla(' Hola, soy el monumento de prueba.', .7); G.manda(turnComplete=True)
     estado(page, 'Hablando…', 3000)

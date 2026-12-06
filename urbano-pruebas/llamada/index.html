@@ -66,9 +66,10 @@ main{position:relative;height:100%}
 .el-r .ret{position:relative;z-index:1;width:min(56vw,34vh,240px);transition:transform .45s var(--muelle)}
 .el-onda{position:absolute;inset:0;border-radius:50%;border:2px solid var(--fg);opacity:0}
 .el-halo{position:absolute;inset:-7px;border-radius:50%;border:3px solid transparent;opacity:0;transition:opacity .3s}
-/* Llamando: ondas, como al sonar. Hablando: ondas suaves. Escuchando: el halo con el color de la pieza */
-#enLlamada[data-estado=llamando] .el-onda{animation:llOnda 2.4s ease-out infinite}
-#enLlamada[data-estado=llamando] .el-onda.dos{animation-delay:1.2s}
+/* Conectando (ya se ha contestado; aún no habla): un arco que gira, sin las ondas de cuando suena, para que no parezca otra llamada.
+   Hablando: ondas suaves. Escuchando: el halo con el color de la pieza */
+#enLlamada[data-estado=conectando] .el-halo{opacity:.9;border-top-color:var(--halo,var(--fg));animation:elGira 1.1s linear infinite}
+@keyframes elGira{to{transform:rotate(360deg)}}
 #enLlamada[data-estado=hablando] .el-onda{animation:elHabla 1.8s ease-out infinite}
 #enLlamada[data-estado=hablando] .el-onda.dos{animation-delay:.9s}
 @keyframes elHabla{0%{transform:scale(1);opacity:.28}100%{transform:scale(1.22);opacity:0}}
@@ -114,7 +115,8 @@ main{position:relative;height:100%}
 @media (max-height:700px){ .pant{gap:16px} #enLlamada{gap:12px} .el-cap{height:calc(1.4em*3)} }
 @media (prefers-reduced-motion:reduce){
   .ll-onda,.ll-s .ret,.ll-x.si .ll-c,.el-onda,.el-halo,#cargando .ret{animation:none!important}
-  .ll-onda,#enLlamada[data-estado=llamando] .el-onda,#enLlamada[data-estado=hablando] .el-onda{opacity:.25;transform:scale(1.12)}
+  .ll-onda,#enLlamada[data-estado=hablando] .el-onda{opacity:.25;transform:scale(1.12)}
+  #enLlamada[data-estado=conectando] .el-halo{opacity:.5}
 }
 </style>
 <body>
@@ -136,9 +138,9 @@ main{position:relative;height:100%}
   </section>
 
   <!-- Durante la llamada: el retrato, en qué está, el nombre, subtítulos y colgar. Se le interrumpe hablando -->
-  <section class="pant" id="enLlamada" data-estado="llamando" hidden>
+  <section class="pant" id="enLlamada" data-estado="conectando" hidden>
     <div class="el-r" aria-hidden="true"><span class="el-onda"></span><span class="el-onda dos"></span><span class="el-halo"></span><span class="ret"><img id="elImg" alt=""></span></div>
-    <p class="el-estado" id="elEstado" aria-live="polite">Llamando…</p>
+    <p class="el-estado" id="elEstado" aria-live="polite">Conectando…</p>
     <div class="nom"><b id="elNom"></b><span id="elSub" hidden></span></div>
     <div class="el-b">
       <button class="el-x" id="elSubB" type="button" role="switch" aria-checked="true"><span class="el-c sub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.4 10.3a2.2 2.2 0 1 0 0 3.4M16.9 10.3a2.2 2.2 0 1 0 0 3.4"/><path class="tachado" d="M3 3l18 18"/></svg></span><span>Subtítulos</span></button>
@@ -283,10 +285,10 @@ function colorHalo(im){
 function aviso(t){ $('avT').textContent = t; $('avNomC').hidden = !C.u; if(!C.u) ponerRetrato(RESERVA); pantalla('aviso'); }
 
 /* ======================= La llamada ======================= */
-const ESTADOS = {llamando:'Llamando…', hablando:'Hablando…', escuchando:'Escuchando…'};
+const ESTADOS = {conectando:'Conectando…', hablando:'Hablando…', escuchando:'Escuchando…'};
 function pintar(){
   if(AHORA !== 'enLlamada') return;
-  const e = !C.dicho ? 'llamando' : C.habla ? 'hablando' : 'escuchando';
+  const e = !C.dicho ? 'conectando' : C.habla ? 'hablando' : 'escuchando';
   const P = $('enLlamada'); if(P.dataset.estado !== e) P.dataset.estado = e;
   if($('elEstado').textContent !== ESTADOS[e]) $('elEstado').textContent = ESTADOS[e];
   $('elSubB').setAttribute('aria-checked', C.subs ? 'true' : 'false'); $('elCap').hidden = !C.subs;
@@ -346,7 +348,7 @@ function linea(m){
   const pieza = m.role ? m.role === 'agent' : m.source === 'ai';
   if(!pieza && Object.values(AVISO).includes(t)) return;   // el aviso de cómo empieza no lo dijo el visitante
   C.chat.push({role:pieza ? 'assistant' : 'user', content:t});
-  if(pieza){ C.ultima = t; conocer(); }   // «Llamando…» sigue hasta que suena su voz
+  if(pieza){ C.ultima = t; conocer(); }   // «Conectando…» sigue hasta que suena su voz
   pintar();   // el texto llega antes que la voz: los subtítulos los pone la voz (abajo)
 }
 // Si se le interrumpe, se guarda solo lo que llegó a oírse
