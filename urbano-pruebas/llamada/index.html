@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0B">
+<title>Te está llamando · Hello Heritage</title>
+<link rel="icon" href="../icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Hello Heritage · la llamada. Una pieza llama al móvil de quien ha escaneado su QR y se habla con ella como por teléfono.
+   Es una app aparte de la de pantalla (../): la misma unidad del panel, otra forma de vivirla. La voz, la escucha, las
+   interrupciones y el modelo los lleva un agente de ElevenLabs; esta página es lo que se ve: suena, la llamada y el final.
+   El aspecto es el de la pantalla de llamada de la app de pantalla (ADN artmedium, registro inmersivo: solo oscuro). */
+:root{
+  color-scheme:dark;
+  --bg:#0A0A0B; --fg:#F6F5F2; --muted:#A29E97; --hair:rgba(246,245,242,.2);
+  --font:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif; --muelle:cubic-bezier(.34,1.56,.64,1);
+  --rojo:#E5484D; --verde:#30A46C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg)}
+body{color:var(--fg);font-family:var(--font);-webkit-font-smoothing:antialiased;line-height:1.25;font-size:16px;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+main{position:relative;height:100%}
+
+/* El fondo: el retrato de la pieza, desenfocado y oscuro */
+.fondo{position:fixed;inset:-60px;background:center/cover no-repeat;filter:blur(34px) brightness(.34) saturate(1.15);transform:translateZ(0);opacity:0;transition:opacity 1s}
+.fondo.listo{opacity:1}
+.pant{position:relative;height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+  padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));text-align:center}
+.ret{display:block;width:min(62vw,36vh,260px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid var(--fg);box-shadow:0 24px 70px rgba(0,0,0,.55);background:#262626}
+.ret img{width:100%;height:100%;object-fit:cover;display:block}
+.nom{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nom b{font-weight:800;letter-spacing:-.035em;font-size:clamp(1.5rem,6.4vw,1.9rem);line-height:1.12;max-width:20ch}
+.nom span{font-size:1rem;line-height:1.35;color:color-mix(in srgb,var(--fg) 78%,transparent);max-width:30ch}
+
+/* Mientras se carga la pieza */
+#cargando .ret{border-color:var(--hair);box-shadow:none;animation:carga 1.6s ease-in-out infinite}
+@keyframes carga{50%{opacity:.45}}
+
+/* Suena: el retrato con dos ondas, el nombre, «te está llamando…» y los dos botones de cualquier teléfono.
+   El verde y el rojo no siguen ninguna marca: son los de una llamada. El móvil no puede sonar ni vibrar antes del primer toque */
+.ll-s{position:relative;display:grid;place-items:center}
+.ll-s .ret{position:relative;z-index:1;animation:llLate 2.4s ease-in-out infinite}
+.ll-onda{position:absolute;inset:0;border-radius:50%;border:2px solid var(--fg);opacity:0;animation:llOnda 2.4s ease-out infinite}
+.ll-onda.dos{animation-delay:1.2s}
+@keyframes llOnda{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.45);opacity:0}}
+@keyframes llLate{0%,100%{transform:scale(1)}8%{transform:scale(1.025)}16%{transform:scale(1)}}
+.ll-b{display:flex;gap:min(18vw,84px);margin-top:10px}
+.ll-x{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.9rem;font-weight:600}
+.ll-c{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:transform .3s var(--muelle)}
+.ll-c svg{width:30px;height:30px;fill:currentColor}
+.ll-x.no .ll-c{background:var(--rojo)}
+.ll-x.si .ll-c{background:var(--verde);animation:llSi 1.2s ease-in-out infinite}
+@keyframes llSi{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.ll-x:active .ll-c{transform:scale(.94)}
+.ll-x:focus-visible .ll-c{outline:3px solid var(--fg);outline-offset:4px}
+
+/* Durante la llamada (como «Dial an Artist» de Google Arts & Culture): el retrato, en qué está, el nombre, subtítulos y colgar */
+#enLlamada{gap:16px}
+.el-r{position:relative;display:grid;place-items:center;border-radius:50%}
+.el-r .ret{position:relative;z-index:1;width:min(56vw,34vh,240px);transition:transform .45s var(--muelle)}
+.el-onda{position:absolute;inset:0;border-radius:50%;border:2px solid var(--fg);opacity:0}
+.el-halo{position:absolute;inset:-7px;border-radius:50%;border:3px solid transparent;opacity:0;transition:opacity .3s}
+/* Llamando: ondas, como al sonar. Hablando: ondas suaves. Escuchando: el halo con el color de la pieza */
+#enLlamada[data-estado=llamando] .el-onda{animation:llOnda 2.4s ease-out infinite}
+#enLlamada[data-estado=llamando] .el-onda.dos{animation-delay:1.2s}
+#enLlamada[data-estado=hablando] .el-onda{animation:elHabla 1.8s ease-out infinite}
+#enLlamada[data-estado=hablando] .el-onda.dos{animation-delay:.9s}
+@keyframes elHabla{0%{transform:scale(1);opacity:.28}100%{transform:scale(1.22);opacity:0}}
+#enLlamada[data-estado=escuchando] .el-halo{opacity:1;border-color:var(--halo,var(--fg));animation:halo 1.6s ease-in-out infinite;box-shadow:0 0 30px 8px color-mix(in srgb,var(--halo,var(--fg)) 55%,transparent)}
+#enLlamada[data-estado=escuchando] .ret{transform:scale(1.03)}
+@keyframes halo{50%{box-shadow:0 0 48px 16px color-mix(in srgb,var(--halo,var(--fg)) 75%,transparent)}}
+.el-estado{min-height:1.4em;font-size:1rem;color:color-mix(in srgb,var(--fg) 78%,transparent)}
+.el-b{display:flex;align-items:flex-start;gap:28px;margin-top:4px}
+.el-x{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.85rem;font-weight:600}
+.el-c{height:60px;display:grid;place-items:center;transition:transform .3s var(--muelle),background .2s}
+.el-c svg{width:26px;height:26px}
+.el-c.sub{width:68px;border-radius:20px;background:color-mix(in srgb,var(--halo,var(--fg)) 22%,var(--bg))}
+.el-c.sub svg{fill:none;stroke:currentColor;stroke-width:1.8}
+#elSubB[aria-checked=false] .el-c.sub{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fg) 35%,transparent)}
+#elSubB[aria-checked=true] .tachado{display:none}
+.el-c.colgar{width:120px;border-radius:30px;background:var(--rojo);color:#fff}
+.el-c.colgar svg{fill:currentColor;width:34px;height:34px}
+.el-x:active .el-c{transform:scale(.94)}
+.el-x:focus-visible .el-c{outline:3px solid var(--fg);outline-offset:4px}
+/* Los subtítulos: solo lo que va diciendo, abajo, y lo anterior se desvanece por arriba */
+.el-cap{width:100%;max-width:34ch;height:calc(1.4em*5);margin:6px auto 0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;font-size:1.12rem;line-height:1.4;color:color-mix(in srgb,var(--fg) 90%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 1.6em);mask-image:linear-gradient(transparent,#000 1.6em)}
+.el-cap[hidden]{display:flex!important;visibility:hidden}
+
+/* El final: cuánto ha durado (o que se perdió), volver a llamar y, si la pieza está en grupos, sus grupos */
+#fin .ret{width:min(36vw,22vh,150px)}
+.fi-t{font-size:1rem;color:color-mix(in srgb,var(--fg) 78%,transparent)}
+.fi-q{font-size:.95rem;line-height:1.45;color:color-mix(in srgb,var(--fg) 70%,transparent);max-width:32ch;margin-top:-8px}
+.otra{height:56px;padding:0 26px;border-radius:28px;background:var(--verde);color:#fff;font-weight:700;font-size:1.02rem;display:flex;align-items:center;gap:10px;transition:transform .3s var(--muelle)}
+.otra svg{width:22px;height:22px;fill:currentColor}
+.otra:active{transform:scale(.96)}
+.otra:focus-visible{outline:3px solid var(--fg);outline-offset:4px}
+.grupos{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;text-align:left;margin-top:8px}
+.fi-h{font-size:.85rem;font-weight:600;color:var(--muted);text-align:center}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-radius:20px;background:color-mix(in srgb,var(--fg) 9%,transparent);transition:background .2s}
+.fila:hover,.fila:focus-visible{background:color-mix(in srgb,var(--fg) 15%,transparent)}
+.fila:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.fila b{display:block;font-weight:700;line-height:1.25}
+.fila small{display:block;margin-top:3px;font-size:.85rem;line-height:1.35;color:var(--muted)}
+
+/* Un aviso (sin pieza, sin publicar, sin llamada) */
+#aviso p{font-size:1rem;line-height:1.45;color:color-mix(in srgb,var(--fg) 80%,transparent);max-width:30ch}
+
+@media (max-height:700px){ .pant{gap:16px} #enLlamada{gap:12px} .el-cap{height:calc(1.4em*3)} }
+@media (prefers-reduced-motion:reduce){
+  .ll-onda,.ll-s .ret,.ll-x.si .ll-c,.el-onda,.el-halo,#cargando .ret{animation:none!important}
+  .ll-onda,#enLlamada[data-estado=llamando] .el-onda,#enLlamada[data-estado=hablando] .el-onda{opacity:.25;transform:scale(1.12)}
+}
+</style>
+<body>
+<div class="fondo" id="fondo" aria-hidden="true"></div>
+
+<main>
+  <section class="pant" id="cargando" aria-busy="true" aria-label="Cargando">
+    <span class="ret" aria-hidden="true"></span>
+  </section>
+
+  <!-- Suena: la pieza llama -->
+  <section class="pant" id="suena" role="dialog" aria-labelledby="suNom" aria-describedby="suQ" hidden>
+    <div class="ll-s"><span class="ll-onda" aria-hidden="true"></span><span class="ll-onda dos" aria-hidden="true"></span><span class="ret"><img id="suImg" alt=""></span></div>
+    <div class="nom"><b id="suNom"></b><span id="suQ">te está llamando…</span></div>
+    <div class="ll-b">
+      <button class="ll-x no" id="suNo" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span>Ahora no</span></button>
+      <button class="ll-x si" id="suSi" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span><span>Contestar</span></button>
+    </div>
+  </section>
+
+  <!-- Durante la llamada: el retrato, en qué está, el nombre, subtítulos y colgar. Se le interrumpe hablando -->
+  <section class="pant" id="enLlamada" data-estado="llamando" hidden>
+    <div class="el-r" aria-hidden="true"><span class="el-onda"></span><span class="el-onda dos"></span><span class="el-halo"></span><span class="ret"><img id="elImg" alt=""></span></div>
+    <p class="el-estado" id="elEstado" aria-live="polite">Llamando…</p>
+    <div class="nom"><b id="elNom"></b><span id="elSub" hidden></span></div>
+    <div class="el-b">
+      <button class="el-x" id="elSubB" type="button" role="switch" aria-checked="true"><span class="el-c sub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.4 10.3a2.2 2.2 0 1 0 0 3.4M16.9 10.3a2.2 2.2 0 1 0 0 3.4"/><path class="tachado" d="M3 3l18 18"/></svg></span><span>Subtítulos</span></button>
+      <button class="el-x" id="elColgar" type="button"><span class="el-c colgar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span>Colgar</span></button>
+    </div>
+    <div class="el-cap" id="elCap"></div>
+  </section>
+
+  <!-- El final -->
+  <section class="pant" id="fin" hidden>
+    <span class="ret"><img id="fiImg" alt=""></span>
+    <div class="nom"><b id="fiNom"></b><span class="fi-t" id="fiT" aria-live="polite"></span></div>
+    <p class="fi-q" id="fiQ" hidden></p>
+    <button class="otra" id="fiOtra" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg><span id="fiOtraT">Volver a llamar</span></button>
+    <div class="grupos" id="fiGrupos" hidden></div>
+  </section>
+
+  <section class="pant" id="aviso" hidden>
+    <span class="ret"><img id="avImg" alt=""></span>
+    <div class="nom" id="avNomC" hidden><b id="avNom"></b></div>
+    <p id="avT" role="alert"></p>
+  </section>
+</main>
+
+<script src="../comun/unidad.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st = {get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : v; }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }};
+
+// El enlace: ?unidad=<id> (la pieza publicada; con &previa=1, la de trabajo) y, para probar, &agente=agent_… (otro agente)
+const API = 'https://artmedium-ia.alberto-studio76.workers.dev';
+const Q = new URLSearchParams(location.search);
+const ID_OK = /^[a-z0-9][\w-]{0,80}$/, AGENTE_OK = /^agent_[a-z0-9]{8,64}$/i;
+const ID = ID_OK.test(Q.get('unidad') || '') ? Q.get('unidad') : '';
+const PREVIA = Q.get('previa') === '1';
+const AGENTE_ENLACE = AGENTE_OK.test(Q.get('agente') || '') ? Q.get('agente') : '';
+const RAIZ = new URL('../../', location.href);   // las rutas de las unidades (avatar, medios) van desde la raíz del repositorio
+const RESERVA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#262626"/><circle cx="400" cy="300" r="120" fill="#3a3a3a"/><rect x="250" y="460" width="300" height="240" rx="40" fill="#3a3a3a"/></svg>');
+
+// La librería de ElevenLabs (su cliente para el navegador), cargada mientras suena para que contestar sea inmediato
+const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.39.1/+esm';
+let SDK_P = null;
+const sdk = () => SDK_P || (SDK_P = import(SDK).catch(e => { SDK_P = null; throw e; }));
+
+// Lo que se le dice al agente al contestar, según cómo empieza la llamada. Lo dice la situación, no lo que tiene que decir
+const AVISO = {
+  llama: AM_UNIDAD.PRIMER_MENSAJE_LLAMADA,
+  devuelve: '(Alguien se ha parado delante y ha escaneado tu QR. Le llamaste al móvil y no lo cogió; ahora te devuelve la llamada y acabas de contestar.)',
+  vuelve: '(Quien acaba de hablar contigo por teléfono te vuelve a llamar y acabas de contestar.)'
+};
+
+const C = {u:null, agente:'', grupos:[], tiempo:null, conv:null, sesion:0, tipo:'llama', inicio:0, dicho:false, habla:false, ultima:'', chat:[], siguiente:'llama', subs:st.get('am.llamada.subtitulos', '1') === '1'};
+let AHORA = 'cargando';
+function pantalla(n){ AHORA = n; for(const id of ['cargando', 'suena', 'enLlamada', 'fin', 'aviso']) $(id).hidden = id !== n; }
+
+/* ======================= La pieza ======================= */
+// Un pedido que no se queda colgado: si el intermediario no responde en unos segundos (sin conexión con él, o bloqueado), se sigue sin él
+async function pedir(url, ms = 5000){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try{ return await fetch(url, {cache:'no-store', signal:c.signal}); } finally{ clearTimeout(t); }
+}
+// La unidad: del intermediario, tal como está en GitHub ahora; si no responde, la copia de esta misma web (la que deja Publicar)
+async function cargarUnidad(){
+  try{
+    const r = await pedir(`${API}/unidad?id=${encodeURIComponent(ID)}${PREVIA ? '&previa=1' : ''}`);
+    if(r.ok) return await r.json();
+    if(r.status === 404) return null;
+  }catch(e){}
+  const r = await fetch(`../${PREVIA ? 'unidades' : 'publicadas'}/${ID}.json`, {cache:'no-cache'});
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error('unidad');
+  return r.json();
+}
+// Su agente: el del enlace (para probar otro) o el de agentes.json (unidad → agente), hasta que el panel tenga ese campo
+async function agenteDe(){
+  if(AGENTE_ENLACE) return AGENTE_ENLACE;
+  try{ const l = await fetch('agentes.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {}); const a = l && l[ID]; return AGENTE_OK.test(a || '') ? a : ''; }
+  catch(e){ return ''; }
+}
+// Sus grupos (para el final): los del intermediario o, si no responde, la lista de grupos de esta web, con la misma regla:
+// una pieza solo lleva a los grupos de su cliente
+async function gruposDe(u){
+  const bien = l => l.filter(g => g && ID_OK.test(g.id || ''));
+  try{
+    const r = await pedir(`${API}/grupos?unidad=${encodeURIComponent(ID)}${PREVIA ? '&previa=1' : ''}`);
+    if(r.ok){ const l = await r.json(); if(Array.isArray(l)) return bien(l); }
+  }catch(e){}
+  try{
+    const j = await fetch('../grupos.json', {cache:'no-cache'}).then(r => r.json()), suyo = (u && u.cliente) || '';
+    return bien(((j && j.grupos) || []).filter(g => Array.isArray(g.unidades) && g.unidades.includes(ID) && (!('cliente' in g) || (g.cliente || '') === suyo))
+      .map(g => ({id:g.id, nombre:g.nombre, tema:g.tema || '', n:g.unidades.length})));
+  }catch(e){ return []; }
+}
+// El tiempo que hace junto a la pieza, si la unidad lo pide («Situación del visitante»). Si no llega, la pieza no lo sabe y ya está
+async function tiempoDe(u){
+  const p = u.ubicacion;
+  if(!(u.ahora && u.ahora_tiempo && p && typeof p.lat === 'number' && typeof p.lng === 'number')) return null;
+  try{ const r = await pedir(`${API}/tiempo?lat=${p.lat}&lng=${p.lng}`); const t = r.ok ? await r.json() : null; return t && typeof t.temperatura === 'number' ? t : null; }
+  catch(e){ return null; }
+}
+// El retrato, el nombre y la dirección en todas las pantallas; el fondo y el color del halo salen del retrato
+function pintarPieza(u){
+  const nombre = u.nombre || ID, dir = (u.ubicacion && u.ubicacion.dir) || '';
+  for(const id of ['suNom', 'elNom', 'fiNom', 'avNom']) $(id).textContent = nombre;
+  $('elSub').textContent = dir; $('elSub').hidden = !dir;
+  document.title = `${nombre} te está llamando`;
+  const im = new Image();
+  im.onload = () => { ponerRetrato(im.src); colorHalo(im); };
+  im.onerror = () => ponerRetrato(RESERVA);
+  im.src = u.avatar ? new URL(u.avatar, RAIZ).href : RESERVA;
+}
+function ponerRetrato(src){
+  for(const id of ['suImg', 'elImg', 'fiImg', 'avImg']) $(id).src = src;
+  $('fondo').style.backgroundImage = `url("${src.replace(/"/g, '%22')}")`; $('fondo').classList.add('listo');
+}
+// El color del halo: la media de los píxeles más saturados del retrato, con la luz subida. Casi gris, o sin poder leerlo: el del texto
+function colorHalo(im){
+  try{
+    const c = document.createElement('canvas'); c.width = c.height = 24;
+    const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(im, 0, 0, 24, 24);
+    const d = x.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0, w = 0;
+    for(let i = 0; i < d.length; i += 4){ const mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]), p = ((mx - mn)/255)**2 + .002; r += d[i]*p; g += d[i+1]*p; b += d[i+2]*p; w += p; }
+    const R = r/w/255, G = g/w/255, B = b/w/255, mx = Math.max(R, G, B), mn = Math.min(R, G, B), L = (mx + mn)/2, dd = mx - mn;
+    const s = dd ? dd/(1 - Math.abs(2*L - 1)) : 0;
+    if(s < .08) return;
+    let h = mx === R ? ((G - B)/dd) % 6 : mx === G ? (B - R)/dd + 2 : (R - G)/dd + 4; h *= 60; if(h < 0) h += 360;
+    document.documentElement.style.setProperty('--halo', `hsl(${Math.round(h)} ${Math.round(Math.max(.45, Math.min(.85, s))*100)}% 66%)`);
+  }catch(e){}
+}
+function aviso(t){ $('avT').textContent = t; $('avNomC').hidden = !C.u; if(!C.u) ponerRetrato(RESERVA); pantalla('aviso'); }
+
+/* ======================= La llamada ======================= */
+const ESTADOS = {llamando:'Llamando…', hablando:'Hablando…', escuchando:'Escuchando…'};
+function pintar(){
+  if(AHORA !== 'enLlamada') return;
+  const e = !C.dicho ? 'llamando' : C.habla ? 'hablando' : 'escuchando';
+  const P = $('enLlamada'); if(P.dataset.estado !== e) P.dataset.estado = e;
+  if($('elEstado').textContent !== ESTADOS[e]) $('elEstado').textContent = ESTADOS[e];
+  $('elSubB').setAttribute('aria-checked', C.subs ? 'true' : 'false'); $('elCap').hidden = !C.subs;
+}
+// Al contestar (o al devolver la llamada) se abre la conversación con el agente. Primero lo que la pieza tiene que saber de
+// ahora (fecha, hora, el tiempo, el idioma del móvil, si la unidad lo pide) y, si se vuelve a llamar, lo que ya se dijeron;
+// después, cómo empieza la llamada, y la pieza habla
+async function llamar(tipo){
+  const n = ++C.sesion, vale = () => C.sesion === n;
+  Object.assign(C, {tipo, inicio:Date.now(), dicho:false, habla:false, ultima:'', conv:null});
+  if(tipo !== 'vuelve') C.chat = [];
+  subReiniciar(); $('elCap').textContent = '';
+  pantalla('enLlamada'); pintar(); wake(true);
+  try{
+    const {Conversation} = await sdk();
+    const conv = await Conversation.startSession({agentId:C.agente, connectionType:'webrtc',
+      onModeChange: ({mode}) => {
+        if(!vale()) return;
+        const antes = C.habla; C.habla = mode === 'speaking';
+        if(C.habla){ C.dicho = true; if(!antes) subEmpieza(); } else if(antes) subCalla();
+        pintar();
+      },
+      onMessage: m => { if(vale()) linea(m); },
+      onAudioAlignment: a => { if(vale()) subAlinea(a); },
+      onInterruption: () => { if(vale()) subCorta(); },
+      onAgentResponseCorrection: c => { if(vale()) corregir(c); },
+      // Cuelga la pieza (o se corta): si llegó a hablar, la llamada ha terminado; si no, no se pudo conectar
+      onDisconnect: () => { if(!vale()) return; C.conv = null; C.dicho ? terminar('hecha') : terminar('fallo', 'Se ha cortado antes de empezar. Vuelve a intentarlo en un momento.'); },
+      onError: () => {}
+    });
+    if(!vale()){ try{ conv.endSession(); }catch(e){} return; }   // se colgó mientras se conectaba
+    C.conv = conv;
+    const antes = contexto(tipo); if(antes){ try{ conv.sendContextualUpdate(antes); }catch(e){} }
+    conv.sendUserMessage(AVISO[tipo]);
+  }catch(e){
+    if(!vale()) return;
+    const mic = /permission|notallowed|denied|microphone|micr/i.test(`${e && e.name} ${e && e.message}`);
+    terminar('fallo', mic ? 'Para hablar con la pieza, la página necesita usar el micrófono. Permítelo en el navegador y vuelve a intentarlo.'
+      : 'Comprueba la conexión y vuelve a intentarlo.');
+  }
+}
+function contexto(tipo){
+  const p = [];
+  if(C.u.ahora) p.push('## Ahora\n' + AM_UNIDAD.situacionDeAhora(undefined, undefined, C.tiempo));
+  if(tipo === 'vuelve' && C.chat.length){
+    let t = C.chat.slice(-24).map(x => (x.role === 'user' ? 'Visitante: ' : 'Yo: ') + x.content).join('\n');
+    if(t.length > 6000) t = '…' + t.slice(-6000);
+    p.push('## Lo que ya nos hemos dicho por teléfono\n' + t);
+  }
+  return p.join('\n\n');
+}
+function linea(m){
+  const t = String((m && m.message) || '').trim(); if(!t) return;
+  const pieza = m.role ? m.role === 'agent' : m.source === 'ai';
+  if(!pieza && Object.values(AVISO).includes(t)) return;   // el aviso de cómo empieza no lo dijo el visitante
+  C.chat.push({role:pieza ? 'assistant' : 'user', content:t});
+  if(pieza){ C.ultima = t; conocer(); }   // «Llamando…» sigue hasta que suena su voz
+  pintar();   // el texto llega antes que la voz: los subtítulos los pone la voz (abajo)
+}
+// Si se le interrumpe, se guarda solo lo que llegó a oírse
+function corregir(c){
+  const antes = String(c.original_agent_response || '').trim(), ahora = String(c.corrected_agent_response || '').trim(); if(!antes || !ahora) return;
+  const m = [...C.chat].reverse().find(x => x.role === 'assistant' && x.content === antes); if(m) m.content = ahora + '…';
+  if(C.ultima === antes) C.ultima = ahora + '…';
+  subTexto(ahora + '…');
+}
+// Las piezas que ya se han conocido en este móvil: las mismas que cuenta la app de pantalla en sus grupos
+function conocer(){
+  try{ const l = JSON.parse(st.get('am.recorrido', '[]')); if(Array.isArray(l) && !l.includes(ID)){ l.push(ID); st.set('am.recorrido', JSON.stringify(l)); } }catch(e){}
+}
+// Colgar, que la pieza cuelgue, «Ahora no» o no poder conectar: se cierra la conversación (y deja de contar minutos) y se ve el final
+function terminar(como, texto = ''){
+  C.sesion++;   // lo que el agente avise después ya no cuenta
+  if(C.conv){ const c = C.conv; C.conv = null; try{ c.endSession(); }catch(e){} }
+  subReiniciar(); wake(false);
+  const s = Math.max(1, Math.round((Date.now() - C.inicio)/1000)), hablaron = C.chat.some(x => x.role === 'assistant');
+  $('fiT').textContent = como === 'perdida' ? 'Llamada perdida' : como === 'fallo' ? 'No se ha podido conectar' : `Llamada terminada · ${Math.floor(s/60)}:${String(s%60).padStart(2, '0')}`;
+  $('fiQ').textContent = texto; $('fiQ').hidden = !texto;
+  // Lo que pasa al volver a llamar: tras una perdida, se le devuelve; tras un fallo, se repite; tras hablar, se vuelve a llamar
+  C.siguiente = como === 'perdida' ? 'devuelve' : como === 'fallo' ? C.tipo : hablaron ? 'vuelve' : 'devuelve';
+  $('fiOtraT').textContent = como === 'perdida' ? 'Devolver la llamada' : como === 'fallo' ? 'Volver a intentarlo' : 'Volver a llamar';
+  pintarGrupos();
+  pantalla('fin');
+  $('fiOtra').focus({preventScroll:true});
+}
+// Si la pieza está en grupos, llevan a la app de pantalla, con las demás piezas en lista y mapa
+function pintarGrupos(){
+  const l = C.grupos, G = $('fiGrupos');
+  G.hidden = !l.length; if(!l.length){ G.innerHTML = ''; return; }
+  const corto = (t, n = 90) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+  const enlace = id => { const u = new URL('../', location.href); u.searchParams.set('grupo', id); if(PREVIA) u.searchParams.set('previa', '1'); return u.href; };
+  G.innerHTML = `<p class="fi-h">Forma parte de…</p>` + l.map(g => `<a class="fila" href="${esc(enlace(g.id))}"><span><b>${esc(g.nombre || g.id)}</b><small>${esc([corto(g.tema), g.n ? g.n + (g.n === 1 ? ' pieza' : ' piezas') : ''].filter(Boolean).join(' · '))}</small></span><span aria-hidden="true">→</span></a>`).join('');
+}
+
+$('suSi').onclick = () => llamar('llama');
+$('suNo').onclick = () => { C.inicio = Date.now(); terminar('perdida'); };
+$('elColgar').onclick = () => terminar('hecha');
+$('fiOtra').onclick = () => llamar(C.siguiente);
+$('elSubB').onclick = () => { C.subs = !C.subs; st.set('am.llamada.subtitulos', C.subs ? '1' : '0'); pintar(); };
+// Si se cierra la página en plena llamada, se cierra también la conversación
+addEventListener('pagehide', () => { if(C.conv){ try{ C.conv.endSession(); }catch(e){} } });
+
+/* ======================= Subtítulos con la voz ======================= */
+// El texto llega antes que la voz. Con cada trozo de audio, ElevenLabs manda cuándo suena cada letra, y se enseñan según
+// suenan (un poco después, por el búfer de la llamada). Si no llega esa información, el texto entero, pero un momento después
+// de empezar a hablar, nunca antes. Si se le interrumpe, se queda lo que llegó a sonar hasta que llega la corrección
+const SUB = {trozos:[], fin:0, raf:0, espera:0, alin:false, visto:''};
+const SUB_RETRASO = 250, SUB_SIN_ALINEACION = 1200;
+function subReiniciar(){ cancelAnimationFrame(SUB.raf); clearTimeout(SUB.espera); Object.assign(SUB, {trozos:[], fin:0, raf:0, espera:0, alin:false, visto:''}); }
+function subTexto(t){ if(t && $('elCap').textContent !== t) $('elCap').textContent = t; }
+function subEmpieza(){
+  subReiniciar(); $('elCap').textContent = '';
+  SUB.espera = setTimeout(() => { if(!SUB.alin) subTexto(C.ultima); }, SUB_SIN_ALINEACION);
+}
+function subAlinea(a){
+  if(!a || !Array.isArray(a.chars) || !a.chars.length) return;
+  clearTimeout(SUB.espera); SUB.alin = true;
+  const ini = a.char_start_times_ms || [], dur = a.char_durations_ms || [], k = a.chars.length - 1;
+  const t0 = Math.max(performance.now() + SUB_RETRASO, SUB.fin);
+  SUB.fin = t0 + (+ini[k] || 0) + (+dur[k] || 0);
+  SUB.trozos.push({t0, chars:a.chars, ini});
+  if(!SUB.raf) SUB.raf = requestAnimationFrame(subPaso);
+}
+function subPaso(){
+  SUB.raf = 0; if(AHORA !== 'enLlamada') return;
+  const t = performance.now(); let s = '';
+  for(const z of SUB.trozos) for(let i = 0; i < z.chars.length && z.t0 + (+z.ini[i] || 0) <= t; i++) s += z.chars[i];
+  s = s.replace(/\s+/g, ' ').trim();
+  if(s && s !== SUB.visto){ SUB.visto = s; $('elCap').textContent = s; }
+  if(t < SUB.fin) SUB.raf = requestAnimationFrame(subPaso);
+}
+// Calla: con alineación, se dejan salir las últimas letras (van con retraso); sin ella, el texto entero ya
+function subCalla(){ if(!SUB.alin){ clearTimeout(SUB.espera); subTexto(C.ultima); } }
+// Interrumpida: lo que no llegó a sonar no sale
+function subCorta(){ clearTimeout(SUB.espera); cancelAnimationFrame(SUB.raf); SUB.raf = 0; SUB.trozos = []; SUB.fin = 0; }
+
+/* ======================= La pantalla encendida ======================= */
+let WL = null;
+async function wake(on){ try{ if(on && !WL && navigator.wakeLock){ WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => { WL = null; }); } else if(!on && WL){ const w = WL; WL = null; await w.release(); } }catch(e){} }
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && AHORA === 'enLlamada') wake(true); });
+
+/* ======================= Empezar ======================= */
+(async () => {
+  if(!ID) return aviso('Falta la pieza en el enlace.');
+  const agente = agenteDe();
+  let u;
+  try{ u = await cargarUnidad(); }catch(e){ return aviso('No se ha podido cargar la pieza. Revisa la conexión y vuelve a abrir la página.'); }
+  if(!u) return aviso(PREVIA ? 'No existe esa pieza.' : 'Esta pieza todavía no está publicada.');
+  C.u = u; pintarPieza(u);
+  gruposDe(u).then(g => { C.grupos = g; if(AHORA === 'fin') pintarGrupos(); });
+  tiempoDe(u).then(t => { C.tiempo = t; });
+  C.agente = await agente;
+  if(!C.agente) return aviso('Esta pieza todavía no tiene llamada.');
+  sdk().catch(() => {});
+  pantalla('suena');
+})();
+</script>
+</body>
+</html>
