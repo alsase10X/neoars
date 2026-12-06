@@ -8,9 +8,10 @@ Una app aparte para la experiencia de llamada: la pieza llama al móvil de quien
 
 ## Qué hace
 
-1. **Suena.** El retrato de la pieza, su nombre y «te está llamando…», con «Ahora no» y «Contestar». El móvil no puede sonar ni vibrar antes del primer toque, así que la llamada se ve pero no se oye.
-2. **La llamada.** Al contestar se abre la conversación con el agente de ElevenLabs de la pieza: su voz, su escucha, las interrupciones y el modelo son suyos. En pantalla, el retrato, en qué está («Llamando…», «Hablando…», «Escuchando…»), el nombre, la dirección, los subtítulos (van con la voz, nunca antes; se quitan y se ponen, y se recuerda) y «Colgar». Se le interrumpe hablando.
-3. **El final.** «Llamada terminada · m:ss» (o «Llamada perdida», o «No se ha podido conectar», con el motivo) y un botón para volver a llamar. Si la pieza está en grupos, «Forma parte de…» con sus grupos, que abren la app de pantalla con las demás piezas en lista y mapa.
+1. **La portada.** El retrato, el nombre, «quiere hablar contigo», el idioma, «Recibir la llamada» y dos avisos: que suba el volumen y que hablará con una inteligencia artificial que pone voz a la pieza y usa el micrófono (la ley europea de IA pide avisar desde el 2 de agosto de 2026). Como en Talking Statues, la portada existe por el toque: el navegador no deja sonar ni vibrar sin él.
+2. **Suena.** Un momento después del toque (1,5 s), la pieza llama: el retrato, su nombre y «te está llamando…», con «Ahora no» y «Contestar». Suena un timbre de teléfono (un tono doble hecho en la página, sin archivo) y el móvil vibra donde se puede (en iPhone, no). Sin contestar en 30 s, es una llamada perdida.
+3. **La llamada.** Al contestar se abre la conversación con el agente de ElevenLabs de la pieza: su voz, su escucha, las interrupciones y el modelo son suyos. En pantalla, el retrato, en qué está («Conectando…» con un arco que gira, sin las ondas de cuando suena, para que no parezca otra llamada; «Hablando…»; «Escuchando…»), el nombre, la dirección, los subtítulos (van con la voz, nunca antes; se quitan y se ponen, y se recuerda) y «Colgar». Se le interrumpe hablando.
+4. **El final.** «Llamada terminada · m:ss» (o «Llamada perdida», o «No se ha podido conectar», con el motivo) y un botón para volver a llamar. Si la pieza está en grupos, «Forma parte de…» con sus grupos, que abren la app de pantalla con las demás piezas en lista y mapa.
 
 Lo que se le dice al agente al empezar depende de cómo empieza:
 
@@ -30,6 +31,14 @@ Antes, como contexto que no le hace hablar: si la unidad tiene «Situación del 
 - **La librería**: `@elevenlabs/client` 1.39.1 desde jsDelivr, cargada mientras suena para que contestar sea inmediato.
 
 El prompt del agente vive en ElevenLabs (identidad y contexto de la unidad, más la sección «Al teléfono»). Sin servidor: el agente es público, así que cualquiera con su identificador gasta minutos de la cuenta. Antes de la calle: agente privado con un permiso por llamada desde el intermediario, límites de gasto, el agente como campo de cada unidad y «Publicar» que actualice su prompt.
+
+## El idioma
+
+El de la portada: el que se elige allí (se recuerda en el móvil) o, la primera vez, el del móvil (en euskera, catalán o gallego, el español; en otro idioma que no esté, el inglés). Por ahora, español e inglés: cada idioma más es un bloque de textos en `index.html`.
+- La app se ve en ese idioma.
+- La pieza recibe en «## Ahora» el idioma y, si no es el español, `## Idioma`: «Quien me escucha ha elegido hablar en inglés: le hablo en inglés.»
+- Con ElevenLabs, el idioma del agente cambia solo para esa llamada (el agente de los Fueros tiene permitido que la app le cambie el idioma; lo demás, no).
+- Con Gemini, en otro idioma no se pide el acento de España a su voz.
 
 ## El motor Gemini (`&motor=gemini`)
 
