@@ -1983,7 +1983,7 @@ function quitarLlamada(){
   if(!U || !U.llamada) return false;
   U.llamada = false; LL.auto = false;
   // Con agente: se cierra su conversación (y deja de contar minutos); lo que avise después ya no cuenta
-  LL.sesion++; LL.agente = false; LL.habla = false; $('elRetrato').disabled = false;
+  LL.sesion++; LL.agente = false; LL.habla = false; $('elRetrato').disabled = false; subReiniciar();
   if(LL.conv){ const c = LL.conv; LL.conv = null; try{ c.endSession(); }catch(e){} }
   if(rec){ try{ rec.abort(); }catch(e){} }
   if(U.ctl){ U.ctl.abort(); U.ctl = null; }
@@ -2024,8 +2024,15 @@ async function llamarAgente(){
   try{
     const {Conversation} = await sdk11();
     const conv = await Conversation.startSession({agentId:AGENTE, connectionType:'webrtc',
-      onModeChange: ({mode}) => { if(!vale()) return; LL.habla = mode === 'speaking'; pintarLlamada(); },
+      onModeChange: ({mode}) => {
+        if(!vale()) return;
+        const antes = LL.habla; LL.habla = mode === 'speaking';
+        if(LL.habla && !antes) subEmpieza(); else if(!LL.habla && antes) subCalla();
+        pintarLlamada();
+      },
       onMessage: m => { if(vale()) lineaAgente(m); },
+      onAudioAlignment: a => { if(vale()) subAlinea(a); },
+      onInterruption: () => { if(vale()) subCorta(); },
       onAgentResponseCorrection: c => { if(vale()) corregirAgente(c); },
       onDisconnect: () => { if(!vale()) return; LL.conv = null; colgar(); },
       onError: m => traza({tipo:'agente', error:String(m).slice(0, 200)})
@@ -2048,8 +2055,40 @@ function lineaAgente(m){
   else { el = document.createElement('p'); el.className = 'you'; el.textContent = t; }
   $('lineas').appendChild(el);
   U.chat.push({role:pieza ? 'assistant' : 'user', content:t});
-  subtituloLlamada(); pintarLlamada();
+  pintarLlamada();   // el texto llega antes que la voz: los subtítulos los pone la voz (abajo)
 }
+// Los subtítulos de la llamada con agente van con la voz, no con el texto, que llega antes. Con cada trozo de audio,
+// ElevenLabs manda cuándo suena cada letra, y se enseñan según suenan (un poco después, por el búfer de la llamada).
+// Si no llega esa información, el texto entero, pero un momento después de empezar a hablar, nunca antes.
+// Si se le interrumpe, se queda lo que llegó a sonar hasta que llega la corrección
+const SUB = {trozos:[], fin:0, raf:0, espera:0, alin:false, visto:''};
+const SUB_RETRASO = 250, SUB_SIN_ALINEACION = 1200;
+function subReiniciar(){ cancelAnimationFrame(SUB.raf); clearTimeout(SUB.espera); Object.assign(SUB, {trozos:[], fin:0, raf:0, espera:0, alin:false, visto:''}); }
+function subEmpieza(){
+  subReiniciar(); $('elCap').textContent = '';
+  SUB.espera = setTimeout(() => { if(!SUB.alin) subtituloLlamada(); }, SUB_SIN_ALINEACION);
+}
+function subAlinea(a){
+  if(!a || !Array.isArray(a.chars) || !a.chars.length) return;
+  clearTimeout(SUB.espera); SUB.alin = true;
+  const ini = a.char_start_times_ms || [], dur = a.char_durations_ms || [], k = a.chars.length - 1;
+  const t0 = Math.max(performance.now() + SUB_RETRASO, SUB.fin);
+  SUB.fin = t0 + (+ini[k] || 0) + (+dur[k] || 0);
+  SUB.trozos.push({t0, chars:a.chars, ini});
+  if(!SUB.raf) SUB.raf = requestAnimationFrame(subPaso);
+}
+function subPaso(){
+  SUB.raf = 0; if(!U || !U.llamada) return;
+  const t = performance.now(); let s = '';
+  for(const z of SUB.trozos) for(let i = 0; i < z.chars.length && z.t0 + (+z.ini[i] || 0) <= t; i++) s += z.chars[i];
+  s = s.replace(/\s+/g, ' ').trim();
+  if(s && s !== SUB.visto){ SUB.visto = s; $('elCap').textContent = s; }
+  if(t < SUB.fin) SUB.raf = requestAnimationFrame(subPaso);
+}
+// Calla: con alineación, se dejan salir las últimas letras (van con retraso); sin ella, el texto entero ya
+function subCalla(){ if(!SUB.alin){ clearTimeout(SUB.espera); subtituloLlamada(); } }
+// Interrumpida: lo que no llegó a sonar no sale
+function subCorta(){ clearTimeout(SUB.espera); cancelAnimationFrame(SUB.raf); SUB.raf = 0; SUB.trozos = []; SUB.fin = 0; }
 function corregirAgente(c){
   const antes = String(c.original_agent_response || '').trim(), ahora = String(c.corrected_agent_response || '').trim(); if(!antes || !ahora) return;
   const a = [...$('lineas').querySelectorAll('.ans')].reverse().find(x => x.textContent.trim() === antes); if(!a) return;
