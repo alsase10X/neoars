@@ -68,12 +68,15 @@ def servidor():
     try: yield
     finally: p.terminate()
 
-def pagina(p, enlace, intermediario='bien', falla=False, tam=(390, 844), unidad=None, google=None, permiso=None):
+def pagina(p, enlace, intermediario='bien', falla=False, tam=(390, 844), unidad=None, google=None, permiso=None, locale='es-ES', reloj=False):
     """intermediario: 'bien' (responde con UNIDAD y GRUPOS), '404' (la unidad no está publicada) o 'caido' (no responde)."""
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None,
                           args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
-    page = b.new_page(viewport={'width': tam[0], 'height': tam[1]}, is_mobile=True, has_touch=True)
+    page = b.new_page(viewport={'width': tam[0], 'height': tam[1]}, is_mobile=True, has_touch=True, locale=locale)
     if falla: page.add_init_script('window.__agFalla = true;')
+    # La vibración, apuntada para comprobarla
+    page.add_init_script("window.__vib = []; Object.defineProperty(Navigator.prototype, 'vibrate', {configurable: true, value: p => { window.__vib.push(p); return true; }});")
+    if reloj: page.clock.install()
     errores = []
     page.on('pageerror', lambda e: errores.append(str(e)))
     page.errores = errores
@@ -96,6 +99,12 @@ def pagina(p, enlace, intermediario='bien', falla=False, tam=(390, 844), unidad=
     page.goto(f'http://127.0.0.1:{PUERTO}/urbano-pruebas/llamada/{enlace}')
     return b, page
 
+def a_sonar(page):
+    # La portada y su toque; un momento después, suena
+    expect(page.locator('#portada')).to_be_visible(timeout=10000)
+    page.click('#poSi')
+    expect(page.locator('#suena')).to_be_visible(timeout=5000)
+
 def estado(page, t, ms=5000):
     page.wait_for_function(f'() => document.querySelector("#elEstado").textContent === {t!r}', timeout=ms)
 
@@ -108,7 +117,7 @@ def sin_errores(page):
 
 def prueba_llamada(p):
     b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}')
-    expect(page.locator('#suena')).to_be_visible(timeout=10000)
+    a_sonar(page)
     expect(page.locator('#suNom')).to_have_text('Monumento de prueba')
     page.click('#suSi')
     expect(page.locator('#enLlamada')).to_be_visible()
@@ -169,7 +178,7 @@ def prueba_llamada(p):
 
 def prueba_perdida(p):
     b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}')
-    expect(page.locator('#suena')).to_be_visible(timeout=10000)
+    a_sonar(page)
     page.click('#suNo')
     expect(page.locator('#fin')).to_be_visible()
     expect(page.locator('#fiT')).to_have_text('Llamada perdida')
@@ -194,7 +203,7 @@ def prueba_sin_intermediario(p):
     u = json.loads((U / f'publicadas/{CON_AGENTE}.json').read_text())
     grupos = [g for g in GRUPOS_WEB if CON_AGENTE in (g.get('unidades') or []) and (g.get('cliente') or '') == (u.get('cliente') or '')]
     b, page = pagina(p, f'?unidad={CON_AGENTE}', intermediario='caido')
-    expect(page.locator('#suena')).to_be_visible(timeout=10000)
+    a_sonar(page)
     expect(page.locator('#suNom')).to_have_text(u.get('nombre') or CON_AGENTE)
     page.click('#suSi')
     ag = enviados(page)
@@ -219,7 +228,7 @@ def prueba_avisos(p):
 
 def prueba_microfono(p):
     b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}', falla=True)
-    expect(page.locator('#suena')).to_be_visible(timeout=10000)
+    a_sonar(page)
     page.click('#suSi')
     expect(page.locator('#fin')).to_be_visible()
     expect(page.locator('#fiT')).to_have_text('No se ha podido conectar')
@@ -231,7 +240,7 @@ def prueba_microfono(p):
 def prueba_subtitulos(p):
     # Con la alineación de ElevenLabs, letra a letra según suena; sin ella, el texto entero al poco de empezar a hablar
     b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}')
-    expect(page.locator('#suena')).to_be_visible(timeout=10000)
+    a_sonar(page)
     page.click('#suSi'); enviados(page)
     texto = 'Hola, soy el Monumento.'
     page.evaluate(f'window.__agHabla({texto!r})')
@@ -294,7 +303,7 @@ def espera(cond, s=5, msg=''):
 def prueba_gemini(p):
     G = Google()
     b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
-    expect(page.locator('#suena')).to_be_visible(timeout=10000)   # sin agente: con Gemini no hace falta
+    a_sonar(page)   # sin agente: con Gemini no hace falta
     t0 = time.time(); page.click('#suSi')
     expect(page.locator('#enLlamada')).to_be_visible()
     espera(lambda: G.setups(), 6, 'no llega el setup')
@@ -356,7 +365,7 @@ def prueba_gemini_versiones(p):
     # Google rechaza la versión del permiso: se prueba la otra
     G = Google(rechazar=['v1beta'])
     b, page = pagina(p, '?unidad=prueba&motor=gemini&modelo=3.8&voz=Kore', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
-    expect(page.locator('#suena')).to_be_visible(timeout=10000)
+    a_sonar(page)
     page.click('#suSi')
     espera(lambda: G.setups(), 6, 'no llega el setup por v1alpha')
     assert '.v1beta.' in G.urls[0] and '.v1alpha.' in G.urls[1], G.urls
@@ -368,14 +377,14 @@ def prueba_gemini_versiones(p):
     # Rechaza las dos: no se puede conectar, y se dice lo que ha dicho Google
     G = Google(rechazar=['v1beta', 'v1alpha'])
     b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
-    expect(page.locator('#suena')).to_be_visible(timeout=10000); page.click('#suSi')
+    a_sonar(page); page.click('#suSi')
     expect(page.locator('#fiT')).to_have_text('No se ha podido conectar', timeout=6000)
     expect(page.locator('#fiQ')).to_contain_text('is not found')
     sin_errores(page); b.close()
     # El intermediario no da el permiso
     G = Google()
     b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=UNIDAD_GEMINI, google=G, permiso=500); ESPERA['page'] = page
-    expect(page.locator('#suena')).to_be_visible(timeout=10000); page.click('#suSi')
+    a_sonar(page); page.click('#suSi')
     expect(page.locator('#fiT')).to_have_text('No se ha podido conectar', timeout=6000)
     expect(page.locator('#fiQ')).to_contain_text('Google no ha dado permiso')
     assert not G.urls
@@ -383,17 +392,81 @@ def prueba_gemini_versiones(p):
     # Sin la conexión de llamada para el eco (&eco=directo): suena igual
     G = Google()
     b, page = pagina(p, '?unidad=prueba&motor=gemini&eco=directo', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
-    expect(page.locator('#suena')).to_be_visible(timeout=10000); page.click('#suSi')
+    a_sonar(page); page.click('#suSi')
     espera(lambda: G.textos(), 6)
     G.habla(' Hola.', .4); estado(page, 'Hablando…', 3000); estado(page, 'Escuchando…', 3000)
     sin_errores(page); b.close()
     print('gemini: versiones, fallos y eco directo: bien')
 
+def prueba_portada(p):
+    # La portada: la pieza, el idioma del móvil, el aviso de IA; el toque, la espera, el timbre y la vibración; contestar los para
+    b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}')
+    expect(page.locator('#portada')).to_be_visible(timeout=10000)
+    expect(page.locator('#poNom')).to_have_text('Monumento de prueba')
+    expect(page.locator('#portada')).to_contain_text('inteligencia artificial')
+    expect(page.locator('#poLenguas [data-l=es]')).to_have_attribute('aria-pressed', 'true')
+    page.click('#poSi')
+    expect(page.locator('#poSiT')).to_have_text('Esperando la llamada…')
+    expect(page.locator('#suena')).to_be_visible(timeout=5000)
+    vib = page.evaluate('window.__vib')
+    assert vib and vib[0][:4] == [400, 200, 400, 2000], vib
+    page.click('#suSi'); enviados(page)
+    assert page.evaluate('window.__vib')[-1] == 0, page.evaluate('window.__vib')   # deja de vibrar al contestar
+    sin_errores(page); b.close()
+    # Sin contestar en 30 s: llamada perdida
+    b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}', reloj=True)
+    expect(page.locator('#portada')).to_be_visible(timeout=10000)
+    page.click('#poSi'); page.clock.run_for(1600)
+    expect(page.locator('#suena')).to_be_visible()
+    page.clock.run_for(31000)
+    expect(page.locator('#fiT')).to_have_text('Llamada perdida')
+    assert page.evaluate('window.__vib')[-1] == 0
+    sin_errores(page); b.close()
+    print('portada, timbre y llamada perdida: bien')
+
+def prueba_ingles(p):
+    # Un móvil en inglés: la app en inglés y la pieza le habla en inglés (ElevenLabs: el idioma del agente, solo para esa llamada)
+    b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}', locale='en-GB')
+    expect(page.locator('#portada')).to_be_visible(timeout=10000)
+    expect(page.locator('#poSiT')).to_have_text('Get the call')
+    expect(page.locator('#poLenguas [data-l=en]')).to_have_attribute('aria-pressed', 'true')
+    page.click('#poSi'); expect(page.locator('#suQ')).to_have_text('is calling you…', timeout=5000)
+    page.click('#suSi')
+    expect(page.locator('#elEstado')).to_have_text('Connecting…')
+    ag = enviados(page)
+    assert ag['opciones'].get('overrides') == {'agent': {'language': 'en'}}, ag['opciones'].get('overrides')
+    ctx = ag['contextos'][0]
+    assert '## Idioma\nQuien me escucha ha elegido hablar en inglés: le hablo en inglés.' in ctx and 'Su móvil está en inglés' in ctx, ctx
+    page.click('#elColgar'); expect(page.locator('#fiT')).to_contain_text('Call ended')
+    expect(page.locator('#fiOtraT')).to_have_text('Call again')
+    sin_errores(page); b.close()
+    # Un móvil en español que elige inglés: se recuerda; y al volver al español, ni idioma ni cambio del agente
+    b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}')
+    expect(page.locator('#portada')).to_be_visible(timeout=10000)
+    page.click('#poLenguas [data-l=en]'); expect(page.locator('#poSiT')).to_have_text('Get the call')
+    page.reload(); expect(page.locator('#poLenguas [data-l=en]')).to_have_attribute('aria-pressed', 'true', timeout=10000)
+    page.click('#poLenguas [data-l=es]'); expect(page.locator('#poSiT')).to_have_text('Recibir la llamada')
+    page.click('#poSi'); expect(page.locator('#suena')).to_be_visible(timeout=5000); page.click('#suSi')
+    ag = enviados(page)
+    assert 'overrides' not in ag['opciones'] and '## Idioma' not in ag['contextos'][0], ag['contextos']
+    sin_errores(page); b.close()
+    # Con Gemini, en inglés: la línea del idioma y sin el acento de España de su voz
+    G = Google()
+    b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=UNIDAD_GEMINI, google=G, locale='en-US'); ESPERA['page'] = page
+    a_sonar(page); page.click('#suSi')
+    espera(lambda: G.setups(), 6, 'no llega el setup')
+    ins = G.setups()[0]['systemInstruction']['parts'][0]['text']
+    assert '## Idioma\nQuien me escucha ha elegido hablar en inglés' in ins and '## Cómo suena mi voz' not in ins, ins
+    page.click('#elColgar'); sin_errores(page); b.close()
+    print('idioma: bien')
+
 def capturas(p, carpeta):
     carpeta.mkdir(parents=True, exist_ok=True)
     for tam, suf in [((390, 844), ''), ((375, 667), '-pequeno')]:
         b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}', tam=tam)
-        expect(page.locator('#suena')).to_be_visible(timeout=10000)
+        expect(page.locator('#portada')).to_be_visible(timeout=10000)
+        time.sleep(.8); page.screenshot(path=str(carpeta / f'0-portada{suf}.png'))
+        page.click('#poSi'); expect(page.locator('#suena')).to_be_visible(timeout=5000)
         time.sleep(1.2); page.screenshot(path=str(carpeta / f'1-suena{suf}.png'))
         page.click('#suSi'); enviados(page)
         page.evaluate(f'window.__agHabla({PRIMERA!r})'); time.sleep(1.6)
@@ -415,4 +488,6 @@ if __name__ == '__main__':
         prueba_subtitulos(p)
         prueba_gemini(p)
         prueba_gemini_versiones(p)
+        prueba_portada(p)
+        prueba_ingles(p)
         if CAPTURAS: capturas(p, CAPTURAS)

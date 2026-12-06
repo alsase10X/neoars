@@ -38,6 +38,15 @@ main{position:relative;height:100%}
 .nom b{font-weight:800;letter-spacing:-.035em;font-size:clamp(1.5rem,6.4vw,1.9rem);line-height:1.12;max-width:20ch}
 .nom span{font-size:1rem;line-height:1.35;color:color-mix(in srgb,var(--fg) 78%,transparent);max-width:30ch}
 
+/* La portada: el toque que deja sonar la llamada (el navegador no deja sonar ni vibrar sin él), el idioma y los avisos */
+#portada .ret{width:min(50vw,30vh,210px)}
+.lenguas{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.lenguas button{padding:8px 16px;border-radius:999px;font-size:.9rem;font-weight:600;color:color-mix(in srgb,var(--fg) 78%,transparent);transition:background .2s,color .2s}
+.lenguas button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.lenguas button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.po-n{display:flex;flex-direction:column;gap:6px;max-width:32ch;font-size:.85rem;line-height:1.45;color:color-mix(in srgb,var(--fg) 62%,transparent)}
+.otra[disabled]{opacity:.75;cursor:default}
+
 /* Mientras se carga la pieza */
 #cargando .ret{border-color:var(--hair);box-shadow:none;animation:carga 1.6s ease-in-out infinite}
 @keyframes carga{50%{opacity:.45}}
@@ -127,13 +136,22 @@ main{position:relative;height:100%}
     <span class="ret" aria-hidden="true"></span>
   </section>
 
+  <!-- La portada: la pieza, el idioma, los avisos y el toque que deja sonar la llamada -->
+  <section class="pant" id="portada" hidden>
+    <span class="ret"><img id="poImg" alt=""></span>
+    <div class="nom"><b id="poNom"></b><span data-t="quiere">quiere hablar contigo</span></div>
+    <div class="lenguas" id="poLenguas" role="group" aria-label="Idioma"></div>
+    <button class="otra" id="poSi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg><span id="poSiT">Recibir la llamada</span></button>
+    <div class="po-n"><p data-t="volumen">Sube el volumen: la llamada suena.</p><p data-t="ia"></p></div>
+  </section>
+
   <!-- Suena: la pieza llama -->
   <section class="pant" id="suena" role="dialog" aria-labelledby="suNom" aria-describedby="suQ" hidden>
     <div class="ll-s"><span class="ll-onda" aria-hidden="true"></span><span class="ll-onda dos" aria-hidden="true"></span><span class="ret"><img id="suImg" alt=""></span></div>
-    <div class="nom"><b id="suNom"></b><span id="suQ">te está llamando…</span></div>
+    <div class="nom"><b id="suNom"></b><span id="suQ" data-t="llamando">te está llamando…</span></div>
     <div class="ll-b">
-      <button class="ll-x no" id="suNo" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span>Ahora no</span></button>
-      <button class="ll-x si" id="suSi" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span><span>Contestar</span></button>
+      <button class="ll-x no" id="suNo" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span data-t="ahoraNo">Ahora no</span></button>
+      <button class="ll-x si" id="suSi" type="button"><span class="ll-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span><span data-t="contestar">Contestar</span></button>
     </div>
   </section>
 
@@ -143,8 +161,8 @@ main{position:relative;height:100%}
     <p class="el-estado" id="elEstado" aria-live="polite">Conectando…</p>
     <div class="nom"><b id="elNom"></b><span id="elSub" hidden></span></div>
     <div class="el-b">
-      <button class="el-x" id="elSubB" type="button" role="switch" aria-checked="true"><span class="el-c sub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.4 10.3a2.2 2.2 0 1 0 0 3.4M16.9 10.3a2.2 2.2 0 1 0 0 3.4"/><path class="tachado" d="M3 3l18 18"/></svg></span><span>Subtítulos</span></button>
-      <button class="el-x" id="elColgar" type="button"><span class="el-c colgar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span>Colgar</span></button>
+      <button class="el-x" id="elSubB" type="button" role="switch" aria-checked="true"><span class="el-c sub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.4 10.3a2.2 2.2 0 1 0 0 3.4M16.9 10.3a2.2 2.2 0 1 0 0 3.4"/><path class="tachado" d="M3 3l18 18"/></svg></span><span data-t="subtitulos">Subtítulos</span></button>
+      <button class="el-x" id="elColgar" type="button"><span class="el-c colgar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span data-t="colgar">Colgar</span></button>
     </div>
     <div class="el-cap" id="elCap"></div>
   </section>
@@ -204,9 +222,51 @@ const AVISO = {
 // que lleva escrito a mano el agente de ElevenLabs de los Fueros, sin lo propio de esa pieza), más «## Ahora» y lo ya dicho
 const AL_TELEFONO = '## Al teléfono\nHe llamado yo al móvil de quien ha escaneado mi QR; está delante de mí, con el teléfono en la oreja, mirándome. Cuando contesta, me presento como quien llama: le digo quién soy y por qué le he llamado, en una o dos frases. Después hablo como se habla por teléfono: cada vez cuento una sola cosa, en una o dos frases, y le dejo hueco para que me conteste. Cuando algo tiene varias partes, le cuento una y le dejo elegir si quiere otra. Si me interrumpe, le escucho y sigo desde lo que me dice.';
 
+// El idioma de la llamada: el elegido en la portada (se recuerda) o el del móvil. La pieza habla en él y la app se ve en él.
+// Por ahora, español e inglés; cada idioma más es un bloque de textos aquí
+const TEXTOS = {
+  es:{nombre:'Español', enEs:'español', quiere:'quiere hablar contigo', recibir:'Recibir la llamada', esperando:'Esperando la llamada…',
+    volumen:'Sube el volumen: la llamada suena.', ia:'Hablarás con una inteligencia artificial que pone voz a esta pieza. Usa el micrófono del móvil.', idioma:'Idioma',
+    llamando:'te está llamando…', titulo:n => `${n} te está llamando`, ahoraNo:'Ahora no', contestar:'Contestar',
+    conectando:'Conectando…', hablando:'Hablando…', escuchando:'Escuchando…', subtitulos:'Subtítulos', colgar:'Colgar',
+    terminada:'Llamada terminada', perdida:'Llamada perdida', fallo:'No se ha podido conectar',
+    volver:'Volver a llamar', devolver:'Devolver la llamada', reintentar:'Volver a intentarlo', parte:'Forma parte de…', pieza:'pieza', piezas:'piezas',
+    mic:'Para hablar con la pieza, la página necesita usar el micrófono. Permítelo en el navegador y vuelve a intentarlo.',
+    conexion:'Comprueba la conexión y vuelve a intentarlo.', cortado:'Se ha cortado antes de empezar. Vuelve a intentarlo en un momento.',
+    falta:'Falta la pieza en el enlace.', noCarga:'No se ha podido cargar la pieza. Revisa la conexión y vuelve a abrir la página.',
+    noExiste:'No existe esa pieza.', noPublicada:'Esta pieza todavía no está publicada.', sinLlamada:'Esta pieza todavía no tiene llamada.'},
+  en:{nombre:'English', enEs:'inglés', quiere:'wants to talk to you', recibir:'Get the call', esperando:'Waiting for the call…',
+    volumen:'Turn the volume up: the call rings.', ia:'You will talk to an artificial intelligence that gives this piece a voice. It uses your phone’s microphone.', idioma:'Language',
+    llamando:'is calling you…', titulo:n => `${n} is calling you`, ahoraNo:'Not now', contestar:'Answer',
+    conectando:'Connecting…', hablando:'Speaking…', escuchando:'Listening…', subtitulos:'Captions', colgar:'Hang up',
+    terminada:'Call ended', perdida:'Missed call', fallo:'Couldn’t connect',
+    volver:'Call again', devolver:'Call back', reintentar:'Try again', parte:'Part of…', pieza:'piece', piezas:'pieces',
+    mic:'To talk to the piece, this page needs your microphone. Allow it in your browser and try again.',
+    conexion:'Check your connection and try again.', cortado:'The call dropped before it started. Try again in a moment.',
+    falta:'The link is missing the piece.', noCarga:'Couldn’t load the piece. Check your connection and open the page again.',
+    noExiste:'That piece doesn’t exist.', noPublicada:'This piece isn’t published yet.', sinLlamada:'This piece can’t call yet.'}
+};
+let LENGUA = (() => {
+  const g = st.get('am.llamada.lengua', ''); if(TEXTOS[g]) return g;
+  const m = String((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase().split('-')[0];
+  return ['es', 'eu', 'ca', 'gl'].includes(m) ? 'es' : TEXTOS[m] ? m : 'en';   // en España, el de los móviles en euskera, catalán o gallego es el español
+})();
+const T = () => TEXTOS[LENGUA];
+function aplicarLengua(){
+  document.documentElement.lang = LENGUA;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = T()[el.dataset.t]; });
+  $('poSiT').textContent = $('poSi').disabled ? T().esperando : T().recibir;
+  $('poLenguas').setAttribute('aria-label', T().idioma);
+  [...$('poLenguas').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.l === LENGUA ? 'true' : 'false'));
+  if(C.u) document.title = T().titulo(C.u.nombre || ID);
+  pintar();
+}
+$('poLenguas').innerHTML = Object.entries(TEXTOS).map(([l, t]) => `<button type="button" data-l="${l}" lang="${l}">${t.nombre}</button>`).join('');
+$('poLenguas').onclick = e => { const b = e.target.closest('[data-l]'); if(!b) return; LENGUA = b.dataset.l; st.set('am.llamada.lengua', LENGUA); aplicarLengua(); };
+
 const C = {u:null, agente:'', grupos:[], tiempo:null, conv:null, sesion:0, tipo:'llama', inicio:0, dicho:false, habla:false, ultima:'', chat:[], siguiente:'llama', subs:st.get('am.llamada.subtitulos', '1') === '1'};
 let AHORA = 'cargando';
-function pantalla(n){ AHORA = n; for(const id of ['cargando', 'suena', 'enLlamada', 'fin', 'aviso']) $(id).hidden = id !== n; }
+function pantalla(n){ AHORA = n; for(const id of ['cargando', 'portada', 'suena', 'enLlamada', 'fin', 'aviso']) $(id).hidden = id !== n; }
 
 /* ======================= La pieza ======================= */
 // Un pedido que no se queda colgado: si el intermediario no responde en unos segundos (sin conexión con él, o bloqueado), se sigue sin él
@@ -256,16 +316,16 @@ async function tiempoDe(u){
 // El retrato, el nombre y la dirección en todas las pantallas; el fondo y el color del halo salen del retrato
 function pintarPieza(u){
   const nombre = u.nombre || ID, dir = (u.ubicacion && u.ubicacion.dir) || '';
-  for(const id of ['suNom', 'elNom', 'fiNom', 'avNom']) $(id).textContent = nombre;
+  for(const id of ['poNom', 'suNom', 'elNom', 'fiNom', 'avNom']) $(id).textContent = nombre;
   $('elSub').textContent = dir; $('elSub').hidden = !dir;
-  document.title = `${nombre} te está llamando`;
+  document.title = T().titulo(nombre);
   const im = new Image();
   im.onload = () => { ponerRetrato(im.src); colorHalo(im); };
   im.onerror = () => ponerRetrato(RESERVA);
   im.src = u.avatar ? new URL(u.avatar, RAIZ).href : RESERVA;
 }
 function ponerRetrato(src){
-  for(const id of ['suImg', 'elImg', 'fiImg', 'avImg']) $(id).src = src;
+  for(const id of ['poImg', 'suImg', 'elImg', 'fiImg', 'avImg']) $(id).src = src;
   $('fondo').style.backgroundImage = `url("${src.replace(/"/g, '%22')}")`; $('fondo').classList.add('listo');
 }
 // El color del halo: la media de los píxeles más saturados del retrato, con la luz subida. Casi gris, o sin poder leerlo: el del texto
@@ -285,18 +345,18 @@ function colorHalo(im){
 function aviso(t){ $('avT').textContent = t; $('avNomC').hidden = !C.u; if(!C.u) ponerRetrato(RESERVA); pantalla('aviso'); }
 
 /* ======================= La llamada ======================= */
-const ESTADOS = {conectando:'Conectando…', hablando:'Hablando…', escuchando:'Escuchando…'};
 function pintar(){
   if(AHORA !== 'enLlamada') return;
   const e = !C.dicho ? 'conectando' : C.habla ? 'hablando' : 'escuchando';
   const P = $('enLlamada'); if(P.dataset.estado !== e) P.dataset.estado = e;
-  if($('elEstado').textContent !== ESTADOS[e]) $('elEstado').textContent = ESTADOS[e];
+  if($('elEstado').textContent !== T()[e]) $('elEstado').textContent = T()[e];
   $('elSubB').setAttribute('aria-checked', C.subs ? 'true' : 'false'); $('elCap').hidden = !C.subs;
 }
 // Al contestar (o al devolver la llamada) se abre la conversación con el agente. Primero lo que la pieza tiene que saber de
 // ahora (fecha, hora, el tiempo, el idioma del móvil, si la unidad lo pide) y, si se vuelve a llamar, lo que ya se dijeron;
 // después, cómo empieza la llamada, y la pieza habla
 async function llamar(tipo){
+  pararTimbre();
   const n = ++C.sesion, vale = () => C.sesion === n;
   Object.assign(C, {tipo, inicio:Date.now(), dicho:false, habla:false, ultima:'', conv:null});
   if(tipo !== 'vuelve') C.chat = [];
@@ -306,8 +366,7 @@ async function llamar(tipo){
   catch(e){
     if(!vale()) return;
     const mic = /permission|notallowed|denied|microphone|micr/i.test(`${e && e.name} ${e && e.message}`);
-    terminar('fallo', mic ? 'Para hablar con la pieza, la página necesita usar el micrófono. Permítelo en el navegador y vuelve a intentarlo.'
-      : (e && e.aviso) || 'Comprueba la conexión y vuelve a intentarlo.');
+    terminar('fallo', mic ? T().mic : (e && e.aviso) || T().conexion);
   }
 }
 // Habla o calla la pieza. Con ElevenLabs, los subtítulos empiezan y acaban con su voz; con Gemini van por turnos (abajo)
@@ -319,13 +378,14 @@ function ponHabla(h, conSub){
 async function llamarEleven(tipo, vale){
   const {Conversation} = await sdk();
   const conv = await Conversation.startSession({agentId:C.agente, connectionType:'webrtc',
+    ...(LENGUA !== 'es' ? {overrides:{agent:{language:LENGUA}}} : {}),   // el agente está en español; otro idioma, solo para esta llamada
     onModeChange: ({mode}) => { if(vale()) ponHabla(mode === 'speaking', true); },
     onMessage: m => { if(vale()) linea(m); },
     onAudioAlignment: a => { if(vale()) subAlinea(a); },
     onInterruption: () => { if(vale()) subCorta(); },
     onAgentResponseCorrection: c => { if(vale()) corregir(c); },
     // Cuelga la pieza (o se corta): si llegó a hablar, la llamada ha terminado; si no, no se pudo conectar
-    onDisconnect: () => { if(!vale()) return; C.conv = null; C.dicho ? terminar('hecha') : terminar('fallo', 'Se ha cortado antes de empezar. Vuelve a intentarlo en un momento.'); },
+    onDisconnect: () => { if(!vale()) return; C.conv = null; C.dicho ? terminar('hecha') : terminar('fallo', T().cortado); },
     onError: () => {}
   });
   if(!vale()){ try{ conv.endSession(); }catch(e){} return; }   // se colgó mientras se conectaba
@@ -335,7 +395,8 @@ async function llamarEleven(tipo, vale){
 }
 function contexto(tipo){
   const p = [];
-  if(C.u.ahora) p.push('## Ahora\n' + AM_UNIDAD.situacionDeAhora(undefined, undefined, C.tiempo));
+  if(C.u.ahora) p.push('## Ahora\n' + AM_UNIDAD.situacionDeAhora(undefined, LENGUA, C.tiempo));
+  if(LENGUA !== 'es') p.push(`## Idioma\nQuien me escucha ha elegido hablar en ${T().enEs}: le hablo en ${T().enEs}.`);
   if(tipo === 'vuelve' && C.chat.length){
     let t = C.chat.slice(-24).map(x => (x.role === 'user' ? 'Visitante: ' : 'Yo: ') + x.content).join('\n');
     if(t.length > 6000) t = '…' + t.slice(-6000);
@@ -364,15 +425,16 @@ function conocer(){
 }
 // Colgar, que la pieza cuelgue, «Ahora no» o no poder conectar: se cierra la conversación (y deja de contar minutos) y se ve el final
 function terminar(como, texto = ''){
+  pararTimbre();
   C.sesion++;   // lo que el agente avise después ya no cuenta
   if(C.conv){ const c = C.conv; C.conv = null; try{ c.endSession(); }catch(e){} }
   subReiniciar(); wake(false);
   const s = Math.max(1, Math.round((Date.now() - C.inicio)/1000)), hablaron = C.chat.some(x => x.role === 'assistant');
-  $('fiT').textContent = como === 'perdida' ? 'Llamada perdida' : como === 'fallo' ? 'No se ha podido conectar' : `Llamada terminada · ${Math.floor(s/60)}:${String(s%60).padStart(2, '0')}`;
+  $('fiT').textContent = como === 'perdida' ? T().perdida : como === 'fallo' ? T().fallo : `${T().terminada} · ${Math.floor(s/60)}:${String(s%60).padStart(2, '0')}`;
   $('fiQ').textContent = texto; $('fiQ').hidden = !texto;
   // Lo que pasa al volver a llamar: tras una perdida, se le devuelve; tras un fallo, se repite; tras hablar, se vuelve a llamar
   C.siguiente = como === 'perdida' ? 'devuelve' : como === 'fallo' ? C.tipo : hablaron ? 'vuelve' : 'devuelve';
-  $('fiOtraT').textContent = como === 'perdida' ? 'Devolver la llamada' : como === 'fallo' ? 'Volver a intentarlo' : 'Volver a llamar';
+  $('fiOtraT').textContent = como === 'perdida' ? T().devolver : como === 'fallo' ? T().reintentar : T().volver;
   pintarGrupos();
   pantalla('fin');
   $('fiOtra').focus({preventScroll:true});
@@ -383,9 +445,48 @@ function pintarGrupos(){
   G.hidden = !l.length; if(!l.length){ G.innerHTML = ''; return; }
   const corto = (t, n = 90) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
   const enlace = id => { const u = new URL('../', location.href); u.searchParams.set('grupo', id); if(PREVIA) u.searchParams.set('previa', '1'); return u.href; };
-  G.innerHTML = `<p class="fi-h">Forma parte de…</p>` + l.map(g => `<a class="fila" href="${esc(enlace(g.id))}"><span><b>${esc(g.nombre || g.id)}</b><small>${esc([corto(g.tema), g.n ? g.n + (g.n === 1 ? ' pieza' : ' piezas') : ''].filter(Boolean).join(' · '))}</small></span><span aria-hidden="true">→</span></a>`).join('');
+  G.innerHTML = `<p class="fi-h">${esc(T().parte)}</p>` + l.map(g => `<a class="fila" href="${esc(enlace(g.id))}"><span><b>${esc(g.nombre || g.id)}</b><small>${esc([corto(g.tema), g.n ? g.n + ' ' + (g.n === 1 ? T().pieza : T().piezas) : ''].filter(Boolean).join(' · '))}</small></span><span aria-hidden="true">→</span></a>`).join('');
 }
 
+// El toque de la portada deja sonar el audio; un momento después, la pieza llama: suena el timbre (un tono doble de teléfono,
+// hecho aquí, sin archivo) y el móvil vibra donde se puede (en iPhone, no). Si nadie contesta en 30 s, es una llamada perdida
+const TIMBRE = {ctx:null, nodos:[], perdida:0, espera:0};
+const ESPERA_LLAMADA = 1500, SIN_CONTESTAR = 30000;
+$('poSi').onclick = () => {
+  if($('poSi').disabled) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  try{ TIMBRE.ctx = new Ctx(); TIMBRE.ctx.resume().catch(() => {}); }catch(e){ TIMBRE.ctx = null; }
+  $('poSi').disabled = true; $('poSiT').textContent = T().esperando;
+  TIMBRE.espera = setTimeout(sonar, ESPERA_LLAMADA);
+};
+function sonar(){
+  pantalla('suena'); timbre();
+  TIMBRE.perdida = setTimeout(() => { if(AHORA === 'suena'){ C.inicio = Date.now(); terminar('perdida'); } }, SIN_CONTESTAR);
+}
+function timbre(){
+  const ctx = TIMBRE.ctx;
+  if(ctx){
+    try{
+      const g = ctx.createGain(), a = ctx.createOscillator(), b = ctx.createOscillator(), v = .16, t0 = ctx.currentTime + .05;
+      a.frequency.value = 400; b.frequency.value = 450; g.gain.value = 0;
+      a.connect(g); b.connect(g); g.connect(ctx.destination);
+      // Dos toques de 0,4 s separados por 0,2 s, y 2 s de silencio: unas diez veces, hasta los 30 s
+      for(let c = 0; c < 10; c++) for(const [ini, d] of [[0, .4], [.6, .4]]){
+        const t = t0 + c*3 + ini;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.setValueAtTime(v, t + d - .03); g.gain.linearRampToValueAtTime(0, t + d);
+      }
+      a.start(t0); b.start(t0); a.stop(t0 + 30); b.stop(t0 + 30);
+      TIMBRE.nodos = [a, b, g];
+    }catch(e){}
+  }
+  try{ if(navigator.vibrate) navigator.vibrate(Array.from({length:10}, () => [400, 200, 400, 2000]).flat()); }catch(e){}
+}
+function pararTimbre(){
+  clearTimeout(TIMBRE.espera); clearTimeout(TIMBRE.perdida);
+  TIMBRE.nodos.forEach(n => { try{ if(n.stop) n.stop(); n.disconnect(); }catch(e){} }); TIMBRE.nodos = [];
+  try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
+  if(TIMBRE.ctx){ const c = TIMBRE.ctx; TIMBRE.ctx = null; c.close().catch(() => {}); }
+}
 $('suSi').onclick = () => llamar('llama');
 $('suNo').onclick = () => { C.inicio = Date.now(); terminar('perdida'); };
 $('elColgar').onclick = () => terminar('hecha');
@@ -462,7 +563,7 @@ const vozGemini = () => VOZ_ENLACE || (C.u.voz_de === 'gemini' && (C.u.voz_id ||
 function instruccionesGemini(tipo){
   const u = C.u, p = [(u.identidad || '').trim(), (u.contexto || '').trim(), AL_TELEFONO];
   // El acento que la unidad pide a su voz de Gemini (por ejemplo, castellano de España), si se usa esa voz
-  const estilo = !VOZ_ENLACE && u.voz_de === 'gemini' ? (u.voz_estilo || '').trim() : '';
+  const estilo = !VOZ_ENLACE && LENGUA === 'es' && u.voz_de === 'gemini' ? (u.voz_estilo || '').trim() : '';
   if(estilo) p.push('## Cómo suena mi voz\n' + estilo);
   p.push(contexto(tipo));
   return p.filter(Boolean).join('\n\n');
@@ -646,20 +747,21 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 
 /* ======================= Empezar ======================= */
 (async () => {
-  if(!ID) return aviso('Falta la pieza en el enlace.');
+  aplicarLengua();
+  if(!ID) return aviso(T().falta);
   const agente = MOTOR === 'elevenlabs' ? agenteDe() : null;
   let u;
-  try{ u = await cargarUnidad(); }catch(e){ return aviso('No se ha podido cargar la pieza. Revisa la conexión y vuelve a abrir la página.'); }
-  if(!u) return aviso(PREVIA ? 'No existe esa pieza.' : 'Esta pieza todavía no está publicada.');
+  try{ u = await cargarUnidad(); }catch(e){ return aviso(T().noCarga); }
+  if(!u) return aviso(PREVIA ? T().noExiste : T().noPublicada);
   C.u = u; pintarPieza(u);
   gruposDe(u).then(g => { C.grupos = g; if(AHORA === 'fin') pintarGrupos(); });
   tiempoDe(u).then(t => { C.tiempo = t; });
   if(MOTOR === 'elevenlabs'){
     C.agente = await agente;
-    if(!C.agente) return aviso('Esta pieza todavía no tiene llamada.');
+    if(!C.agente) return aviso(T().sinLlamada);
     sdk().catch(() => {});
   }
-  pantalla('suena');
+  pantalla('portada');
 })();
 </script>
 </body>
