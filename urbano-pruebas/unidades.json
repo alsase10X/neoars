@@ -28,7 +28,9 @@
    "nombre": "Monumento a los Fueros (copia)776",
    "avatar": "img/calle/fueros.jpg",
    "modelo": "anthropic/claude-sonnet-5-5",
-   "guardada": "2026-12-06T07:52:27.350Z"
+   "guardada": "2026-12-06T07:53:44.114Z",
+   "ubicada": false,
+   "cliente": ""
   }
  ]
 }
