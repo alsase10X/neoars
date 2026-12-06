@@ -1905,15 +1905,26 @@ if(PRUEBAS) $('empezar').onclick = () => {
 // contestado; «Ahora no» deja la portada de siempre. Una vez por visita, y no al entrar desde un grupo (ahí se ha elegido)
 let LLAMADA_HECHA = false, CONTESTADA = false;
 const ENTRADA = () => FIJO.entrada || APP.entrada;
-const conLlamada = () => !!(OBRA && OBRA._unidad) && !GRUPO_ID && ENTRADA() === 'llamada' && !LLAMADA_HECHA;
+// Pruebas: la llamada con un agente de ElevenLabs (&agente=agent_…). Su voz, su escucha y su modelo llevan la conversación;
+// la pantalla es la nuestra. Sin servidor: el agente es público y el móvil habla directamente con ElevenLabs.
+// Con agente, la pieza llama aunque la entrada guardada sea el botón
+const AGENTE = (v => /^agent_[a-z0-9]{8,64}$/i.test(v || '') ? v : '')(ENLACE('agente'));
+const SDK_11 = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.39.1/+esm';
+let SDK_11_P = null;
+const sdk11 = () => SDK_11_P || (SDK_11_P = import(SDK_11).catch(e => { SDK_11_P = null; throw e; }));
+const conLlamada = () => !!(OBRA && OBRA._unidad) && !GRUPO_ID && (ENTRADA() === 'llamada' || !!AGENTE) && !LLAMADA_HECHA;
 function pintarEntrada(){
   const antes = !(U && U.started), ll = antes && conLlamada();
   if(ll){ $('llImg').src = OBRA.img; $('llNom').textContent = OBRA.titulo; }
+  if(ll && AGENTE) sdk11().catch(() => {});   // la librería, cargada mientras suena, para que contestar sea inmediato
   $('llamada').hidden = !ll;
   if(antes) $('inicio').hidden = ll;
   $('obraV').classList.toggle('llamando', ll);
 }
-$('llSi').onclick = () => { LLAMADA_HECHA = true; CONTESTADA = true; $('llamada').hidden = true; $('obraV').classList.remove('llamando'); entrarEnLlamada(); $('empezar').onclick(); };
+$('llSi').onclick = () => {
+  LLAMADA_HECHA = true; CONTESTADA = true; $('llamada').hidden = true; $('obraV').classList.remove('llamando'); entrarEnLlamada();
+  if(AGENTE){ CONTESTADA = false; llamarAgente(); } else $('empezar').onclick();
+};
 $('llNo').onclick = () => { LLAMADA_HECHA = true; pintarEntrada(); $('empezar').focus(); };
 
 /* ======================= Durante la llamada ======================= */
@@ -1921,9 +1932,9 @@ $('llNo').onclick = () => { LLAMADA_HECHA = true; pintarEntrada(); $('empezar').
 // el nombre, subtítulos y colgar. La unidad y lo que se le envía no cambian; cambia lo que se ve: ni preguntas sugeridas
 // ni imágenes mientras dura (lo que enseñe sale al colgar), y al acabar de hablar escucha sola. Tocar el retrato es hablar
 // (o interrumpirla). La conversación de siempre sigue escribiéndose debajo, oculta, y es lo que se ve al colgar
-const LL = {inicio:0, vozAntes:null, auto:false, dicho:false};
-const ESTADOS_LL = {llamando:'Llamando…', hablando:'Hablando…', escuchando:'Escuchando…', pensando:'Pensando…', espera:'Toca para hablar'};
-const ETIQ_LL = {llamando:'Espera a que conteste', hablando:'Interrumpir y hablar', escuchando:'Dejar de escuchar', pensando:'Espera a que conteste', espera:'Hablar'};
+const LL = {inicio:0, vozAntes:null, auto:false, dicho:false, agente:false, conv:null, habla:false, fallo:false, sesion:0};
+const ESTADOS_LL = {llamando:'Llamando…', hablando:'Hablando…', escuchando:'Escuchando…', pensando:'Pensando…', espera:'Toca para hablar', fallo:'No se ha podido conectar'};
+const ETIQ_LL = {llamando:'Espera a que conteste', hablando:'Interrumpir y hablar', escuchando:'Dejar de escuchar', pensando:'Espera a que conteste', espera:'Hablar', fallo:'Sin conexión'};
 function entrarEnLlamada(){
   U.llamada = true; Object.assign(LL, {inicio:Date.now(), auto:false, dicho:false});
   LL.vozAntes = G.voz; G.voz = true;   // una llamada sin voz no tiene sentido (no se guarda: al colgar vuelve lo que hubiera)
@@ -1937,7 +1948,9 @@ function entrarEnLlamada(){
 function pintarLlamada(){
   if(!U || !U.llamada) return;
   if(hablando) LL.dicho = true;
-  const e = $('obraV').classList.contains('oyendo') ? 'escuchando' : hablando ? 'hablando'
+  // Con agente, lo que dice ElevenLabs: hasta que la pieza habla por primera vez, «Llamando…»
+  const e = LL.agente ? (LL.fallo ? 'fallo' : !LL.dicho ? 'llamando' : LL.habla ? 'hablando' : 'escuchando')
+    : $('obraV').classList.contains('oyendo') ? 'escuchando' : hablando ? 'hablando'
     : U.pensando ? (LL.dicho ? 'pensando' : 'llamando') : $('lineas').querySelector('.ans') ? 'espera' : 'llamando';
   const P = $('enLlamada'); if(P.dataset.estado !== e) P.dataset.estado = e;
   if($('elEstado').textContent !== ESTADOS_LL[e]) $('elEstado').textContent = ESTADOS_LL[e];
@@ -1958,7 +1971,7 @@ function escucharEnLlamada(){
   LL.auto = true; $('mic').onclick();
 }
 $('elRetrato').onclick = () => {
-  if(!U || !U.llamada) return;
+  if(!U || !U.llamada || LL.agente) return;   // con agente, se le interrumpe hablando
   if(rec){ try{ rec.stop(); }catch(e){} return; }
   if(U.pensando) return;
   if(hablando) parar();   // interrumpirla: se calla y escucha
@@ -1969,6 +1982,9 @@ $('elSubB').onclick = () => { ponTexto(!G.texto); pintarLlamada(); };
 function quitarLlamada(){
   if(!U || !U.llamada) return false;
   U.llamada = false; LL.auto = false;
+  // Con agente: se cierra su conversación (y deja de contar minutos); lo que avise después ya no cuenta
+  LL.sesion++; LL.agente = false; LL.habla = false; $('elRetrato').disabled = false;
+  if(LL.conv){ const c = LL.conv; LL.conv = null; try{ c.endSession(); }catch(e){} }
   if(rec){ try{ rec.abort(); }catch(e){} }
   if(U.ctl){ U.ctl.abort(); U.ctl = null; }
   parar(); U.pensando = false;
@@ -1995,6 +2011,52 @@ function colgar(){
   requestAnimationFrame(() => { selloCam(U.zona, false); alTope(d); });
 }
 $('elColgar').onclick = colgar;
+// La llamada con un agente de ElevenLabs: al contestar se abre su conversación y se le manda el mismo aviso que al modelo
+// («acaba de contestar»), para que se presente la pieza. Lo que dice y lo que oye se escribe en la conversación de siempre
+// (y en U.chat, por si después de colgar se sigue preguntando); si se le interrumpe, se guarda solo lo que llegó a oírse
+async function llamarAgente(){
+  U.started = true; U.fin = true; U.conv = true; $('inicio').hidden = true; $('flujo').hidden = false; $('abajo').hidden = false;
+  Object.assign(LL, {agente:true, conv:null, habla:false, fallo:false, dicho:false});
+  $('elRetrato').disabled = true;
+  const n = ++LL.sesion;
+  const vale = () => LL.sesion === n && U && U.llamada;
+  pintarLlamada();
+  try{
+    const {Conversation} = await sdk11();
+    const conv = await Conversation.startSession({agentId:AGENTE, connectionType:'webrtc',
+      onModeChange: ({mode}) => { if(!vale()) return; LL.habla = mode === 'speaking'; pintarLlamada(); },
+      onMessage: m => { if(vale()) lineaAgente(m); },
+      onAgentResponseCorrection: c => { if(vale()) corregirAgente(c); },
+      onDisconnect: () => { if(!vale()) return; LL.conv = null; colgar(); },
+      onError: m => traza({tipo:'agente', error:String(m).slice(0, 200)})
+    });
+    if(!vale()){ try{ conv.endSession(); }catch(e){} return; }   // se colgó mientras se conectaba
+    LL.conv = conv;
+    conv.sendUserMessage(AM_UNIDAD.PRIMER_MENSAJE_LLAMADA);
+  }catch(e){
+    if(!vale()) return;
+    LL.fallo = true; $('elCap').textContent = 'No se ha podido conectar la llamada. Comprueba la conexión y que la página puede usar el micrófono.';
+    pintarLlamada();
+  }
+}
+function lineaAgente(m){
+  const t = String((m && m.message) || '').trim(); if(!t) return;
+  const pieza = m.role ? m.role === 'agent' : m.source === 'ai';
+  if(!pieza && t === AM_UNIDAD.PRIMER_MENSAJE_LLAMADA) return;   // el aviso de que ha contestado no lo dijo el visitante
+  let el;
+  if(pieza){ apagarAnteriores(); el = document.createElement('div'); el.className = 'ans ahora'; const p = document.createElement('p'); p.textContent = t; el.appendChild(p); LL.dicho = true; conocer(OBRA._unidad.id); }
+  else { el = document.createElement('p'); el.className = 'you'; el.textContent = t; }
+  $('lineas').appendChild(el);
+  U.chat.push({role:pieza ? 'assistant' : 'user', content:t});
+  subtituloLlamada(); pintarLlamada();
+}
+function corregirAgente(c){
+  const antes = String(c.original_agent_response || '').trim(), ahora = String(c.corrected_agent_response || '').trim(); if(!antes || !ahora) return;
+  const a = [...$('lineas').querySelectorAll('.ans')].reverse().find(x => x.textContent.trim() === antes); if(!a) return;
+  a.firstElementChild.textContent = ahora + '…';
+  const m = [...U.chat].reverse().find(x => x.role === 'assistant' && x.content === antes); if(m) m.content = ahora + '…';
+  subtituloLlamada();
+}
 
 /* ======================= El relato: cápsulas, frases, palabras ======================= */
 function audioVisita(){ const a = M().audio; return a && a.src && (!a.visitas || tiene(a.visitas, P.perfil)) ? a : null; }
