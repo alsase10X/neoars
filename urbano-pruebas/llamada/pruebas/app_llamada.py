@@ -68,9 +68,10 @@ def servidor():
     try: yield
     finally: p.terminate()
 
-def pagina(p, enlace, intermediario='bien', falla=False, tam=(390, 844)):
+def pagina(p, enlace, intermediario='bien', falla=False, tam=(390, 844), unidad=None, google=None, permiso=None):
     """intermediario: 'bien' (responde con UNIDAD y GRUPOS), '404' (la unidad no está publicada) o 'caido' (no responde)."""
-    b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None,
+                          args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
     page = b.new_page(viewport={'width': tam[0], 'height': tam[1]}, is_mobile=True, has_touch=True)
     if falla: page.add_init_script('window.__agFalla = true;')
     errores = []
@@ -82,11 +83,16 @@ def pagina(p, enlace, intermediario='bien', falla=False, tam=(390, 844)):
         u = route.request.url
         if '/unidad?' in u:
             if intermediario == '404': return route.fulfill(status=404, body='Esa unidad no está publicada', headers=cors)
-            return route.fulfill(json=UNIDAD, headers=cors)
+            return route.fulfill(json=unidad or UNIDAD, headers=cors)
         if '/grupos?' in u: return route.fulfill(json=GRUPOS, headers=cors)
+        if u.endswith('/llamada/gemini'):
+            if route.request.method == 'OPTIONS': return route.fulfill(status=204, headers={**cors, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST'})
+            if permiso is None: return route.fulfill(json={'token': 'auth_tokens/prueba', 'version': 'v1beta'}, headers=cors)
+            return route.fulfill(status=permiso, body='Google no responde', headers=cors)
         return route.fulfill(status=404, body='', headers=cors)
     page.route(API + '/**', api)
     page.route(SDK, lambda r: r.fulfill(body=FALSA, content_type='application/javascript', headers=cors))
+    if google: page.route_web_socket(re.compile(r'^wss://generativelanguage\.googleapis\.com/'), google.servidor)
     page.goto(f'http://127.0.0.1:{PUERTO}/urbano-pruebas/llamada/{enlace}')
     return b, page
 
@@ -247,6 +253,142 @@ def prueba_subtitulos(p):
     sin_errores(page)
     b.close(); print('subtítulos con la voz: bien')
 
+# ======================= El motor Gemini Live (&motor=gemini) =======================
+# Un Google falso: recibe lo que manda la app por WebSocket y le contesta con audio (PCM a 24 kHz) y texto
+import base64, math, struct
+UNIDAD_GEMINI = {**UNIDAD, 'voz_de': 'gemini', 'voz_id': 'Charon', 'voz_estilo': 'Castilian Spanish accent from Spain.'}
+
+class Google:
+    def __init__(self, rechazar=()):
+        self.ws, self.urls, self.recibidos, self.rechazar, self.cerradas = None, [], [], set(rechazar), 0
+    def servidor(self, ws):
+        self.urls.append(ws.url)
+        if any(f'.{v}.' in ws.url for v in self.rechazar):
+            # Como Google: acepta la conexión y la cierra al recibir el setup (cerrarla dentro del manejador bloquea Playwright)
+            ws.on_message(lambda m: ws.close(code=1008, reason='models/gemini-4-live is not found for this API version')); return
+        self.ws = ws
+        def llega(m):
+            d = json.loads(m if isinstance(m, str) else m.decode())
+            self.recibidos.append(d)
+            if 'setup' in d: ws.send(json.dumps({'setupComplete': {}}).encode())   # Google manda binario
+        ws.on_message(llega)
+        ws.on_close(lambda *a: setattr(self, 'cerradas', self.cerradas + 1))
+    def setups(self): return [d['setup'] for d in self.recibidos if 'setup' in d]
+    def textos(self): return [d['realtimeInput']['text'] for d in self.recibidos if 'text' in d.get('realtimeInput', {})]
+    def audios(self): return [d['realtimeInput']['audio'] for d in self.recibidos if 'audio' in d.get('realtimeInput', {})]
+    def manda(self, **sc): self.ws.send(json.dumps({'serverContent': sc}).encode())
+    def habla(self, texto, segundos):
+        n = int(24000 * segundos)
+        pcm = b''.join(struct.pack('<h', int(8000 * math.sin(2 * math.pi * 220 * i / 24000))) for i in range(n))
+        self.manda(modelTurn={'parts': [{'inlineData': {'mimeType': 'audio/pcm;rate=24000', 'data': base64.b64encode(pcm).decode()}}]}, outputTranscription={'text': texto})
+
+# Con Playwright síncrono, lo que llega del WebSocket solo se atiende mientras se le está pidiendo algo: se espera con la página
+ESPERA = {'page': None}
+def espera(cond, s=5, msg=''):
+    t = time.time()
+    while time.time() - t < s:
+        if cond(): return
+        ESPERA['page'].wait_for_timeout(50)
+    raise AssertionError(msg or 'no ha pasado a tiempo')
+
+def prueba_gemini(p):
+    G = Google()
+    b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
+    expect(page.locator('#suena')).to_be_visible(timeout=10000)   # sin agente: con Gemini no hace falta
+    t0 = time.time(); page.click('#suSi')
+    expect(page.locator('#enLlamada')).to_be_visible()
+    espera(lambda: G.setups(), 6, 'no llega el setup')
+    assert time.time() - t0 < 3, 'tarda demasiado en conectar (¿falla la conexión de llamada para el eco?)'
+    assert '.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=auth_tokens/prueba' in G.urls[0], G.urls
+    su = G.setups()[0]
+    assert su['model'] == 'models/gemini-4-live', su['model']
+    assert su['generationConfig']['responseModalities'] == ['AUDIO']
+    assert su['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'] == 'Charon'
+    assert su['inputAudioTranscription'] == {} and su['outputAudioTranscription'] == {}
+    ins = su['systemInstruction']['parts'][0]['text']
+    for trozo in ['Soy el monumento.', 'Me pagaron entre muchos.', '## Al teléfono\nHe llamado yo', '## Cómo suena mi voz\nCastilian Spanish accent from Spain.', '## Ahora\n']:
+        assert trozo in ins, (trozo, ins)
+    # Después, el aviso de cómo empieza y el micrófono: 100 ms a 16 kHz y 16 bits = 3200 bytes por trozo
+    espera(lambda: G.textos(), 3, 'no llega el aviso')
+    assert 'Le has llamado al móvil' in G.textos()[0], G.textos()
+    espera(lambda: len(G.audios()) >= 3, 4, 'no llega el micrófono')
+    a = G.audios()[0]
+    assert a['mimeType'] == 'audio/pcm;rate=16000' and len(base64.b64decode(a['data'])) == 3200, (a['mimeType'], len(a['data']))
+    expect(page.locator('#elEstado')).to_have_text('Llamando…')
+    # Habla: «Hablando…» mientras suena, con su subtítulo; al acabar el audio, «Escuchando…»
+    G.habla(' Hola, soy el monumento de prueba.', .7); G.manda(turnComplete=True)
+    estado(page, 'Hablando…', 3000)
+    expect(page.locator('#elCap')).to_have_text('Hola, soy el monumento de prueba.', timeout=2000)
+    estado(page, 'Escuchando…', 3000)
+    # El visitante pregunta; la pieza empieza una respuesta larga y se le interrumpe: se calla al momento y se queda lo que sonó
+    G.manda(inputTranscription={'text': ' ¿Quién te'}); G.manda(inputTranscription={'text': ' pagó?'})
+    G.habla(' Me pagó la gente del pueblo,', .6); G.habla(' con cuotas de veinticinco céntimos.', 3)
+    estado(page, 'Hablando…', 3000)
+    # (cada trozo de texto sale cuando empieza a sonar su audio; Google los manda pequeños, aquí son grandes: se corta en el primero)
+    page.wait_for_timeout(250)
+    G.manda(interrupted=True)
+    t = time.time(); estado(page, 'Escuchando…', 2000); assert time.time() - t < .5, 'no se calla al momento'
+    cap = page.locator('#elCap').inner_text()
+    assert cap.endswith('…') and 'veinticinco' not in cap, cap
+    # Subtítulos fuera y dentro, como con ElevenLabs
+    page.click('#elSubB'); expect(page.locator('#elSubB')).to_have_attribute('aria-checked', 'false'); page.click('#elSubB')
+    # Colgar: se cierra la conexión con Google
+    page.click('#elColgar')
+    expect(page.locator('#fin')).to_be_visible()
+    expect(page.locator('#fiT')).to_contain_text('Llamada terminada')
+    espera(lambda: G.cerradas >= 1, 3, 'no se cierra la conexión con Google')
+    # Volver a llamar: otra sesión que sabe lo que ya se dijeron (lo que sonó, no lo que no)
+    G.recibidos.clear(); page.click('#fiOtra')
+    espera(lambda: G.setups(), 6, 'no llega el segundo setup')
+    ins = G.setups()[0]['systemInstruction']['parts'][0]['text']
+    assert '## Lo que ya nos hemos dicho por teléfono' in ins and 'Visitante: ¿Quién te pagó?' in ins and 'Yo: Me pagó la gente del pueblo,' in ins, ins
+    assert 'veinticinco' not in ins, ins
+    espera(lambda: G.textos(), 3); assert 'te vuelve a llamar' in G.textos()[0], G.textos()
+    # Google cuelga después de que la pieza hable: el final de siempre
+    G.habla(' Hola otra vez.', .3); estado(page, 'Hablando…', 3000)
+    G.ws.close(code=1000, reason='')
+    expect(page.locator('#fin')).to_be_visible(timeout=3000)
+    expect(page.locator('#fiT')).to_contain_text('Llamada terminada')
+    sin_errores(page)
+    b.close(); print('gemini: llamada, interrumpir, colgar y volver a llamar: bien')
+
+def prueba_gemini_versiones(p):
+    # Google rechaza la versión del permiso: se prueba la otra
+    G = Google(rechazar=['v1beta'])
+    b, page = pagina(p, '?unidad=prueba&motor=gemini&modelo=3.8&voz=Kore', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
+    expect(page.locator('#suena')).to_be_visible(timeout=10000)
+    page.click('#suSi')
+    espera(lambda: G.setups(), 6, 'no llega el setup por v1alpha')
+    assert '.v1beta.' in G.urls[0] and '.v1alpha.' in G.urls[1], G.urls
+    su = G.setups()[0]
+    assert su['model'] == 'models/gemini-3.8-live' and su['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'] == 'Kore', su
+    assert '## Cómo suena mi voz' not in su['systemInstruction']['parts'][0]['text']   # el acento es el de la voz de la unidad, no el de otra
+    page.click('#elColgar'); expect(page.locator('#fin')).to_be_visible()
+    b.close()
+    # Rechaza las dos: no se puede conectar, y se dice lo que ha dicho Google
+    G = Google(rechazar=['v1beta', 'v1alpha'])
+    b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
+    expect(page.locator('#suena')).to_be_visible(timeout=10000); page.click('#suSi')
+    expect(page.locator('#fiT')).to_have_text('No se ha podido conectar', timeout=6000)
+    expect(page.locator('#fiQ')).to_contain_text('is not found')
+    sin_errores(page); b.close()
+    # El intermediario no da el permiso
+    G = Google()
+    b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=UNIDAD_GEMINI, google=G, permiso=500); ESPERA['page'] = page
+    expect(page.locator('#suena')).to_be_visible(timeout=10000); page.click('#suSi')
+    expect(page.locator('#fiT')).to_have_text('No se ha podido conectar', timeout=6000)
+    expect(page.locator('#fiQ')).to_contain_text('Google no ha dado permiso')
+    assert not G.urls
+    sin_errores(page); b.close()
+    # Sin la conexión de llamada para el eco (&eco=directo): suena igual
+    G = Google()
+    b, page = pagina(p, '?unidad=prueba&motor=gemini&eco=directo', unidad=UNIDAD_GEMINI, google=G); ESPERA['page'] = page
+    expect(page.locator('#suena')).to_be_visible(timeout=10000); page.click('#suSi')
+    espera(lambda: G.textos(), 6)
+    G.habla(' Hola.', .4); estado(page, 'Hablando…', 3000); estado(page, 'Escuchando…', 3000)
+    sin_errores(page); b.close()
+    print('gemini: versiones, fallos y eco directo: bien')
+
 def capturas(p, carpeta):
     carpeta.mkdir(parents=True, exist_ok=True)
     for tam, suf in [((390, 844), ''), ((375, 667), '-pequeno')]:
@@ -271,4 +413,6 @@ if __name__ == '__main__':
         prueba_avisos(p)
         prueba_microfono(p)
         prueba_subtitulos(p)
+        prueba_gemini(p)
+        prueba_gemini_versiones(p)
         if CAPTURAS: capturas(p, CAPTURAS)
