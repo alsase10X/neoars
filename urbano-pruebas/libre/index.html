@@ -366,15 +366,25 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
 
       <div class="cab" style="margin-top:1.4rem"><h2>Voz</h2></div>
       <div class="sit">
-        <label><input type="checkbox" id="conVoz" role="switch"> Voz de la unidad <span class="nota" style="display:inline;margin:0">· con ella, «Escuchar» bajo cada respuesta</span></label>
+        <p class="nota" style="margin:0 0 .6rem">La pieza tiene una voz en cada proveedor. La llamada usa la del suyo: ElevenLabs o Gemini. La pantalla suena con la que elijas abajo.</p>
+        <div class="sugAjustes">
+          <label>Voz en ElevenLabs <input id="vozEl" list="vozListaEl" autocomplete="off" spellcheck="false" placeholder="elige con «Cargar voces» o pega su identificador"></label>
+          <button type="button" class="secondary outline" id="vozCargarEl">Cargar voces</button>
+          <datalist id="vozListaEl"></datalist>
+        </div>
+        <div class="sugAjustes">
+          <label>Voz en Gemini <input id="vozGe" list="vozListaGe" autocomplete="off" spellcheck="false" placeholder="Charon"></label>
+          <datalist id="vozListaGe"></datalist>
+        </div>
+        <label id="vozEstiloL">Estilo de la voz de Gemini: cómo suena, en palabras <textarea id="vozEstilo" rows="2"></textarea></label>
+        <label><input type="checkbox" id="conVoz" role="switch"> Voz en la app de pantalla <span class="nota" style="display:inline;margin:0">· con ella, «Escuchar» bajo cada respuesta</span></label>
         <div id="vozCaja" hidden>
           <div class="sugAjustes">
-            <label>Quién pone la voz <select id="vozDe"><option value="gemini">Gemini</option><option value="mistral">Mistral</option><option value="elevenlabs">ElevenLabs</option><option value="movil">La del móvil (gratis)</option></select></label>
-            <label>Voz <input id="vozId" list="vozLista" autocomplete="off" spellcheck="false"></label>
+            <label>Suena con <select id="vozDe"><option value="elevenlabs">Su voz de ElevenLabs</option><option value="gemini">Su voz de Gemini</option><option value="mistral">Mistral</option><option value="movil">La del móvil (gratis)</option></select></label>
+            <label id="vozOtraL">Voz <input id="vozId" list="vozLista" autocomplete="off" spellcheck="false"></label>
             <button type="button" class="secondary outline" id="vozCargar">Cargar voces</button>
             <datalist id="vozLista"></datalist>
           </div>
-          <label id="vozEstiloL">Estilo: cómo suena, en palabras <textarea id="vozEstilo" rows="2"></textarea></label>
           <div id="vozEleven" hidden>
             <div class="sugAjustes"><label>Modelo de voz <select id="vozModelo"><option value="eleven_v4">Eleven v4</option><option value="eleven_v4_turbo">Eleven v4 Turbo · rápido</option><option value="eleven_v3">Eleven v3</option><option value="eleven_multilingual_v2">Multilingual v2</option><option value="eleven_flash_v2_5">Flash v2.5 · rápido</option></select></label></div>
             <div id="etiqL">
@@ -385,8 +395,8 @@ pre{white-space:pre-wrap;word-break:break-word;max-height:30rem;overflow:auto;fo
               </div>
             </div>
           </div>
-          <p class="nota" id="vozNota" style="margin:.35rem 0 0"></p>
         </div>
+        <p class="nota" id="vozNota" style="margin:.35rem 0 0"></p>
       </div>
 
       <div class="cab" style="margin-top:1.4rem"><h2>Dónde está y de quién</h2></div>
@@ -648,7 +658,7 @@ const guiaDe = k => GUIAS[k].find(g => g.id === st.get('am.libre.guia.' + k)) ||
 
 /* ======================= Estado ======================= */
 const VACIA = () => ({id:'', nombre:'', avatar:'', identidad:'', contexto:'', modelo:'anthropic/claude-sonnet-5-5', razonar:'low', max_salida:1500, temperatura:null, memoria:0, medios:[], ahora:false, ahora_tiempo:false, sugerencias:false, sugerencias_texto:'', sugerencias_modo:'pieza', sugerencias_prompt:'', sugerencias_modelo:'anthropic/claude-haiku-5-5', sugerencias_contexto:true, sugerencias_mensajes:4, voz_activa:false, voz_de:'gemini', voz_id:'Charon', voz_estilo:'Castilian Spanish accent from Spain.', voz_modelo:'eleven_v4', voz_etiquetas:false, voz_etiquetas_texto:'', ubicacion:null, cliente:''});
-let U = VACIA();          // la unidad que se edita
+let U = migrar(VACIA());          // la unidad que se edita
 let GUARDADA = null;      // la misma unidad tal como está guardada (para saber si hay cambios)
 let USHA = null;          // su sha en GitHub, para no pisar otra versión
 let FOTO = null;          // imagen nueva sin guardar, en dataURL
@@ -704,10 +714,18 @@ function pintarLista(){
 function migrar(u){
   if(Array.isArray(u.imagenes)){ if(!u.medios || !u.medios.length) u.medios = u.imagenes.map(i => ({tipo:'imagen', ...i})); delete u.imagenes; }
   if(!Array.isArray(u.medios)) u.medios = [];
+  // Una voz por proveedor (voces). Las unidades de antes solo tenían la del proveedor elegido: pasa a ser la suya;
+  // el estilo era siempre el de Gemini y el modelo, el de ElevenLabs
+  const vs = u.voces && typeof u.voces === 'object' && !Array.isArray(u.voces) ? u.voces : {};
+  for(const de in vs) vs[de] = {...vs[de]};
+  if(u.voz_de && !(vs[u.voz_de] && vs[u.voz_de].id)) vs[u.voz_de] = {...(vs[u.voz_de] || {}), id: u.voz_id || ''};
+  vs.gemini = {id:'', ...(vs.gemini || {})}; if(vs.gemini.estilo == null) vs.gemini.estilo = u.voz_estilo || '';
+  vs.elevenlabs = {id:'', ...(vs.elevenlabs || {})}; if(!vs.elevenlabs.modelo) vs.elevenlabs.modelo = u.voz_modelo || AM_UNIDAD.ETIQ_MODELOS[0];
+  u.voces = vs;
   return u;
 }
 async function abrir(id){
-  U = VACIA(); GUARDADA = null; USHA = null; FOTO = null;
+  U = migrar(VACIA()); GUARDADA = null; USHA = null; FOTO = null;
   if(id){
     let f = null;
     try{ f = await leerArchivo(`${RAIZ}unidades/${id}.json`); }catch(e){}
@@ -930,8 +948,8 @@ async function borrarUnidad(id, nombre, publicada, boton){
   finally{ if(boton){ boton.removeAttribute('aria-busy'); boton.disabled = false; } }
 }
 $('borrar').onclick = async () => {
-  if(!U.id){ if(confirm('¿Descartar esta unidad sin guardar?')){ st.set(kB(''), null); U = VACIA(); location.hash = ''; } return; }
-  if(await borrarUnidad(U.id, U.nombre, !!PUB, $('borrar'))){ U = VACIA(); location.hash = ''; }
+  if(!U.id){ if(confirm('¿Descartar esta unidad sin guardar?')){ st.set(kB(''), null); U = migrar(VACIA()); location.hash = ''; } return; }
+  if(await borrarUnidad(U.id, U.nombre, !!PUB, $('borrar'))){ U = migrar(VACIA()); location.hash = ''; }
 };
 // Lo que se apunta en la lista al guardar o publicar, para que el inicio lo enseñe sin abrir cada unidad
 const anotar = (id, cambios, mensaje) => cambiarLista(l => { const e = l.find(u => u.id === id); if(e) Object.assign(e, cambios); else l.push({id, ...cambios}); }, mensaje);
@@ -1180,43 +1198,63 @@ $('conSug').onchange = () => {
 $('sugTexto').oninput = () => { U.sugerencias_texto = $('sugTexto').value; cambio(); };
 $('sugPartida').onclick = () => { U.sugerencias_texto = SUG_PARTIDA; $('sugTexto').value = SUG_PARTIDA; cambio(); };
 /* ======================= La voz de la unidad ======================= */
-// Quién pone la voz: Gemini (por nombre, con estilo), Mistral (por identificador), ElevenLabs (de la cuenta, con modelo) o la del navegador
+// La pieza tiene una voz en cada proveedor (U.voces): la de ElevenLabs y la de Gemini las usa la llamada, cada una con su motor.
+// La pantalla suena con la del proveedor que se elija (voz_de): sus voces de ElevenLabs o Gemini, una de Mistral o la del móvil.
+// voz_id, voz_estilo y voz_modelo repiten lo que hay en U.voces, para que la app de pantalla y «Escuchar» lo lean como antes
 const VOCES_GEMINI = ['Charon', 'Kore', 'Puck', 'Zephyr', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat'];
 const NOTA_VOZ = {
-  gemini: 'Voces de Google por su nombre. El estilo dice cómo suena (tono, ritmo, acento), en palabras.',
+  gemini: 'En pantalla suena con su voz de Gemini, con su estilo.',
+  elevenlabs: 'En pantalla suena con su voz de ElevenLabs, con el modelo que elijas.',
   mistral: 'Voces de Mistral por su identificador. «Cargar voces» trae las que hablan español.',
-  elevenlabs: 'Voces de tu cuenta de ElevenLabs: «Cargar voces» las trae. Necesita la clave ELEVENLABS_API_KEY en Cloudflare.',
   movil: 'La voz del navegador: gratis, y suena distinta en cada móvil. Puedes escribir el nombre de una voz instalada.'
 };
-// Con estos modelos de ElevenLabs, la pieza puede dirigir su voz con acotaciones entre corchetes, en inglés
 const VOCES_CARGADAS = {};
 let SONANDO = null;
 const conAcot = () => AM_UNIDAD.conAcot(U);
 const dirigirVoz = () => AM_UNIDAD.dirigirVoz(U);
 const textoParaVoz = t => AM_UNIDAD.textoParaVoz(U, t);
-function listaVoces(){
+const vozP = de => U.voces[de] || (U.voces[de] = {id:''});
+function espejoVoz(){
+  U.voz_id = (vozP(U.voz_de).id || '').trim();
+  U.voz_estilo = vozP('gemini').estilo || '';
+  U.voz_modelo = vozP('elevenlabs').modelo || ETIQ_MODELOS[0];
+}
+const opcionesVoz = l => l.map(v => `<option value="${esc(v.id)}">${esc(v.nombre || '')}</option>`).join('');
+function listasVoz(){
+  $('vozListaEl').innerHTML = opcionesVoz(VOCES_CARGADAS.elevenlabs || []);
+  $('vozListaGe').innerHTML = opcionesVoz(VOCES_GEMINI.map(n => ({id:n, nombre:n})));
   let l = [];
-  if(U.voz_de === 'gemini') l = VOCES_GEMINI.map(n => ({id:n, nombre:n}));
-  else if(U.voz_de === 'movil'){ try{ l = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).map(v => ({id:v.name, nombre:v.lang})); }catch(e){} }
-  else l = VOCES_CARGADAS[U.voz_de] || [];
-  $('vozLista').innerHTML = l.map(v => `<option value="${esc(v.id)}">${esc(v.nombre || '')}</option>`).join('');
+  if(U.voz_de === 'movil'){ try{ l = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).map(v => ({id:v.name, nombre:v.lang})); }catch(e){} }
+  else if(U.voz_de === 'mistral') l = VOCES_CARGADAS.mistral || [];
+  $('vozLista').innerHTML = opcionesVoz(l);
 }
 function pintarVoz(){
+  $('vozEl').value = vozP('elevenlabs').id || ''; $('vozGe').value = vozP('gemini').id || ''; $('vozEstilo').value = vozP('gemini').estilo || '';
   $('conVoz').checked = !!U.voz_activa; $('vozCaja').hidden = !U.voz_activa;
-  $('vozDe').value = U.voz_de; $('vozId').value = U.voz_id || ''; $('vozEstilo').value = U.voz_estilo || '';
-  $('vozModelo').value = U.voz_modelo; $('conEtiq').checked = !!U.voz_etiquetas; $('etiqTexto').value = U.voz_etiquetas_texto || '';
-  $('vozEstiloL').hidden = U.voz_de !== 'gemini'; $('vozEleven').hidden = U.voz_de !== 'elevenlabs';
+  $('vozDe').value = U.voz_de;
+  const otra = ['mistral', 'movil'].includes(U.voz_de);
+  $('vozOtraL').hidden = !otra; $('vozId').value = otra ? (vozP(U.voz_de).id || '') : '';
+  $('vozId').placeholder = {mistral:'identificador de la voz', movil:'la que tenga el móvil'}[U.voz_de] || '';
+  $('vozCargar').hidden = U.voz_de !== 'mistral';
+  $('vozModelo').value = vozP('elevenlabs').modelo || ETIQ_MODELOS[0]; $('conEtiq').checked = !!U.voz_etiquetas; $('etiqTexto').value = U.voz_etiquetas_texto || '';
+  $('vozEleven').hidden = U.voz_de !== 'elevenlabs';
   $('etiqL').hidden = !conAcot(); $('etiqCaja').hidden = !U.voz_etiquetas;
-  $('vozCargar').hidden = !['mistral', 'elevenlabs'].includes(U.voz_de);
-  $('vozId').placeholder = {gemini:'Charon', mistral:'identificador de la voz', elevenlabs:'elige con «Cargar voces»', movil:'la que tenga el móvil'}[U.voz_de] || '';
-  $('vozNota').textContent = NOTA_VOZ[U.voz_de] || '';
-  listaVoces();
+  $('vozNota').textContent = U.voz_activa ? (NOTA_VOZ[U.voz_de] || '') : '';
+  listasVoz();
 }
+const cambiaVoz = () => { espejoVoz(); cambio(); };
+$('vozEl').oninput = () => { vozP('elevenlabs').id = $('vozEl').value.trim(); cambiaVoz(); };
+$('vozGe').oninput = () => { vozP('gemini').id = $('vozGe').value.trim(); cambiaVoz(); };
+$('vozEstilo').oninput = () => { vozP('gemini').estilo = $('vozEstilo').value; cambiaVoz(); };
 $('conVoz').onchange = () => { U.voz_activa = $('conVoz').checked; pintarVoz(); pintarChat(); cambio(); };
-$('vozDe').onchange = () => { U.voz_de = $('vozDe').value; U.voz_id = VOZ_DEF[U.voz_de] || ''; pintarVoz(); cambio(); };
-$('vozId').oninput = () => { U.voz_id = $('vozId').value.trim(); cambio(); };
-$('vozEstilo').oninput = () => { U.voz_estilo = $('vozEstilo').value; cambio(); };
-$('vozModelo').onchange = () => { U.voz_modelo = $('vozModelo').value; pintarVoz(); cambio(); };
+// Cambiar con qué suena la pantalla no toca las voces: cada proveedor conserva la suya
+$('vozDe').onchange = () => {
+  U.voz_de = $('vozDe').value;
+  const v = vozP(U.voz_de); if(!v.id && VOZ_DEF[U.voz_de]) v.id = VOZ_DEF[U.voz_de];
+  espejoVoz(); pintarVoz(); cambio();
+};
+$('vozId').oninput = () => { vozP(U.voz_de).id = $('vozId').value.trim(); cambiaVoz(); };
+$('vozModelo').onchange = () => { vozP('elevenlabs').modelo = $('vozModelo').value; espejoVoz(); pintarVoz(); cambio(); };
 $('conEtiq').onchange = () => {
   U.voz_etiquetas = $('conEtiq').checked;
   if(U.voz_etiquetas && !(U.voz_etiquetas_texto || '').trim()) U.voz_etiquetas_texto = ETIQ_PARTIDA;
@@ -1224,17 +1262,22 @@ $('conEtiq').onchange = () => {
 };
 $('etiqTexto').oninput = () => { U.voz_etiquetas_texto = $('etiqTexto').value; cambio(); };
 $('etiqPartida').onclick = () => { U.voz_etiquetas_texto = ETIQ_PARTIDA; $('etiqTexto').value = ETIQ_PARTIDA; cambio(); };
-$('vozCargar').onclick = async () => {
-  const de = U.voz_de; $('vozNota').textContent = 'Cargando voces…';
+// Las voces de la cuenta de ElevenLabs (con la contraseña del panel) o las de Mistral que hablan español
+async function cargarVoces(de){
+  const quien = de === 'elevenlabs' ? 'ElevenLabs' : 'Mistral';
+  $('vozNota').textContent = `Cargando voces de ${quien}…`;
   try{
     const h = {}; if(de === 'elevenlabs'){ const c = clave(true); if(!c) throw new Error('falta la contraseña del panel'); h['X-Panel-Clave'] = c; }
     const r = await fetch(IA + (de === 'elevenlabs' ? '/voces?de=elevenlabs' : '/voces?language=es'), {headers:h});
     if(!r.ok) throw new Error(await r.text() || ('error ' + r.status));
     VOCES_CARGADAS[de] = await r.json();
-    if(U.voz_de === de){ listaVoces(); $('vozNota').textContent = `${VOCES_CARGADAS[de].length} voces: elígela en «Voz» (escribe para filtrar).`; }
-  }catch(e){ $('vozNota').textContent = 'No se han podido cargar las voces: ' + e.message; }
-};
-try{ speechSynthesis.addEventListener('voiceschanged', () => { if(U.voz_de === 'movil') listaVoces(); }); }catch(e){}
+    listasVoz();
+    $('vozNota').textContent = `${VOCES_CARGADAS[de].length} voces de ${quien}: elígela en «${de === 'elevenlabs' ? 'Voz en ElevenLabs' : 'Voz'}» (escribe para filtrar).`;
+  }catch(e){ $('vozNota').textContent = `No se han podido cargar las voces de ${quien}: ` + e.message; }
+}
+$('vozCargarEl').onclick = () => cargarVoces('elevenlabs');
+$('vozCargar').onclick = () => cargarVoces('mistral');
+try{ speechSynthesis.addEventListener('voiceschanged', () => { if(U.voz_de === 'movil') listasVoz(); }); }catch(e){}
 // Escuchar una respuesta: a demanda; la misma respuesta con la misma voz no se vuelve a pedir
 async function escuchar(m){
   const texto = textoParaVoz(m.content);

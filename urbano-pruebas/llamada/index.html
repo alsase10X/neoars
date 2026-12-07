@@ -375,10 +375,18 @@ function ponHabla(h, conSub){
   if(h){ C.dicho = true; if(!antes && conSub) subEmpieza(); } else if(antes && conSub) subCalla();
   pintar();
 }
+// Lo que esta llamada cambia del agente: la voz de ElevenLabs de la unidad (la del panel) y, si no es español, el idioma.
+// El agente debe permitir que se le cambien (en ElevenLabs: Security › Overrides, «Voice ID» y «Language»)
+function ajustesEleven(){
+  const o = {}, voz = AM_UNIDAD.vozEn(C.u, 'elevenlabs');
+  if(LENGUA !== 'es') o.agent = {language:LENGUA};   // el agente está en español; otro idioma, solo para esta llamada
+  if(voz) o.tts = {voiceId:voz.id};
+  return Object.keys(o).length ? {overrides:o} : {};
+}
 async function llamarEleven(tipo, vale){
   const {Conversation} = await sdk();
   const conv = await Conversation.startSession({agentId:C.agente, connectionType:'webrtc',
-    ...(LENGUA !== 'es' ? {overrides:{agent:{language:LENGUA}}} : {}),   // el agente está en español; otro idioma, solo para esta llamada
+    ...ajustesEleven(),
     onModeChange: ({mode}) => { if(vale()) ponHabla(mode === 'speaking', true); },
     onMessage: m => { if(vale()) linea(m); },
     onAudioAlignment: a => { if(vale()) subAlinea(a); },
@@ -559,11 +567,12 @@ const CAPTURA = `class Captura extends AudioWorkletProcessor{
 }
 registerProcessor('captura-16k', Captura);`;
 const base64 = buf => { const u = new Uint8Array(buf); let t = ''; for(let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
-const vozGemini = () => VOZ_ENLACE || (C.u.voz_de === 'gemini' && (C.u.voz_id || '').trim()) || 'Kore';
+// La voz de Gemini de la unidad (la que tiene en el panel para Gemini), salvo que el enlace pida otra con &voz=
+const vozGemini = () => VOZ_ENLACE || (AM_UNIDAD.vozEn(C.u, 'gemini') || {}).id || 'Kore';
 function instruccionesGemini(tipo){
   const u = C.u, p = [(u.identidad || '').trim(), (u.contexto || '').trim(), AL_TELEFONO];
   // El acento que la unidad pide a su voz de Gemini (por ejemplo, castellano de España), si se usa esa voz
-  const estilo = !VOZ_ENLACE && LENGUA === 'es' && u.voz_de === 'gemini' ? (u.voz_estilo || '').trim() : '';
+  const estilo = !VOZ_ENLACE && LENGUA === 'es' ? (AM_UNIDAD.vozEn(u, 'gemini') || {}).estilo || '' : '';
   if(estilo) p.push('## Cómo suena mi voz\n' + estilo);
   p.push(contexto(tipo));
   return p.filter(Boolean).join('\n\n');
