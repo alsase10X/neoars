@@ -106,10 +106,21 @@
     if(u.voz_de === 'elevenlabs') return id ? {voz:'eleven:' + id, modelo: u.voz_modelo || ETIQ_MODELOS[0]} : {...VOZ_APP};
     return {...VOZ_APP};
   }
+  // La voz de la unidad en un proveedor ('elevenlabs', 'gemini', 'mistral' o 'movil'): {id, estilo, modelo} o null si no tiene.
+  // La pieza tiene una voz en cada proveedor (u.voces); la llamada usa la del suyo y la pantalla, la del que se elija (voz_de).
+  // Las unidades de antes solo tenían la del proveedor elegido (voz_id, voz_estilo, voz_modelo), que sigue valiendo para él
+  function vozEn(u, de){
+    u = u || {};
+    const v = (u.voces || {})[de] || {}, suya = u.voz_de === de;
+    const id = String(v.id || (suya ? u.voz_id : '') || '').trim();
+    if(!id) return null;
+    const estilo = v.estilo != null ? v.estilo : suya ? u.voz_estilo : '';
+    return {id, estilo: String(estilo || '').trim(), modelo: v.modelo || (suya ? u.voz_modelo : '') || ''};
+  }
   // La temperatura solo va a los modelos que la aceptan, con la misma regla que el panel: Gemini 3.8 Flash y Grok 4.7 siempre;
   // GPT-6.1 Sol y GPT-6 Luna, solo sin razonar. Los demás (Claude, Astra, Argon) no la reciben aunque la unidad la tenga
   const TEMP_SI = /^(google\/gemini-3\.8-flash|xai\/grok-4\.7)$/, TEMP_SIN_RAZONAR = /^openai\/gpt-6(\.1)?-(sol|luna)$/;
   const temperatura = u => typeof u.temperatura === 'number' && (TEMP_SI.test(u.modelo || '') || (TEMP_SIN_RAZONAR.test(u.modelo || '') && u.razonar === 'none')) ? u.temperatura : null;
   window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, PRIMER_MENSAJE_LLAMADA, primerMensaje, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
-    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, lineaDelTiempo, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe, temperatura};
+    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, lineaDelTiempo, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe, vozEn, temperatura};
 })();

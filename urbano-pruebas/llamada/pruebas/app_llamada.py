@@ -460,6 +460,43 @@ def prueba_ingles(p):
     page.click('#elColgar'); sin_errores(page); b.close()
     print('idioma: bien')
 
+def prueba_voces(p):
+    # Una voz por proveedor (panel): la llamada usa la del motor que habla, aunque la pantalla suene con otra
+    U2 = {**UNIDAD, 'voz_de': 'elevenlabs', 'voz_id': 'voz_eleven_prueba', 'voz_estilo': 'Voz serena, de mujer.',
+          'voces': {'elevenlabs': {'id': 'voz_eleven_prueba', 'modelo': 'eleven_v4'}, 'gemini': {'id': 'Leda', 'estilo': 'Voz serena, de mujer.'}}}
+    # ElevenLabs: su voz, solo para esta llamada; en inglés, también el idioma
+    for loc, esperado in [('es-ES', {'tts': {'voiceId': 'voz_eleven_prueba'}}),
+                          ('en-GB', {'agent': {'language': 'en'}, 'tts': {'voiceId': 'voz_eleven_prueba'}})]:
+        b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}', unidad=U2, locale=loc)
+        a_sonar(page); page.click('#suSi')
+        ag = enviados(page)
+        assert ag['opciones'].get('overrides') == esperado, (loc, ag['opciones'].get('overrides'))
+        page.click('#elColgar'); sin_errores(page); b.close()
+    # Gemini: su voz de Gemini y su estilo, aunque la pantalla suene con ElevenLabs
+    G = Google()
+    b, page = pagina(p, '?unidad=prueba&motor=gemini', unidad=U2, google=G); ESPERA['page'] = page
+    a_sonar(page); page.click('#suSi')
+    espera(lambda: G.setups(), 6, 'no llega el setup')
+    su = G.setups()[0]
+    assert su['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'] == 'Leda', su
+    assert '## Cómo suena mi voz\nVoz serena, de mujer.' in su['systemInstruction']['parts'][0]['text']
+    page.click('#elColgar'); sin_errores(page); b.close()
+    # &voz= manda sobre la de la unidad, y sin su estilo
+    G = Google()
+    b, page = pagina(p, '?unidad=prueba&motor=gemini&voz=Puck', unidad=U2, google=G); ESPERA['page'] = page
+    a_sonar(page); page.click('#suSi')
+    espera(lambda: G.setups(), 6, 'no llega el setup')
+    su = G.setups()[0]
+    assert su['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'] == 'Puck', su
+    assert '## Cómo suena mi voz' not in su['systemInstruction']['parts'][0]['text']
+    page.click('#elColgar'); sin_errores(page); b.close()
+    # Sin voz de ElevenLabs (unidad de antes, con Gemini en pantalla): el agente habla con la suya
+    b, page = pagina(p, f'?unidad=prueba&agente={AGENTE}', unidad=UNIDAD_GEMINI)
+    a_sonar(page); page.click('#suSi')
+    assert 'overrides' not in enviados(page)['opciones']
+    page.click('#elColgar'); sin_errores(page); b.close()
+    print('una voz por proveedor: bien')
+
 def capturas(p, carpeta):
     carpeta.mkdir(parents=True, exist_ok=True)
     for tam, suf in [((390, 844), ''), ((375, 667), '-pequeno')]:
@@ -490,4 +527,5 @@ if __name__ == '__main__':
         prueba_gemini_versiones(p)
         prueba_portada(p)
         prueba_ingles(p)
+        prueba_voces(p)
         if CAPTURAS: capturas(p, CAPTURAS)

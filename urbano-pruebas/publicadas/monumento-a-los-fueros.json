@@ -25,5 +25,15 @@
  "voz_modelo": "eleven_v4",
  "voz_etiquetas": false,
  "voz_etiquetas_texto": "",
+ "voces": {
+  "elevenlabs": {
+   "id": "dgs9qwxtKfETdISgL0th",
+   "modelo": "eleven_v4"
+  },
+  "gemini": {
+   "id": "Charon",
+   "estilo": "Castilian Spanish accent from Spain."
+  }
+ },
  "publicada": "2026-12-04T16:05:44Z"
 }
