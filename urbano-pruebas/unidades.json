@@ -70,8 +70,18 @@
    "modelo": "anthropic/claude-sonnet-5-5",
    "ubicada": false,
    "cliente": "",
-   "guardada": "2026-12-08T19:59:07.000Z",
-   "publicada": "2026-12-08T19:59:07.000Z"
+   "guardada": "2026-12-08T20:45:55.000Z",
+   "publicada": "2026-12-08T20:45:55.000Z"
+  },
+  {
+   "id": "arbol-del-mora-deseo",
+   "nombre": "El árbol del Mora · alma con deseo (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T20:45:55.000Z",
+   "publicada": "2026-12-08T20:45:55.000Z"
   }
  ]
 }
