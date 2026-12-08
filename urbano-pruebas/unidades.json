@@ -102,6 +102,16 @@
    "cliente": "",
    "guardada": "2026-12-08T21:12:15.000Z",
    "publicada": "2026-12-08T21:12:15.000Z"
+  },
+  {
+   "id": "arbol-del-mora-confesion",
+   "nombre": "El árbol del Mora · confesión (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:20:28.000Z",
+   "publicada": "2026-12-08T21:20:28.000Z"
   }
  ]
 }
