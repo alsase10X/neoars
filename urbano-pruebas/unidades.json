@@ -82,6 +82,16 @@
    "cliente": "",
    "guardada": "2026-12-08T20:45:55.000Z",
    "publicada": "2026-12-08T20:45:55.000Z"
+  },
+  {
+   "id": "arbol-del-mora-espejo",
+   "nombre": "El árbol del Mora · con espejo (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:00:15.000Z",
+   "publicada": "2026-12-08T21:00:15.000Z"
   }
  ]
 }
