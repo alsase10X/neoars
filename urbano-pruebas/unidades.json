@@ -132,6 +132,26 @@
    "cliente": "",
    "guardada": "2026-12-08T21:37:38.000Z",
    "publicada": "2026-12-08T21:37:38.000Z"
+  },
+  {
+   "id": "andersen-curiosidad",
+   "nombre": "H. C. Andersen · curiosidad (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:44:22.000Z",
+   "publicada": "2026-12-08T21:44:22.000Z"
+  },
+  {
+   "id": "arbol-del-mora-curiosidad",
+   "nombre": "El árbol del Mora · curiosidad (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:44:22.000Z",
+   "publicada": "2026-12-08T21:44:22.000Z"
   }
  ]
 }
