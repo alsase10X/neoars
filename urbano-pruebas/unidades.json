@@ -32,6 +32,16 @@
    "ubicada": false,
    "cliente": "",
    "publicada": "2026-12-06T07:53:47.331Z"
+  },
+  {
+   "id": "andersen-nueva-york",
+   "nombre": "H. C. Andersen · Central Park (guion de Talking Statues)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T16:17:43.000Z",
+   "publicada": "2026-12-08T16:17:43.000Z"
   }
  ]
 }
