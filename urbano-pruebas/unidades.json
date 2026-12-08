@@ -122,6 +122,16 @@
    "cliente": "",
    "guardada": "2026-12-08T21:28:55.000Z",
    "publicada": "2026-12-08T21:28:55.000Z"
+  },
+  {
+   "id": "andersen-contar",
+   "nombre": "H. C. Andersen · contar (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:37:38.000Z",
+   "publicada": "2026-12-08T21:37:38.000Z"
   }
  ]
 }
