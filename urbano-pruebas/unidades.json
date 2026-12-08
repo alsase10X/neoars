@@ -52,6 +52,16 @@
    "cliente": "",
    "guardada": "2026-12-08T19:10:31.000Z",
    "publicada": "2026-12-08T19:10:31.000Z"
+  },
+  {
+   "id": "arbol-del-mora",
+   "nombre": "El árbol del Mora · Cádiz (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T19:40:11.000Z",
+   "publicada": "2026-12-08T19:40:11.000Z"
   }
  ]
 }
