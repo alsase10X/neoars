@@ -112,6 +112,16 @@
    "cliente": "",
    "guardada": "2026-12-08T21:20:28.000Z",
    "publicada": "2026-12-08T21:20:28.000Z"
+  },
+  {
+   "id": "arbol-del-mora-contar",
+   "nombre": "El árbol del Mora · contar (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:28:55.000Z",
+   "publicada": "2026-12-08T21:28:55.000Z"
   }
  ]
 }
