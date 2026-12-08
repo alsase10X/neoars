@@ -42,6 +42,16 @@
    "cliente": "",
    "guardada": "2026-12-08T16:46:36.000Z",
    "publicada": "2026-12-08T16:46:36.000Z"
+  },
+  {
+   "id": "fueros-solo-guion",
+   "nombre": "Monumento a los Fueros · solo guion (prueba)",
+   "avatar": "img/calle/fueros.jpg",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T19:10:31.000Z",
+   "publicada": "2026-12-08T19:10:31.000Z"
   }
  ]
 }
