@@ -152,6 +152,26 @@
    "cliente": "",
    "guardada": "2026-12-08T21:44:22.000Z",
    "publicada": "2026-12-08T21:44:22.000Z"
+  },
+  {
+   "id": "andersen-desconocido",
+   "nombre": "H. C. Andersen · desconocido (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:58:09.000Z",
+   "publicada": "2026-12-08T21:58:09.000Z"
+  },
+  {
+   "id": "arbol-del-mora-desconocido",
+   "nombre": "El árbol del Mora · desconocido (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-08T21:58:09.000Z",
+   "publicada": "2026-12-08T21:58:09.000Z"
   }
  ]
 }
