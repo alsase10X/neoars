@@ -212,6 +212,46 @@
    "cliente": "",
    "guardada": "2026-12-09T09:35:02.000Z",
    "publicada": "2026-12-09T09:35:02.000Z"
+  },
+  {
+   "id": "andersen-escultura",
+   "nombre": "H. C. Andersen · escultura, con marco · Claude (prueba)",
+   "avatar": "",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-09T12:24:33.000Z",
+   "publicada": "2026-12-09T12:24:33.000Z"
+  },
+  {
+   "id": "andersen-escultura-deepseek",
+   "nombre": "H. C. Andersen · escultura, con marco · DeepSeek (prueba)",
+   "avatar": "",
+   "modelo": "openrouter:deepseek/deepseek-v4.1-flash",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-09T12:24:33.000Z",
+   "publicada": "2026-12-09T12:24:33.000Z"
+  },
+  {
+   "id": "arbol-del-mora-marco",
+   "nombre": "El árbol del Mora · con marco · Claude (prueba)",
+   "avatar": "",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-09T12:24:33.000Z",
+   "publicada": "2026-12-09T12:24:33.000Z"
+  },
+  {
+   "id": "arbol-del-mora-marco-deepseek",
+   "nombre": "El árbol del Mora · con marco · DeepSeek (prueba)",
+   "avatar": "",
+   "modelo": "openrouter:deepseek/deepseek-v4.1-flash",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-09T12:24:33.000Z",
+   "publicada": "2026-12-09T12:24:33.000Z"
   }
  ]
 }
