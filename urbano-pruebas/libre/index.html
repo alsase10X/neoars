@@ -508,7 +508,8 @@ const MODELOS = [
   {id:'xai/grok-4.7',                nombre:'Grok 4.7',                 p:[2, 0.50, 6],   temp:'si'},
   {id:'openrouter:anthropic/claude-sonnet-5.5', nombre:'Claude Sonnet 5.5 · OpenRouter', p:[2, 0.20, 10], temp:'no'},
   {id:'openrouter:anthropic/claude-opus-5.5',   nombre:'Claude Opus 5.5 · OpenRouter',   p:[4, 0.40, 20], temp:'no'},
-  {id:'openrouter:anthropic/claude-haiku-5.5',  nombre:'Claude Haiku 5.5 · OpenRouter',  p:[0.10, 0.01, 0.50], temp:'no'}
+  {id:'openrouter:anthropic/claude-haiku-5.5',  nombre:'Claude Haiku 5.5 · OpenRouter',  p:[0.10, 0.01, 0.50], temp:'no'},
+  {id:'openrouter:deepseek/deepseek-v4.1-flash', nombre:'DeepSeek V4.1 Flash · OpenRouter · barato', p:[0.12, 0.0024, 0.48], temp:'si'}
 ];
 const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
 
