@@ -192,6 +192,16 @@
    "cliente": "",
    "guardada": "2026-12-09T08:19:39.000Z",
    "publicada": "2026-12-09T08:19:39.000Z"
+  },
+  {
+   "id": "andersen-escena-preguntas",
+   "nombre": "H. C. Andersen · escena con preguntas (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-09T08:21:24.000Z",
+   "publicada": "2026-12-09T08:21:24.000Z"
   }
  ]
 }
