@@ -492,8 +492,9 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const num = n => Math.round(n).toLocaleString('es-ES');
 
-// Los modelos, todos por Perplexity con la misma clave. Precios en $ por millón de tokens (entrada, entrada en caché, salida),
-// los de la página de modelos de Perplexity (diciembre de 2026). temp: si acepta temperatura según su fabricante
+// Los modelos, casi todos por Perplexity con la misma clave; los «openrouter:», por OpenRouter, sin la capa de Perplexity.
+// Precios en $ por millón de tokens (entrada, entrada en caché, salida), los de las páginas de modelos de Perplexity
+// y de OpenRouter (diciembre de 2026); con OpenRouter el coste lo da la propia respuesta. temp: si acepta temperatura según su fabricante
 const MODELOS = [
   {id:'anthropic/claude-opus-5-5',   nombre:'Claude Opus 5.5',          p:[4, 0.20, 20],  temp:'no'},
   {id:'anthropic/claude-sonnet-5-5', nombre:'Claude Sonnet 5.5',        p:[2, 0.10, 10],  temp:'no'},
@@ -504,7 +505,10 @@ const MODELOS = [
   {id:'openai/gpt-6-astra',          nombre:'GPT-6 Astra · caro',       p:[10, 1, 50],    temp:'no'},
   {id:'google/gemini-4-argon',       nombre:'Gemini 4 Argon',           p:[2, 0.10, 10],  temp:'ignorada'},
   {id:'google/gemini-3.8-flash',     nombre:'Gemini 3.8 Flash',         p:[0.75, 0.075, 3.75], temp:'si'},
-  {id:'xai/grok-4.7',                nombre:'Grok 4.7',                 p:[2, 0.50, 6],   temp:'si'}
+  {id:'xai/grok-4.7',                nombre:'Grok 4.7',                 p:[2, 0.50, 6],   temp:'si'},
+  {id:'openrouter:anthropic/claude-sonnet-5.5', nombre:'Claude Sonnet 5.5 · OpenRouter', p:[2, 0.20, 10], temp:'no'},
+  {id:'openrouter:anthropic/claude-opus-5.5',   nombre:'Claude Opus 5.5 · OpenRouter',   p:[4, 0.40, 20], temp:'no'},
+  {id:'openrouter:anthropic/claude-haiku-5.5',  nombre:'Claude Haiku 5.5 · OpenRouter',  p:[0.10, 0.01, 0.50], temp:'no'}
 ];
 const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
 
