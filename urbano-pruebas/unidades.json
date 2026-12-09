@@ -172,6 +172,16 @@
    "cliente": "",
    "guardada": "2026-12-08T21:58:09.000Z",
    "publicada": "2026-12-08T21:58:09.000Z"
+  },
+  {
+   "id": "arbol-del-mora-recuerdos",
+   "nombre": "El árbol del Mora · recuerdos (prueba)",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-09T08:02:01.000Z",
+   "publicada": "2026-12-09T08:02:01.000Z"
   }
  ]
 }
