@@ -71,8 +71,9 @@ const MODELOS_PANEL = [
 ];
 // Los que empiezan por «openrouter:» no van por Perplexity, sino por OpenRouter (clave OPENROUTER_API_KEY), con su nombre allí
 const OPENROUTER = 'openrouter:';
-// Lo que puede razonar cada esfuerzo por OpenRouter (tokens), además de lo que se pide de salida
-const RAZONAR_OPENROUTER = {minimal: 1024, low: 1024, medium: 4096, high: 16000};
+// Por OpenRouter, el esfuerzo de razonamiento se pide tal cual (reasoning.effort), y se deja sitio para lo que piense
+// además de lo que se pide de salida (tokens)
+const HOLGURA_RAZONAR = {low: 1024, medium: 4096, high: 16000};
 const RAZONES = ['none', 'minimal', 'low', 'medium', 'high'];
 const MAX_CUERPO_PANEL = 200000; // el panel puede mandar una identidad y un contexto largos
 const MAX_TURNOS_PANEL = 40;
@@ -520,15 +521,19 @@ export default {
 async function porOpenRouter(env, cors, modelo, base, turnos) {
   const texto = (t, status = 200) => new Response(t, {status, headers: {...cors, 'Content-Type': 'text/plain; charset=utf-8'}});
   if (!env.OPENROUTER_API_KEY) return texto('Falta la clave OPENROUTER_API_KEY', 500);
-  const razona = base.reasoning && RAZONAR_OPENROUTER[base.reasoning.effort];
+  // Claude 5.5 piensa siempre (pensamiento adaptativo): no admite «ninguno» y, sin esfuerzo, piensa en «medio».
+  // Por eso «ninguno» y «mínimo» se le piden como «low», lo menos que acepta. A los demás, «mínimo» también es «low»;
+  // «ninguno» se dice expresamente, porque algunos (DeepSeek) razonan por defecto si no se les dice nada
+  const deClaude = modelo.startsWith('anthropic/');
+  const pedido = base.reasoning && base.reasoning.effort;
+  const esfuerzo = pedido === 'minimal' || (deClaude && pedido === 'none') ? 'low' : pedido;
+  const holgura = HOLGURA_RAZONAR[esfuerzo] || (deClaude ? HOLGURA_RAZONAR.medium : 0);
   const cuerpo = {
     model: modelo,
-    max_tokens: base.max_output_tokens + (razona || 0),
+    max_tokens: base.max_output_tokens + holgura,
     messages: [...(base.instructions ? [{role: 'system', content: base.instructions}] : []), ...turnos]
   };
-  if (razona) cuerpo.reasoning = {max_tokens: razona, exclude: true};
-  // «Ninguno» se dice expresamente: algunos modelos (DeepSeek) razonan por defecto si no se les dice nada
-  else if (base.reasoning && base.reasoning.effort === 'none') cuerpo.reasoning = {effort: 'none', exclude: true};
+  if (esfuerzo) cuerpo.reasoning = {effort: esfuerzo, exclude: true};
   if (typeof base.temperature === 'number') cuerpo.temperature = base.temperature;
   const pedirOR = c => fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
@@ -539,7 +544,7 @@ async function porOpenRouter(env, cors, modelo, base, turnos) {
   let r = await pedirOR(cuerpo);
   // Si el modelo no acepta razonar así, se repite sin razonar
   if (!r.ok && cuerpo.reasoning && (r.status === 400 || r.status === 422)) {
-    delete cuerpo.reasoning; cuerpo.max_tokens = base.max_output_tokens;
+    delete cuerpo.reasoning; cuerpo.max_tokens = base.max_output_tokens + (deClaude ? HOLGURA_RAZONAR.medium : 0);
     r = await pedirOR(cuerpo);
   }
   if (!r.ok) return texto('OpenRouter no ha respondido (' + r.status + '): ' + (await r.text().catch(() => '')).slice(0, 400), 502);

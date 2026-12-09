@@ -20,6 +20,11 @@
   // [whispers]: sin dos puntos ni números, para no confundirse con [imagen: …] ni [pregunta: …]
   const ACOT = /\[[^\[\]:\d\n]{1,40}\]/g;
   const MARCAS = /\[(imagen|audio|pregunta):[^\]]*\]/gi;
+  // Acotaciones de escena que escribe el modelo y no se dicen ni se enseñan: «*(se ríe)*» en cualquier sitio,
+  // un paréntesis al empezar un párrafo («(La figura de bronce…) Ah…») y una línea entera en cursiva («*Una hoja cae.*»).
+  // Un paréntesis dentro de una frase se queda: puede ser parte de lo que dice
+  const ESCENA = [/\*\([^()\n]{1,400}\)\*/g, /_\([^()\n]{1,400}\)_/g, /^[ \t]*\([^()\n]{1,400}\)[ \t]*/gm, /^[ \t]*\*[^*\n]{1,400}\*[ \t]*$/gm];
+  const sinEscena = s => ESCENA.reduce((a, re) => a.replace(re, ' '), String(s)).replace(/\n[ \t]*(?=\n)/g, '\n').replace(/\n{3,}/g, '\n\n');
 
   const conAcot = u => u.voz_de === 'elevenlabs' && ETIQ_MODELOS.includes(u.voz_modelo);
 
@@ -88,14 +93,14 @@
     return {instrucciones: ins, input: [{role:'user', content: transcripcion}], modelo: u.sugerencias_modelo || 'anthropic/claude-haiku-5-5', razonar: 'modelo', max_salida: 300, transcripcion};
   }
   const limpiar = s => s.replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n +/g, '\n').replace(/ +([.,;:!?])/g, '$1').trim();
-  // Lo que se lee en voz alta: sin las marcas; las acotaciones, solo si la voz las entiende
+  // Lo que se lee en voz alta: sin las marcas ni las acotaciones de escena; las de la voz ([whispers]), solo si la voz las entiende
   function textoParaVoz(u, t){
-    let s = String(t).replace(MARCAS, ' ');
+    let s = sinEscena(t).replace(MARCAS, ' ');
     if(!conAcot(u)) s = s.replace(ACOT, ' ');
     return limpiar(s);
   }
   // Lo que se ve en la app: sin marcas ni acotaciones
-  const textoParaVer = t => limpiar(String(t).replace(MARCAS, ' ').replace(ACOT, ' '));
+  const textoParaVer = t => limpiar(sinEscena(t).replace(MARCAS, ' ').replace(ACOT, ' '));
   // La voz de la unidad, como la pide el intermediario; null es la del móvil. Sin voz propia, la de la app
   function vozDe(u){
     if(!u.voz_activa) return {...VOZ_APP};
