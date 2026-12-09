@@ -182,6 +182,16 @@
    "cliente": "",
    "guardada": "2026-12-09T08:02:01.000Z",
    "publicada": "2026-12-09T08:02:01.000Z"
+  },
+  {
+   "id": "andersen-nueva-york-openrouter",
+   "nombre": "H. C. Andersen · Nueva York por OpenRouter (prueba)",
+   "avatar": "",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": false,
+   "cliente": "",
+   "guardada": "2026-12-09T09:35:02.000Z",
+   "publicada": "2026-12-09T09:35:02.000Z"
   }
  ]
 }

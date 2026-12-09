@@ -65,8 +65,13 @@ const MODELOS = {haiku: 'anthropic/claude-haiku-5-5', sonnet: 'anthropic/claude-
 const MODELOS_PANEL = [
   'anthropic/claude-fable-5-1', 'anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-haiku-5-5',
   'openai/gpt-6-astra', 'openai/gpt-6.1-sol', 'openai/gpt-6-luna',
-  'google/gemini-4-argon', 'google/gemini-3.8-flash', 'xai/grok-4.7'
+  'google/gemini-4-argon', 'google/gemini-3.8-flash', 'xai/grok-4.7',
+  'openrouter:anthropic/claude-sonnet-5.5', 'openrouter:anthropic/claude-opus-5.5', 'openrouter:anthropic/claude-haiku-5.5'
 ];
+// Los que empiezan por «openrouter:» no van por Perplexity, sino por OpenRouter (clave OPENROUTER_API_KEY), con su nombre allí
+const OPENROUTER = 'openrouter:';
+// Lo que puede razonar cada esfuerzo por OpenRouter (tokens), además de lo que se pide de salida
+const RAZONAR_OPENROUTER = {minimal: 1024, low: 1024, medium: 4096, high: 16000};
 const RAZONES = ['none', 'minimal', 'low', 'medium', 'high'];
 const MAX_CUERPO_PANEL = 200000; // el panel puede mandar una identidad y un contexto largos
 const MAX_TURNOS_PANEL = 40;
@@ -476,6 +481,9 @@ export default {
     if (amplio && typeof datos.temperatura === 'number' && datos.temperatura >= 0 && datos.temperatura <= 2) base.temperature = datos.temperatura;
     const extra = {'X-Modelo': modelo, 'X-Instrucciones': 'si'};
     const enTexto = turnos.map(t => (t.role === 'assistant' ? 'Respuesta anterior: ' : '') + t.content).join('\n\n');
+    // Por OpenRouter: las mismas instrucciones como mensaje de sistema y la conversación con sus papeles, sin otra capa
+    // (no da la respuesta a trozos: si se pide así, llega entera de una vez)
+    if (modelo.startsWith(OPENROUTER)) return porOpenRouter(env, cors, modelo.slice(OPENROUTER.length), base, turnos);
     // A trozos: Perplexity manda sucesos (Server-Sent Events) y aquí se pasa solo el texto, tal cual llega, a la página
     if (datos.stream === true) {
       let r = await pedir(env, {...base, input: turnos, stream: true});
@@ -505,6 +513,47 @@ export default {
     return new Response(salida, {headers: {...cors, ...extra, 'Content-Type': 'text/plain; charset=utf-8'}});
   }
 };
+
+// OpenRouter (API de chat): devuelve el texto y, en las cabeceras, el modelo y el proveedor que han respondido y el gasto,
+// con los mismos nombres que Perplexity para que el panel lo enseñe igual
+async function porOpenRouter(env, cors, modelo, base, turnos) {
+  const texto = (t, status = 200) => new Response(t, {status, headers: {...cors, 'Content-Type': 'text/plain; charset=utf-8'}});
+  if (!env.OPENROUTER_API_KEY) return texto('Falta la clave OPENROUTER_API_KEY', 500);
+  const razona = base.reasoning && RAZONAR_OPENROUTER[base.reasoning.effort];
+  const cuerpo = {
+    model: modelo,
+    max_tokens: base.max_output_tokens + (razona || 0),
+    messages: [...(base.instructions ? [{role: 'system', content: base.instructions}] : []), ...turnos]
+  };
+  if (razona) cuerpo.reasoning = {max_tokens: razona, exclude: true};
+  if (typeof base.temperature === 'number') cuerpo.temperature = base.temperature;
+  const pedirOR = c => fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {'Authorization': 'Bearer ' + env.OPENROUTER_API_KEY, 'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://alsase10x.github.io', 'X-Title': 'artmedium'},
+    body: JSON.stringify(c)
+  });
+  let r = await pedirOR(cuerpo);
+  // Si el modelo no acepta razonar así, se repite sin razonar
+  if (!r.ok && cuerpo.reasoning && (r.status === 400 || r.status === 422)) {
+    delete cuerpo.reasoning; cuerpo.max_tokens = base.max_output_tokens;
+    r = await pedirOR(cuerpo);
+  }
+  if (!r.ok) return texto('OpenRouter no ha respondido (' + r.status + '): ' + (await r.text().catch(() => '')).slice(0, 400), 502);
+  const j = await r.json();
+  const c0 = (j.choices || [])[0];
+  const salida = c0 && c0.message && typeof c0.message.content === 'string' ? c0.message.content : '';
+  if (!salida) return texto('Respuesta vacía del modelo: ' + JSON.stringify({motivo: c0 && c0.finish_reason, uso: j.usage}).slice(0, 600), 502);
+  const extra = {'X-Modelo': (OPENROUTER + (j.model || modelo) + (j.provider ? ' (' + j.provider + ')' : '')).slice(0, 80), 'X-Instrucciones': 'si'};
+  const u = j.usage;
+  if (u) extra['X-Uso'] = JSON.stringify({
+    input_tokens: u.prompt_tokens || 0, output_tokens: u.completion_tokens || 0,
+    input_tokens_details: {cached_tokens: (u.prompt_tokens_details && u.prompt_tokens_details.cached_tokens) || 0},
+    output_tokens_details: {reasoning_tokens: (u.completion_tokens_details && u.completion_tokens_details.reasoning_tokens) || 0},
+    ...(typeof u.cost === 'number' ? {cost: {total_cost: u.cost}} : {})
+  }).slice(0, 1500);
+  return new Response(salida, {headers: {...cors, ...extra, 'Content-Type': 'text/plain; charset=utf-8'}});
+}
 
 const pedir = (env, cuerpo) => fetch('https://api.perplexity.ai/v1/agent', {
   method: 'POST',
