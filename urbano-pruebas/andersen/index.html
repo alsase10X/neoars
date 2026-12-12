@@ -134,7 +134,7 @@ $('guiaPrompt').oninput = e => st.set('andersen.guiaPrompt', e.target.value === 
 $('guiaRestaurar').onclick = () => { $('guiaPrompt').value = GUIA_ORIGINAL; st.set('andersen.guiaPrompt', null); };
 const INYECCION = pend => `\n\nCosas que aún no has contado y que podrías dejar caer si viene a cuento (no tienes por qué usarlas):\n<pendiente>\n${pend}\n</pendiente>`;
 
-let CHAT = [], TOTAL = 0, PEND = '', VUELTA = 0;
+let CHAT = [], TOTAL = 0, PEND = '', NOTAS = [], VUELTA = 0;
 const centimos = c => (c * 100).toFixed(2).replace('.', ',');
 function pintar(){
   $('chat').innerHTML = '';
@@ -155,7 +155,7 @@ function pintar(){
   });
   $('total').textContent = `Gasto de esta conversación: ${centimos(TOTAL)} céntimos`;
 }
-$('nueva').onclick = () => { CHAT = []; TOTAL = 0; PEND = ''; VUELTA++; pintar(); };
+$('nueva').onclick = () => { CHAT = []; TOTAL = 0; PEND = ''; NOTAS = []; VUELTA++; pintar(); };
 
 async function llamar(p, c){
   const t0 = performance.now();
@@ -183,7 +183,8 @@ function leerGuia(t){
 
 async function guia(msg, c, vuelta){
   const g = modeloDe($('guiaModelo').value);
-  const transcripcion = CHAT.map(m => (m.role === 'user' ? 'Visitante: ' : 'Andersen: ') + m.content).join('\n\n');
+  const conversacion = CHAT.map(m => (m.role === 'user' ? 'Visitante: ' : 'Andersen: ') + m.content).join('\n\n');
+  const transcripcion = `Tus notas anteriores:\n${NOTAS.length ? NOTAS.join('\n') : '(ninguna)'}\n\nConversación:\n${conversacion}`;
   msg.guiaMeta = 'Guía: pensando…'; pintar();
   try{
     const r = await llamar({instrucciones: $('guiaPrompt').value, input:[{role:'user', content:transcripcion}], modelo:g.id, razonar:'none', max_salida:500}, c);
@@ -192,6 +193,7 @@ async function guia(msg, c, vuelta){
     const l = leerGuia(r.texto);
     msg.preguntas = l.preguntas;
     if(CHAT[CHAT.length - 1] === msg) PEND = l.pendiente.join('\n');
+    NOTAS.push(...l.pendiente);
     msg.guiaMeta = ['Guía: ' + r.modelo, r.s + ' s', u.txt].filter(Boolean).join(' · ');
   }catch(err){
     if(vuelta !== VUELTA) return;
