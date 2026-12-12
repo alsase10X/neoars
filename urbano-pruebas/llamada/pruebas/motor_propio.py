@@ -1,6 +1,6 @@
 # Pruebas del motor propio de la app de llamada (&motor=propio): el selector de prueba de la portada (modelo, voz y guía), la
 # versión original de Andersen con su prompt y su guía tal cual, la nota PENDIENTE inyectada en el turno siguiente, la voz
-# apagada (subtítulos a ritmo de lectura), la voz de Gemini por /voz, cortar tocando el retrato y el contador 00:00.
+# apagada (subtítulos a ritmo de lectura), las PREGUNTAS de la guía como botones, la voz de Gemini por /voz, cortar tocando el retrato y el contador 00:00.
 # El intermediario, la voz y el reconocimiento de voz del navegador están simulados: no se gasta nada.
 #
 # Uso: python3 urbano-pruebas/llamada/pruebas/motor_propio.py   (con otro Chrome: CHROME=/usr/bin/google-chrome …)
@@ -126,6 +126,35 @@ def prueba_gemini_y_cortar(p):
     assert not page.errores, page.errores
     b.close()
 
+def prueba_preguntas(p):
+    b, page = pagina(p, '?unidad=andersen-original&motor=propio')
+    expect(page.locator('#prPreg')).to_be_visible(timeout=10000)
+    assert page.locator('#prPreg').input_value() == 'si'
+    a_sonar(page); page.click('#suSi')
+    expect(page.locator('#elPreguntas button')).to_have_text(['¿Por qué un patito?'], timeout=8000)
+    page.screenshot(path='/tmp/preguntas.png')
+    page.click('#elPreguntas button')
+    expect(page.locator('#elPreguntas')).to_be_hidden()
+    page.wait_for_timeout(300)
+    d = [x for x in page.ia if x['instrucciones'] != GUIA][1]
+    assert d['input'][-1] == {'role': 'user', 'content': '¿Por qué un patito?'}, d['input']
+    assert d['input'][1]['content'].endswith('…') or d['input'][1]['content'] == R1
+    page.click('#elColgar'); b.close()
+    # Sin preguntas en pantalla (llamada pura), o sin guía: no salen
+    b, page = pagina(p, '?unidad=andersen-original&motor=propio')
+    expect(page.locator('#prPreg')).to_be_visible(timeout=10000)
+    page.select_option('#prPreg', 'no')
+    a_sonar(page); page.click('#suSi')
+    estado(page, 'Escuchando…', 8000); page.wait_for_timeout(300)
+    assert any(x['instrucciones'] == GUIA for x in page.ia)
+    expect(page.locator('#elPreguntas')).to_be_hidden()
+    page.click('#elColgar'); page.reload()
+    expect(page.locator('#poPrueba')).to_be_visible(timeout=10000)
+    page.select_option('#prGuia', 'no')
+    expect(page.locator('#prPreg')).to_be_hidden()
+    assert not page.errores, page.errores
+    b.close()
+
 def prueba_sin_clave(p):
     b, page = pagina(p, '?unidad=andersen-original&motor=propio', clave=False)
     expect(page.locator('#prClaveL')).to_be_visible(timeout=10000)
@@ -137,5 +166,5 @@ def prueba_sin_clave(p):
 
 if __name__ == '__main__':
     with servidor(), sync_playwright() as p:
-        for f in (prueba_original_sin_voz, prueba_gemini_y_cortar, prueba_sin_clave):
+        for f in (prueba_original_sin_voz, prueba_gemini_y_cortar, prueba_preguntas, prueba_sin_clave):
             f(p); print(f.__name__ + ': bien')
