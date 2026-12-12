@@ -51,6 +51,7 @@ form.enviar button{width:auto;margin:0}
 
 <div class="chat" id="chat"></div>
 
+<p id="error" style="color:#c62828;white-space:pre-wrap"></p>
 <form class="enviar" id="form">
   <input id="texto" placeholder="Dile algo a Andersen…" autocomplete="off">
   <button id="btn">Enviar</button>
@@ -121,6 +122,7 @@ $('form').onsubmit = async e => {
   e.preventDefault();
   const t = $('texto').value.trim(); if(!t) return;
   const c = clave(); if(!c) return;
+  $('error').textContent = '';
   CHAT.push({role:'user', content:t}); $('texto').value = ''; pintar();
   $('btn').setAttribute('aria-busy', 'true'); $('btn').disabled = true;
   const m = modeloDe($('modelo').value), t0 = performance.now();
@@ -137,7 +139,7 @@ $('form').onsubmit = async e => {
     CHAT.push({role:'assistant', content:texto, meta:[r.headers.get('X-Modelo') || m.id, s + ' s', palabras + ' palabras', u.txt].filter(Boolean).join(' · ')});
   }catch(err){
     CHAT.pop(); $('texto').value = t;
-    alert('No ha respondido: ' + String(err.message || err).slice(0, 300));
+    $('error').textContent = 'Error: ' + String(err.message || err).slice(0, 600);
   }
   $('btn').removeAttribute('aria-busy'); $('btn').disabled = false; pintar();
 };
