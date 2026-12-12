@@ -140,7 +140,7 @@ function pintar(){
   $('chat').innerHTML = '';
   CHAT.forEach((m, k) => {
     if(m.inyectada){
-      const d = document.createElement('details'); d.className = 'iny';
+      const d = document.createElement('details'); d.className = 'iny'; d.open = true;
       d.innerHTML = '<summary>Nota inyectada en este turno</summary><pre></pre>'; d.querySelector('pre').textContent = m.inyectada;
       $('chat').appendChild(d);
     }
