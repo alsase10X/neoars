@@ -22,6 +22,10 @@ textarea#prompt{font-family:ui-monospace,monospace;font-size:.8rem;min-height:18
 form.enviar{display:flex;gap:.5rem}
 form.enviar input{flex:1;margin:0}
 form.enviar button{width:auto;margin:0}
+.sug{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:-.3rem}
+.sug button{width:auto;margin:0;padding:.35rem .7rem;font-size:.85rem}
+.iny{font-size:.78rem;color:var(--pico-muted-color);margin:-.3rem 0 0}
+.iny pre{white-space:pre-wrap;font-size:.78rem;padding:.5rem;margin:.3rem 0 0}
 </style>
 </head>
 <body>
@@ -42,8 +46,19 @@ form.enviar button{width:auto;margin:0}
   <label>Máx. salida (tokens) <input id="maxs" type="number" min="50" max="4000" step="50" value="1500"></label>
 </div>
 
+<div class="fila" style="margin-top:.6rem">
+  <label>Guía (preguntas sugeridas y lo pendiente) <select id="guiaModelo"></select></label>
+  <label style="flex:0 0 auto;min-width:0"><input type="checkbox" id="guiaActiva" role="switch" checked> Guía activa</label>
+</div>
+
 <details>
-  <summary>Ver o cambiar el prompt</summary>
+  <summary>Ver o cambiar el prompt de la guía</summary>
+  <textarea id="guiaPrompt" spellcheck="false"></textarea>
+  <button type="button" class="secondary outline" id="guiaRestaurar">Volver al prompt original de la guía</button>
+</details>
+
+<details>
+  <summary>Ver o cambiar el prompt de Andersen</summary>
   <textarea id="prompt" spellcheck="false"></textarea>
   <button type="button" class="secondary outline" id="restaurar">Volver al prompt original</button>
   <p class="total">Los cambios se guardan solo en este navegador.</p>
@@ -106,37 +121,104 @@ function resumenUso(uso, m){
   return {coste, txt:`${num(ent)} de entrada${cache ? ` (${num(cache)} en caché)` : ''} · ${num(sal)} de salida${raz ? ` (${num(raz)} razonando)` : ''} · ${(coste * 100).toFixed(2).replace('.', ',')} céntimos${real == null ? ' (estimado)' : ''}`};
 }
 
-let CHAT = [], TOTAL = 0;
+// La guía: otro modelo, barato, que lee las fuentes y la conversación después de cada respuesta.
+// Devuelve PREGUNTAS (botones para el visitante) y PENDIENTE (se añade al prompt de Andersen en el turno siguiente).
+$('guiaModelo').innerHTML = MODELOS.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+$('guiaModelo').value = st.get('andersen.guiaModelo') || 'openrouter:anthropic/claude-haiku-5.5';
+$('guiaModelo').onchange = e => st.set('andersen.guiaModelo', e.target.value);
+$('guiaActiva').checked = st.get('andersen.guiaActiva') !== 'no';
+$('guiaActiva').onchange = e => st.set('andersen.guiaActiva', e.target.checked ? null : 'no');
+let GUIA_ORIGINAL = '';
+fetch('guia.txt', {cache:'no-store'}).then(r => r.text()).then(t => { GUIA_ORIGINAL = t; $('guiaPrompt').value = st.get('andersen.guiaPrompt') || t; });
+$('guiaPrompt').oninput = e => st.set('andersen.guiaPrompt', e.target.value === GUIA_ORIGINAL ? null : e.target.value);
+$('guiaRestaurar').onclick = () => { $('guiaPrompt').value = GUIA_ORIGINAL; st.set('andersen.guiaPrompt', null); };
+const INYECCION = pend => `\n\nCosas que aún no has contado y que podrías dejar caer si viene a cuento (no tienes por qué usarlas):\n<pendiente>\n${pend}\n</pendiente>`;
+
+let CHAT = [], TOTAL = 0, PEND = '', VUELTA = 0;
+const centimos = c => (c * 100).toFixed(2).replace('.', ',');
 function pintar(){
   $('chat').innerHTML = '';
-  for(const m of CHAT){
+  CHAT.forEach((m, k) => {
+    if(m.inyectada){
+      const d = document.createElement('details'); d.className = 'iny';
+      d.innerHTML = '<summary>Nota inyectada en este turno</summary><pre></pre>'; d.querySelector('pre').textContent = m.inyectada;
+      $('chat').appendChild(d);
+    }
     const d = document.createElement('div'); d.className = 'msg ' + m.role; d.textContent = m.content;
-    if(m.meta){ const s = document.createElement('span'); s.className = 'meta'; s.textContent = m.meta; d.appendChild(s); }
+    for(const t of [m.meta, m.guiaMeta]) if(t){ const s = document.createElement('span'); s.className = 'meta'; s.textContent = t; d.appendChild(s); }
     $('chat').appendChild(d);
-  }
-  $('total').textContent = `Gasto de esta conversación: ${(TOTAL * 100).toFixed(2).replace('.', ',')} céntimos`;
+    if(m.preguntas && m.preguntas.length && k === CHAT.length - 1){
+      const b = document.createElement('div'); b.className = 'sug';
+      for(const q of m.preguntas){ const x = document.createElement('button'); x.type = 'button'; x.className = 'secondary outline'; x.textContent = q; x.onclick = () => { $('texto').value = q; $('form').requestSubmit(); }; b.appendChild(x); }
+      $('chat').appendChild(b);
+    }
+  });
+  $('total').textContent = `Gasto de esta conversación: ${centimos(TOTAL)} céntimos`;
 }
-$('nueva').onclick = () => { CHAT = []; TOTAL = 0; pintar(); };
+$('nueva').onclick = () => { CHAT = []; TOTAL = 0; PEND = ''; VUELTA++; pintar(); };
+
+async function llamar(p, c){
+  const t0 = performance.now();
+  const r = await fetch(IA, {method:'POST', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify(p)});
+  const texto = await r.text();
+  if(r.status === 401) st.set('am.panel.clave', null);
+  if(!r.ok) throw new Error(texto);
+  let uso = null; try{ uso = JSON.parse(r.headers.get('X-Uso') || 'null'); }catch(x){}
+  return {texto, uso, modelo: r.headers.get('X-Modelo') || p.modelo, s: ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',')};
+}
+
+// Separa la salida de la guía en sus dos listas
+function leerGuia(t){
+  const out = {preguntas:[], pendiente:[]}; let en = null;
+  for(const l of t.split('\n')){
+    const x = l.trim();
+    if(/^\**\s*PREGUNTAS\s*:?\**/i.test(x)){ en = 'preguntas'; continue; }
+    if(/^\**\s*PENDIENTE\s*:?\**/i.test(x)){ en = 'pendiente'; continue; }
+    const v = x.replace(/^([-*•]|\d+[.)])\s*/, '').trim();
+    if(en && v) out[en].push(v);
+  }
+  out.preguntas = out.preguntas.slice(0, 3);
+  return out;
+}
+
+async function guia(msg, c, vuelta){
+  const g = modeloDe($('guiaModelo').value);
+  const transcripcion = CHAT.map(m => (m.role === 'user' ? 'Visitante: ' : 'Andersen: ') + m.content).join('\n\n');
+  msg.guiaMeta = 'Guía: pensando…'; pintar();
+  try{
+    const r = await llamar({instrucciones: $('guiaPrompt').value, input:[{role:'user', content:transcripcion}], modelo:g.id, razonar:'none', max_salida:500}, c);
+    if(vuelta !== VUELTA) return;
+    const u = resumenUso(r.uso, g); TOTAL += u.coste;
+    const l = leerGuia(r.texto);
+    msg.preguntas = l.preguntas;
+    if(CHAT[CHAT.length - 1] === msg) PEND = l.pendiente.join('\n');
+    msg.guiaMeta = ['Guía: ' + r.modelo, r.s + ' s', u.txt].filter(Boolean).join(' · ');
+  }catch(err){
+    if(vuelta !== VUELTA) return;
+    msg.guiaMeta = 'Guía: error: ' + String(err.message || err).slice(0, 300);
+  }
+  pintar();
+}
 
 $('form').onsubmit = async e => {
   e.preventDefault();
+  if($('btn').disabled) return;
   const t = $('texto').value.trim(); if(!t) return;
   const c = clave(); if(!c) return;
   $('error').textContent = '';
-  CHAT.push({role:'user', content:t}); $('texto').value = ''; pintar();
+  const inyectada = $('guiaActiva').checked && PEND ? PEND : '';
+  const yo = {role:'user', content:t, inyectada};
+  CHAT.push(yo); $('texto').value = ''; pintar();
   $('btn').setAttribute('aria-busy', 'true'); $('btn').disabled = true;
-  const m = modeloDe($('modelo').value), t0 = performance.now();
-  const p = {instrucciones: $('prompt').value, input: CHAT.map(x => ({role:x.role, content:x.content})), modelo: m.id, razonar: $('razonar').value, max_salida: +$('maxs').value || 1500};
+  const m = modeloDe($('modelo').value), vuelta = VUELTA;
+  const p = {instrucciones: $('prompt').value + (inyectada ? INYECCION(inyectada) : ''), input: CHAT.map(x => ({role:x.role, content:x.content})), modelo: m.id, razonar: $('razonar').value, max_salida: +$('maxs').value || 1500};
   try{
-    const r = await fetch(IA, {method:'POST', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify(p)});
-    const texto = await r.text();
-    if(r.status === 401) st.set('am.panel.clave', null);
-    if(!r.ok) throw new Error(texto);
-    let uso = null; try{ uso = JSON.parse(r.headers.get('X-Uso') || 'null'); }catch(x){}
-    const u = resumenUso(uso, m); TOTAL += u.coste;
-    const s = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',');
-    const palabras = texto.trim().split(/\s+/).length;
-    CHAT.push({role:'assistant', content:texto, meta:[r.headers.get('X-Modelo') || m.id, s + ' s', palabras + ' palabras', u.txt].filter(Boolean).join(' · ')});
+    const r = await llamar(p, c);
+    const u = resumenUso(r.uso, m); TOTAL += u.coste;
+    const palabras = r.texto.trim().split(/\s+/).length;
+    const msg = {role:'assistant', content:r.texto, meta:[r.modelo, r.s + ' s', palabras + ' palabras', u.txt].filter(Boolean).join(' · ')};
+    CHAT.push(msg); PEND = '';
+    if($('guiaActiva').checked) guia(msg, c, vuelta);
   }catch(err){
     CHAT.pop(); $('texto').value = t;
     $('error').textContent = 'Error: ' + String(err.message || err).slice(0, 600);
