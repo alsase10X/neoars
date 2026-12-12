@@ -44,6 +44,10 @@ main{position:relative;height:100%}
 .lenguas button{padding:8px 16px;border-radius:999px;font-size:.9rem;font-weight:600;color:color-mix(in srgb,var(--fg) 78%,transparent);transition:background .2s,color .2s}
 .lenguas button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 .lenguas button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.po-prueba{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:20px;background:color-mix(in srgb,var(--fg) 8%,transparent);text-align:left;font-size:.85rem}
+.po-prueba b{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.po-prueba label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.po-prueba select,.po-prueba input{flex:0 1 62%;min-width:0;font:inherit;color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,var(--bg));border:0;border-radius:10px;padding:8px 10px}
 .po-n{display:flex;flex-direction:column;gap:6px;max-width:32ch;font-size:.85rem;line-height:1.45;color:color-mix(in srgb,var(--fg) 62%,transparent)}
 .otra[disabled]{opacity:.75;cursor:default}
 
@@ -86,6 +90,8 @@ main{position:relative;height:100%}
 #enLlamada[data-estado=escuchando] .ret{transform:scale(1.03)}
 @keyframes halo{50%{box-shadow:0 0 48px 16px color-mix(in srgb,var(--halo,var(--fg)) 75%,transparent)}}
 .el-estado{min-height:1.4em;font-size:1rem;color:color-mix(in srgb,var(--fg) 78%,transparent)}
+.el-tiempo{margin-top:-4px;font-size:.95rem;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:color-mix(in srgb,var(--fg) 70%,transparent);visibility:hidden}
+.el-tiempo.corre{visibility:visible}
 .el-b{display:flex;align-items:flex-start;gap:28px;margin-top:4px}
 .el-x{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.85rem;font-weight:600}
 .el-c{height:60px;display:grid;place-items:center;transition:transform .3s var(--muelle),background .2s}
@@ -142,6 +148,13 @@ main{position:relative;height:100%}
     <div class="nom"><b id="poNom"></b><span data-t="quiere">quiere hablar contigo</span></div>
     <div class="lenguas" id="poLenguas" role="group" aria-label="Idioma"></div>
     <button class="otra" id="poSi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg><span id="poSiT">Recibir la llamada</span></button>
+    <div class="po-prueba" id="poPrueba" hidden>
+      <b>Prueba</b>
+      <label>Modelo <select id="prModelo"></select></label>
+      <label>Voz <select id="prVoz"></select></label>
+      <label>Guía <select id="prGuia"><option value="si">Sí · Haiku</option><option value="no">No</option></select></label>
+      <label id="prClaveL" hidden>Contraseña del panel <input id="prClave" type="password" autocomplete="current-password"></label>
+    </div>
     <div class="po-n"><p data-t="volumen">Sube el volumen: la llamada suena.</p><p data-t="ia"></p></div>
   </section>
 
@@ -160,6 +173,7 @@ main{position:relative;height:100%}
     <div class="el-r" aria-hidden="true"><span class="el-onda"></span><span class="el-onda dos"></span><span class="el-halo"></span><span class="ret"><img id="elImg" alt=""></span></div>
     <p class="el-estado" id="elEstado" aria-live="polite">Conectando…</p>
     <div class="nom"><b id="elNom"></b><span id="elSub" hidden></span></div>
+    <p class="el-tiempo" id="elTiempo" aria-hidden="true">00:00</p>
     <div class="el-b">
       <button class="el-x" id="elSubB" type="button" role="switch" aria-checked="true"><span class="el-c sub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.4 10.3a2.2 2.2 0 1 0 0 3.4M16.9 10.3a2.2 2.2 0 1 0 0 3.4"/><path class="tachado" d="M3 3l18 18"/></svg></span><span data-t="subtitulos">Subtítulos</span></button>
       <button class="el-x" id="elColgar" type="button"><span class="el-c colgar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 13.8c4.6-4.4 12.2-4.4 16.8 0 .5.5.5 1.2 0 1.7l-1.8 1.7c-.4.4-1.1.4-1.5.1l-2.2-1.5c-.4-.3-.6-.7-.5-1.2l.2-1.4c-1.7-.6-3.5-.6-5.2 0l.2 1.4c.1.5-.1.9-.5 1.2l-2.2 1.5c-.4.3-1.1.3-1.5-.1l-1.8-1.7c-.5-.5-.5-1.2 0-1.7z"/></svg></span><span data-t="colgar">Colgar</span></button>
@@ -199,7 +213,7 @@ const AGENTE_ENLACE = AGENTE_OK.test(Q.get('agente') || '') ? Q.get('agente') : 
 // El motor de la llamada: ElevenLabs (su agente; por defecto) o Gemini Live (&motor=gemini), para compararlos con la misma pantalla.
 // Con Gemini: &modelo=4 (Gemini 4 Live, por defecto) o &modelo=3.8; &voz=<nombre> (sin ella, la voz Gemini de la unidad o Kore);
 // &eco=directo reproduce la voz sin pasar por la conexión de llamada que cancela el eco (para comparar)
-const MOTOR = Q.get('motor') === 'gemini' ? 'gemini' : 'elevenlabs';
+const MOTOR = ['gemini', 'propio'].includes(Q.get('motor')) ? Q.get('motor') : 'elevenlabs';
 const MODELOS_GEMINI = {'4':'gemini-4-live', '3.8':'gemini-3.8-live'};
 const MODELO_GEMINI = MODELOS_GEMINI[Q.get('modelo')] || (/^gemini-[\w.-]{1,60}$/.test(Q.get('modelo') || '') ? Q.get('modelo') : MODELOS_GEMINI['4']);
 const VOZ_ENLACE = /^[A-Za-z][\w-]{1,40}$/.test(Q.get('voz') || '') ? Q.get('voz') : '';
@@ -228,7 +242,7 @@ const TEXTOS = {
   es:{nombre:'Español', enEs:'español', quiere:'quiere hablar contigo', recibir:'Recibir la llamada', esperando:'Esperando la llamada…',
     volumen:'Sube el volumen: la llamada suena.', ia:'Hablarás con una inteligencia artificial que pone voz a esta pieza. Usa el micrófono del móvil.', idioma:'Idioma',
     llamando:'te está llamando…', titulo:n => `${n} te está llamando`, ahoraNo:'Ahora no', contestar:'Contestar',
-    conectando:'Conectando…', hablando:'Hablando…', escuchando:'Escuchando…', subtitulos:'Subtítulos', colgar:'Colgar',
+    conectando:'Conectando…', pensando:'Pensando…', hablando:'Hablando…', escuchando:'Escuchando…', subtitulos:'Subtítulos', colgar:'Colgar',
     terminada:'Llamada terminada', perdida:'Llamada perdida', fallo:'No se ha podido conectar',
     volver:'Volver a llamar', devolver:'Devolver la llamada', reintentar:'Volver a intentarlo', parte:'Forma parte de…', pieza:'pieza', piezas:'piezas',
     mic:'Para hablar con la pieza, la página necesita usar el micrófono. Permítelo en el navegador y vuelve a intentarlo.',
@@ -238,7 +252,7 @@ const TEXTOS = {
   en:{nombre:'English', enEs:'inglés', quiere:'wants to talk to you', recibir:'Get the call', esperando:'Waiting for the call…',
     volumen:'Turn the volume up: the call rings.', ia:'You will talk to an artificial intelligence that gives this piece a voice. It uses your phone’s microphone.', idioma:'Language',
     llamando:'is calling you…', titulo:n => `${n} is calling you`, ahoraNo:'Not now', contestar:'Answer',
-    conectando:'Connecting…', hablando:'Speaking…', escuchando:'Listening…', subtitulos:'Captions', colgar:'Hang up',
+    conectando:'Connecting…', pensando:'Thinking…', hablando:'Speaking…', escuchando:'Listening…', subtitulos:'Captions', colgar:'Hang up',
     terminada:'Call ended', perdida:'Missed call', fallo:'Couldn’t connect',
     volver:'Call again', devolver:'Call back', reintentar:'Try again', parte:'Part of…', pieza:'piece', piezas:'pieces',
     mic:'To talk to the piece, this page needs your microphone. Allow it in your browser and try again.',
@@ -349,7 +363,8 @@ function pintar(){
   if(AHORA !== 'enLlamada') return;
   const e = !C.dicho ? 'conectando' : C.habla ? 'hablando' : 'escuchando';
   const P = $('enLlamada'); if(P.dataset.estado !== e) P.dataset.estado = e;
-  if($('elEstado').textContent !== T()[e]) $('elEstado').textContent = T()[e];
+  const dice = C.piensa && C.dicho && !C.habla ? T().pensando : T()[e];   // motor propio: mientras el modelo contesta
+  if($('elEstado').textContent !== dice) $('elEstado').textContent = dice;
   $('elSubB').setAttribute('aria-checked', C.subs ? 'true' : 'false'); $('elCap').hidden = !C.subs;
 }
 // Al contestar (o al devolver la llamada) se abre la conversación con el agente. Primero lo que la pieza tiene que saber de
@@ -358,11 +373,11 @@ function pintar(){
 async function llamar(tipo){
   pararTimbre();
   const n = ++C.sesion, vale = () => C.sesion === n;
-  Object.assign(C, {tipo, inicio:Date.now(), dicho:false, habla:false, ultima:'', conv:null});
+  Object.assign(C, {tipo, inicio:Date.now(), dicho:false, habla:false, piensa:false, ultima:'', conv:null});
   if(tipo !== 'vuelve') C.chat = [];
   subReiniciar(); $('elCap').textContent = '';
   pantalla('enLlamada'); pintar(); wake(true);
-  try{ await (MOTOR === 'gemini' ? llamarGemini : llamarEleven)(tipo, vale); }
+  try{ await ({gemini:llamarGemini, propio:llamarPropio}[MOTOR] || llamarEleven)(tipo, vale); }
   catch(e){
     if(!vale()) return;
     const mic = /permission|notallowed|denied|microphone|micr/i.test(`${e && e.name} ${e && e.message}`);
@@ -372,9 +387,18 @@ async function llamar(tipo){
 // Habla o calla la pieza. Con ElevenLabs, los subtítulos empiezan y acaban con su voz; con Gemini van por turnos (abajo)
 function ponHabla(h, conSub){
   const antes = C.habla; C.habla = h;
-  if(h){ C.dicho = true; if(!antes && conSub) subEmpieza(); } else if(antes && conSub) subCalla();
+  if(h){ if(!C.dicho) empiezaContador(); C.dicho = true; if(!antes && conSub) subEmpieza(); } else if(antes && conSub) subCalla();
   pintar();
 }
+// El contador de la llamada, como en el móvil (00:21): empieza cuando la pieza habla por primera vez y se para al colgar
+const CONTADOR = {desde:0, t:0};
+function empiezaContador(){
+  pararContador(); CONTADOR.desde = Date.now();
+  const paso = () => { const s = Math.floor((Date.now() - CONTADOR.desde)/1000), h = Math.floor(s/3600), dd = n => String(n).padStart(2, '0');
+    $('elTiempo').textContent = (h ? h + ':' + dd(Math.floor(s/60)%60) : dd(Math.floor(s/60))) + ':' + dd(s%60); };
+  paso(); $('elTiempo').classList.add('corre'); CONTADOR.t = setInterval(paso, 500);
+}
+function pararContador(){ clearInterval(CONTADOR.t); CONTADOR.t = 0; CONTADOR.desde = 0; $('elTiempo').classList.remove('corre'); $('elTiempo').textContent = '00:00'; }
 // Lo que esta llamada cambia del agente: la voz de ElevenLabs de la unidad (la del panel) y, si no es español, el idioma.
 // El agente debe permitir que se le cambien (en ElevenLabs: Security › Overrides, «Voice ID» y «Language»)
 function ajustesEleven(){
@@ -436,9 +460,11 @@ function terminar(como, texto = ''){
   pararTimbre();
   C.sesion++;   // lo que el agente avise después ya no cuenta
   if(C.conv){ const c = C.conv; C.conv = null; try{ c.endSession(); }catch(e){} }
-  subReiniciar(); wake(false);
-  const s = Math.max(1, Math.round((Date.now() - C.inicio)/1000)), hablaron = C.chat.some(x => x.role === 'assistant');
+  const desde = CONTADOR.desde || C.inicio;   // el final dice lo mismo que el contador
+  subReiniciar(); wake(false); pararContador();
+  const s = Math.max(1, Math.floor((Date.now() - desde)/1000)), hablaron = C.chat.some(x => x.role === 'assistant');
   $('fiT').textContent = como === 'perdida' ? T().perdida : como === 'fallo' ? T().fallo : `${T().terminada} · ${Math.floor(s/60)}:${String(s%60).padStart(2, '0')}`;
+  if(MOTOR === 'propio' && como === 'hecha' && !texto) texto = resumenPropio();
   $('fiQ').textContent = texto; $('fiQ').hidden = !texto;
   // Lo que pasa al volver a llamar: tras una perdida, se le devuelve; tras un fallo, se repite; tras hablar, se vuelve a llamar
   C.siguiente = como === 'perdida' ? 'devuelve' : como === 'fallo' ? C.tipo : hablaron ? 'vuelve' : 'devuelve';
@@ -499,6 +525,7 @@ $('suSi').onclick = () => llamar('llama');
 $('suNo').onclick = () => { C.inicio = Date.now(); terminar('perdida'); };
 $('elColgar').onclick = () => terminar('hecha');
 $('fiOtra').onclick = () => llamar(C.siguiente);
+document.querySelector('#enLlamada .el-r').onclick = () => { if(MOTOR === 'propio' && PROPIO.actual) cortarPropio(PROPIO.actual); };
 $('elSubB').onclick = () => { C.subs = !C.subs; st.set('am.llamada.subtitulos', C.subs ? '1' : '0'); pintar(); };
 // Si se cierra la página en plena llamada, se cierra también la conversación
 addEventListener('pagehide', () => { if(C.conv){ try{ C.conv.endSession(); }catch(e){} } });
@@ -749,6 +776,240 @@ function cerrarGemini(g){
   if(g.ctx.state !== 'closed') g.ctx.close().catch(() => {});
 }
 
+/* ======================= El motor propio (&motor=propio): para probar modelos y voces ======================= */
+// Sin agente: el móvil escucha con el reconocimiento de voz del navegador, el modelo contesta por el intermediario (en modo
+// panel, con su contraseña; la clave de OpenRouter nunca está en la página) y habla con la voz que se elija en la portada:
+// apagada (solo subtítulos, sin gasto de voz), la del móvil, Gemini o Mistral. Con la versión original de Andersen
+// (?unidad=andersen-original), su prompt y su guía tal cual, de ../andersen-original/: lo PENDIENTE de la guía se añade al final
+// del prompt en el turno siguiente, como allí. Mientras habla, tocar el retrato le corta y vuelve a escuchar
+const PROPIO = {
+  modelos:[
+    {id:'openrouter:anthropic/claude-sonnet-5.5', nombre:'Claude Sonnet 5.5'},
+    {id:'openrouter:anthropic/claude-haiku-5.5', nombre:'Claude Haiku 5.5'},
+    {id:'openrouter:anthropic/claude-opus-5.5', nombre:'Claude Opus 5.5'},
+    {id:'openrouter:deepseek/deepseek-v4.1-flash', nombre:'DeepSeek V4.1 Flash'}
+  ],
+  voces:[
+    {id:'', nombre:'Apagada'},
+    {id:'movil', nombre:'La del móvil (gratis)'},
+    {id:'gemini:Charon', nombre:'Gemini · Charon', estilo:'Castilian Spanish accent from Spain.'},
+    {id:'01a0f318-4afd-77a5-aa5e-f4d741c30187', nombre:'Mistral'}
+  ],
+  guiaModelo:'openrouter:anthropic/claude-haiku-5.5',
+  prompt:null, guia:null, hist:[], pend:'', notas:[], gasto:0, turnos:0
+};
+const ORIGINAL_ANDERSEN = ID === 'andersen-original';
+const INYECCION = pend => `\n\nCosas que aún no has contado y que podrías dejar caer si viene a cuento (no tienes por qué usarlas):\n<pendiente>\n${pend}\n</pendiente>`;
+const PALABRA_MS = 330;   // sin voz, el texto sale a ritmo de lectura
+const prModelo = () => PROPIO.modelos.find(m => m.id === $('prModelo').value) || PROPIO.modelos[0];
+const prVoz = () => PROPIO.voces.find(v => v.id === $('prVoz').value) || PROPIO.voces[0];
+const prGuia = () => ORIGINAL_ANDERSEN && $('prGuia').value === 'si';
+const leerTexto = url => fetch(url, {cache:'no-cache'}).then(r => { if(!r.ok) throw new Error(url); return r.text(); });
+
+function prepararPropio(){
+  const u = C.u;
+  PROPIO.prompt = ORIGINAL_ANDERSEN ? leerTexto('../andersen-original/prompt.txt')
+    : Promise.resolve([u.identidad, u.contexto].map(x => (x || '').trim()).filter(Boolean).join('\n\n'));
+  PROPIO.guia = ORIGINAL_ANDERSEN ? leerTexto('../andersen-original/guia.txt') : Promise.resolve('');
+  PROPIO.prompt.catch(() => {}); PROPIO.guia.catch(() => {});
+  const opciones = (sel, l, k) => { $(sel).innerHTML = l.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join(''); const g = st.get(k, ''); if(l.some(x => x.id === g)) $(sel).value = g; $(sel).onchange = e => st.set(k, e.target.value); };
+  opciones('prModelo', PROPIO.modelos, 'am.llamada.prueba.modelo');
+  opciones('prVoz', PROPIO.voces, 'am.llamada.prueba.voz');
+  if(!st.get('am.llamada.prueba.voz', null)) $('prVoz').value = '';   // la voz, apagada por defecto
+  $('prGuia').value = st.get('am.llamada.prueba.guia', 'si') === 'no' ? 'no' : 'si';
+  $('prGuia').onchange = e => st.set('am.llamada.prueba.guia', e.target.value);
+  $('prGuia').closest('label').hidden = !ORIGINAL_ANDERSEN;
+  $('prClaveL').hidden = !!st.get('am.panel.clave', '');
+  $('prClave').onchange = e => { const c = e.target.value.trim(); if(c) st.set('am.panel.clave', c); };
+  $('poPrueba').hidden = false;
+}
+
+async function pedirIA(P, cuerpo){
+  const r = await fetch(API, {method:'POST', headers:{'Content-Type':'application/json', 'X-Panel-Clave':P.clave}, body:JSON.stringify(cuerpo)});
+  const texto = await r.text();
+  if(r.status === 401){ try{ localStorage.removeItem('am.panel.clave'); }catch(e){} throw errorAviso('La contraseña del panel no es correcta. Escríbela otra vez en la portada.'); }
+  if(!r.ok) throw errorAviso('El modelo no ha contestado: ' + texto.slice(0, 200));
+  try{ const uso = JSON.parse(r.headers.get('X-Uso') || 'null'), c = uso && uso.cost && (uso.cost.total_cost ?? uso.cost.total); if(typeof c === 'number') PROPIO.gasto += c; }catch(e){}
+  return texto.trim();
+}
+
+async function llamarPropio(tipo, vale){
+  const clave = st.get('am.panel.clave', '');
+  if(!clave) throw errorAviso('Falta la contraseña del panel: escríbela en «Prueba», en la portada.');
+  if(tipo !== 'vuelve'){ PROPIO.hist = []; PROPIO.pend = ''; PROPIO.notas = []; }
+  PROPIO.gasto = 0; PROPIO.turnos = 0;
+  const voz = prVoz(), P = {vale, clave, voz, modelo:prModelo(), guia:prGuia(), ctx:null, rec:null, fuentes:[], t:[], cerrada:false, diciendo:null};
+  // El audio se abre con el toque de «Contestar», que es lo que deja sonar en el móvil
+  if(voz.id && voz.id !== 'movil'){ const Ctx = window.AudioContext || window.webkitAudioContext; try{ P.ctx = new Ctx(); P.ctx.resume().catch(() => {}); }catch(e){} }
+  if(voz.id === 'movil' && window.speechSynthesis){ try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }catch(e){} }
+  C.conv = {endSession: () => cerrarPropio(P)}; PROPIO.actual = P;
+  await turnoPropio(P, AVISO[tipo]);
+}
+
+// Un turno: lo que se ha oído (o el aviso de cómo empieza) va al modelo con toda la conversación; después lo dice y vuelve a escuchar
+async function turnoPropio(P, dicho){
+  if(P.cerrada) return;
+  pararEscucha(P);
+  PROPIO.hist.push({role:'user', content:dicho});
+  linea({role:'user', message:dicho});
+  C.piensa = true; pintar();
+  const inyectada = P.guia ? PROPIO.pend : ''; PROPIO.pend = '';
+  let texto;
+  try{
+    const prompt = await PROPIO.prompt;
+    texto = await pedirIA(P, {instrucciones:prompt + (inyectada ? INYECCION(inyectada) : ''), input:PROPIO.hist, modelo:P.modelo.id, razonar:'none', max_salida:1500});
+    if(!texto) throw errorAviso('El modelo ha contestado en blanco.');
+  }catch(e){
+    if(P.cerrada) return;
+    PROPIO.hist.pop(); C.piensa = false; PROPIO.pend = inyectada;
+    if(!C.dicho) throw e;   // la primera respuesta: no se ha podido conectar
+    subTexto((e && e.aviso) || T().conexion); pintar(); return escuchar(P);
+  }
+  if(P.cerrada) return;
+  PROPIO.hist.push({role:'assistant', content:texto}); PROPIO.turnos++;
+  linea({role:'agent', message:texto});
+  if(P.guia) guiaPropio(P);
+  await decirPropio(P, texto);
+  if(!P.cerrada) escuchar(P);
+}
+
+// La guía, como en la versión original: Haiku lee la conversación y sus notas anteriores y devuelve PENDIENTE (las PREGUNTAS,
+// que allí eran botones, aquí no se usan)
+async function guiaPropio(P){
+  const n = PROPIO.hist.length;
+  try{
+    const sistema = await PROPIO.guia;
+    const conversacion = C.chat.map(m => (m.role === 'user' ? 'Visitante: ' : 'Andersen: ') + m.content).join('\n\n');
+    const t = await pedirIA(P, {instrucciones:sistema, input:[{role:'user', content:`Tus notas anteriores:\n${PROPIO.notas.length ? PROPIO.notas.join('\n') : '(ninguna)'}\n\nConversación:\n${conversacion}`}], modelo:PROPIO.guiaModelo, razonar:'none', max_salida:500});
+    if(P.cerrada) return;
+    const pend = []; let en = null;
+    for(const l of t.split('\n')){
+      const x = l.trim();
+      if(/^\**\s*PREGUNTAS\s*:?\**/i.test(x)){ en = 'p'; continue; }
+      if(/^\**\s*PENDIENTE\s*:?\**/i.test(x)){ en = 'n'; continue; }
+      const v = x.replace(/^([-*•]|\d+[.)])\s*/, '').trim();
+      if(en === 'n' && v) pend.push(v);
+    }
+    if(PROPIO.hist.length === n) PROPIO.pend = pend.join('\n');   // si ya se ha seguido hablando, no
+    PROPIO.notas.push(...pend);
+  }catch(e){}
+}
+
+// Dice la respuesta con la voz elegida. Los subtítulos salen según suena (sin voz, a ritmo de lectura)
+function decirPropio(P, texto){
+  subReiniciar(); $('elCap').textContent = '';
+  return new Promise(fin => {
+    P.diciendo = {texto, fin:() => { if(!P.diciendo) return; P.diciendo = null; C.piensa = false; ponHabla(false, false); fin(); }};
+    const v = P.voz.id;
+    if(!v) return decirSinVoz(P, texto);
+    if(v === 'movil') return decirMovil(P, texto);
+    decirNube(P, texto);
+  });
+}
+const palabras = t => t.match(/\S+\s*/g) || [];
+function empiezaADecir(){ C.piensa = false; ponHabla(true, false); }
+function subtitulosPorTiempo(P, trozos, t0, total){
+  let a = 0; const suma = trozos.reduce((s, w) => s + w.length, 0) || 1;
+  for(const w of trozos){ subEn(w, t0 + a/suma*total); a += w.length; }
+}
+function decirSinVoz(P, texto){
+  empiezaADecir();
+  const w = palabras(texto), total = w.length*PALABRA_MS;
+  subtitulosPorTiempo(P, w, performance.now(), total);
+  P.t.push(setTimeout(() => P.diciendo && P.diciendo.fin(), total + 600));
+}
+function decirMovil(P, texto){
+  if(!window.speechSynthesis) return decirSinVoz(P, texto);
+  const frases = texto.match(/[^.!?…]+[.!?…»"]*\s*/g) || [texto];
+  const lengua = LENGUA === 'en' ? 'en' : 'es';
+  let vs = []; try{ vs = speechSynthesis.getVoices().filter(x => x.lang && x.lang.toLowerCase().startsWith(lengua)); }catch(e){}
+  const voz = vs.find(x => /es-ES|en-US/i.test(x.lang)) || vs[0];
+  let dicho = '', empezo = false;
+  frases.forEach((f, i) => {
+    const u = new SpeechSynthesisUtterance(f.trim()); u.lang = lengua === 'en' ? 'en-US' : 'es-ES'; if(voz) u.voice = voz;
+    u.onstart = () => { if(P.cerrada) return; if(!empezo){ empezo = true; empiezaADecir(); } subTexto((dicho + f).trim()); };
+    u.onend = () => { dicho += f; if(i === frases.length - 1 && P.diciendo) P.diciendo.fin(); };
+    u.onerror = () => { if(i === frases.length - 1 && P.diciendo) P.diciendo.fin(); };
+    speechSynthesis.speak(u);
+  });
+}
+// Gemini o Mistral, por el intermediario (/voz), en trozos de hasta unos 2.800 caracteres: el siguiente se pide mientras suena el anterior
+function decirNube(P, texto){
+  const trozos = []; let t = '';
+  for(const f of texto.match(/[^.!?…]+[.!?…»"]*\s*/g) || [texto]){ if(t && (t + f).length > 2800){ trozos.push(t); t = ''; } t += f; }
+  if(t) trozos.push(t);
+  const pedir = s => fetch(API + '/voz', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({texto:s.trim(), voz:P.voz.id, estilo:P.voz.estilo || ''})})
+    .then(r => { if(!r.ok) throw new Error('voz ' + r.status); return r.arrayBuffer(); })
+    .then(b => new Promise((res, rej) => P.ctx.decodeAudioData(b, res, rej)));
+  const audios = trozos.map(() => null);
+  const pide = i => audios[i] || (audios[i] = pedir(trozos[i]));
+  let k = 0, tAudio = 0;
+  const siguiente = () => {
+    if(P.cerrada || !P.diciendo) return;
+    if(k >= trozos.length) return P.diciendo.fin();
+    const i = k++;
+    pide(i).then(buf => {
+      if(P.cerrada || !P.diciendo) return;
+      if(i + 1 < trozos.length) pide(i + 1).catch(() => {});
+      const s = P.ctx.createBufferSource(); s.buffer = buf; s.connect(P.ctx.destination);
+      const t0 = Math.max(P.ctx.currentTime + .05, tAudio); s.start(t0); tAudio = t0 + buf.duration;
+      P.fuentes.push(s);
+      if(i === 0) empiezaADecir();
+      subtitulosPorTiempo(P, palabras(trozos[i]), performance.now() + (t0 - P.ctx.currentTime)*1000, buf.duration*1000);
+      s.onended = siguiente;
+    }).catch(() => {
+      // Si la voz falla, se sigue con el texto, sin voz
+      if(P.cerrada || !P.diciendo) return;
+      if(i === 0) return decirSinVoz(P, texto);
+      decirSinVoz(P, trozos.slice(i).join(''));
+    });
+  };
+  if(!P.ctx) return decirSinVoz(P, texto);
+  siguiente();
+}
+// Cortarle tocando el retrato: se calla y se queda lo que llegó a salir
+function cortarPropio(P){
+  if(!P.diciendo) return;
+  P.fuentes.forEach(s => { try{ s.onended = null; s.stop(); }catch(e){} }); P.fuentes = [];
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  P.t.forEach(clearTimeout); P.t = [];
+  subCorta();
+  const oido = SUB.visto || $('elCap').textContent.trim();
+  const ult = PROPIO.hist[PROPIO.hist.length - 1];
+  if(oido && ult && ult.role === 'assistant' && ult.content !== oido){ corregir({original_agent_response:ult.content, corrected_agent_response:oido}); ult.content = oido + '…'; }
+  P.diciendo.fin();
+}
+
+// Escucha hasta que se dice algo; si no oye nada, vuelve a escuchar
+function escuchar(P){
+  if(P.cerrada || !P.vale() || P.rec) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ subTexto('Este navegador no deja escuchar con el micrófono. Prueba con Chrome.'); return; }
+  const rec = new SR(); P.rec = rec;
+  rec.lang = LENGUA === 'en' ? 'en-US' : 'es-ES'; rec.interimResults = true; rec.continuous = false;
+  let final = '', fallo = '';
+  rec.onresult = ev => { let t = ''; for(const r of ev.results){ t += r[0].transcript; if(r.isFinal) final = t; } if(t.trim()) subTexto('— ' + t.trim()); };
+  rec.onerror = ev => { fallo = ev.error || ''; };
+  rec.onend = () => {
+    if(P.rec !== rec) return; P.rec = null;
+    if(P.cerrada || !P.vale()) return;
+    if(['not-allowed', 'service-not-allowed', 'audio-capture'].includes(fallo)) return terminar('fallo', T().mic);
+    if(final.trim()) return turnoPropio(P, final.trim());
+    P.t.push(setTimeout(() => escuchar(P), 250));
+  };
+  try{ rec.start(); }catch(e){ P.rec = null; P.t.push(setTimeout(() => escuchar(P), 500)); }
+}
+function pararEscucha(P){ const r = P.rec; P.rec = null; if(r){ try{ r.abort(); }catch(e){} } }
+function cerrarPropio(P){
+  P.cerrada = true; pararEscucha(P);
+  P.t.forEach(clearTimeout); P.t = [];
+  P.fuentes.forEach(s => { try{ s.onended = null; s.stop(); }catch(e){} }); P.fuentes = [];
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  if(P.ctx && P.ctx.state !== 'closed') P.ctx.close().catch(() => {});
+  P.diciendo = null; C.piensa = false; PROPIO.actual = null;
+}
+const resumenPropio = () => PROPIO.turnos ? `Prueba: ${prModelo().nombre} · voz ${prVoz().nombre.toLowerCase()}${prGuia() ? ' · con guía' : ''} · ${(PROPIO.gasto*100).toFixed(2).replace('.', ',')} céntimos` : '';
+
 /* ======================= La pantalla encendida ======================= */
 let WL = null;
 async function wake(on){ try{ if(on && !WL && navigator.wakeLock){ WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => { WL = null; }); } else if(!on && WL){ const w = WL; WL = null; await w.release(); } }catch(e){} }
@@ -765,6 +1026,7 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
   C.u = u; pintarPieza(u);
   gruposDe(u).then(g => { C.grupos = g; if(AHORA === 'fin') pintarGrupos(); });
   tiempoDe(u).then(t => { C.tiempo = t; });
+  if(MOTOR === 'propio') prepararPropio();
   if(MOTOR === 'elevenlabs'){
     C.agente = await agente;
     if(!C.agente) return aviso(T().sinLlamada);

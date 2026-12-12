@@ -252,6 +252,16 @@
    "cliente": "",
    "guardada": "2026-12-09T12:24:33.000Z",
    "publicada": "2026-12-09T12:24:33.000Z"
+  },
+  {
+   "id": "andersen-original",
+   "nombre": "Hans Christian Andersen",
+   "avatar": "",
+   "modelo": "anthropic/claude-sonnet-5-5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-12T23:40:00Z",
+   "publicada": "2026-12-12T23:40:00Z"
   }
  ]
 }
