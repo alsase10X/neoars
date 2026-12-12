@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Andersen · banco de pruebas</title>
+<!-- Banco de pruebas del prompt «todo en uno» de Andersen (12 dic. 2026). Mismo intermediario y misma contraseña que el panel libre. -->
+<link rel="stylesheet" href="../../unidad/panel/pico.min.css">
+<style>
+:root{--pico-font-size:100%}
+main{max-width:860px}
+.chat{display:flex;flex-direction:column;gap:.8rem;margin:1rem 0}
+.msg{padding:.7rem .9rem;border-radius:var(--pico-border-radius);white-space:pre-wrap;line-height:1.5}
+.msg.user{align-self:flex-end;background:var(--pico-primary-background);color:var(--pico-primary-inverse);max-width:80%}
+.msg.assistant{background:var(--pico-card-background-color);border:1px solid var(--pico-muted-border-color)}
+.meta{display:block;margin-top:.5rem;font-size:.78rem;color:var(--pico-muted-color);white-space:normal}
+.fila{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}
+.fila label{flex:1;min-width:160px;margin:0}
+textarea#prompt{font-family:ui-monospace,monospace;font-size:.8rem;min-height:18rem}
+.total{font-size:.85rem;color:var(--pico-muted-color)}
+form.enviar{display:flex;gap:.5rem}
+form.enviar input{flex:1;margin:0}
+form.enviar button{width:auto;margin:0}
+</style>
+</head>
+<body>
+<main class="container">
+<h2>Andersen · banco de pruebas</h2>
+<p class="total">Prompt «todo en uno»: una sola llamada con fuentes, temas, monólogos y el monólogo original como ejemplo de estilo. Va por el intermediario; la clave nunca está en la página.</p>
+
+<div class="fila">
+  <label>Modelo <select id="modelo"></select></label>
+  <label>Razonamiento
+    <select id="razonar">
+      <option value="none" selected>Ninguno (en Claude, el mínimo)</option>
+      <option value="low">Bajo</option>
+      <option value="medium">Medio</option>
+      <option value="high">Alto</option>
+    </select>
+  </label>
+  <label>Máx. salida (tokens) <input id="maxs" type="number" min="50" max="4000" step="50" value="1500"></label>
+</div>
+
+<details>
+  <summary>Ver o cambiar el prompt</summary>
+  <textarea id="prompt" spellcheck="false"></textarea>
+  <button type="button" class="secondary outline" id="restaurar">Volver al prompt original</button>
+  <p class="total">Los cambios se guardan solo en este navegador.</p>
+</details>
+
+<div class="chat" id="chat"></div>
+
+<form class="enviar" id="form">
+  <input id="texto" placeholder="Dile algo a Andersen…" autocomplete="off">
+  <button id="btn">Enviar</button>
+</form>
+<p class="fila" style="justify-content:space-between;margin-top:.6rem">
+  <span class="total" id="total">Gasto de esta conversación: 0 céntimos</span>
+  <button type="button" class="secondary outline" id="nueva" style="width:auto">Nueva conversación</button>
+</p>
+</main>
+
+<script>
+const IA = 'https://artmedium-ia.alberto-studio76.workers.dev';
+const st = {get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k, v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }};
+const $ = id => document.getElementById(id);
+// Los que el intermediario deja usar en modo panel. Precios $/M (entrada, caché, salida) solo para estimar cuando la respuesta no trae coste.
+const MODELOS = [
+  {id:'openrouter:anthropic/claude-sonnet-5.5', nombre:'Claude Sonnet 5.5 · OpenRouter', p:[2, 0.20, 10]},
+  {id:'openrouter:anthropic/claude-opus-5.5',   nombre:'Claude Opus 5.5 · OpenRouter',   p:[4, 0.40, 20]},
+  {id:'openrouter:anthropic/claude-haiku-5.5',  nombre:'Claude Haiku 5.5 · OpenRouter · barato', p:[0.10, 0.01, 0.50]},
+  {id:'openrouter:deepseek/deepseek-v4.1-flash', nombre:'DeepSeek V4.1 Flash · OpenRouter · barato', p:[0.12, 0.0024, 0.48]},
+  {id:'anthropic/claude-sonnet-5-5', nombre:'Claude Sonnet 5.5 · Perplexity', p:[2, 0.10, 10]},
+  {id:'anthropic/claude-opus-5-5',   nombre:'Claude Opus 5.5 · Perplexity',   p:[4, 0.20, 20]},
+  {id:'anthropic/claude-haiku-5-5',  nombre:'Claude Haiku 5.5 · Perplexity · barato', p:[0.10, 0.01, 0.50]},
+  {id:'openai/gpt-6.1-sol',          nombre:'GPT-6.1 Sol',              p:[2, 0.10, 10]},
+  {id:'openai/gpt-6-luna',           nombre:'GPT-6 Luna · barato',      p:[0.10, 0.01, 0.50]},
+  {id:'google/gemini-4-argon',       nombre:'Gemini 4 Argon',           p:[2, 0.10, 10]},
+  {id:'google/gemini-3.8-flash',     nombre:'Gemini 3.8 Flash',         p:[0.75, 0.075, 3.75]},
+  {id:'xai/grok-4.7',                nombre:'Grok 4.7',                 p:[2, 0.50, 6]}
+];
+const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
+$('modelo').innerHTML = MODELOS.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+for(const k of ['modelo', 'razonar', 'maxs']){ const v = st.get('andersen.' + k); if(v) $(k).value = v; $(k).onchange = e => st.set('andersen.' + k, e.target.value); }
+
+let ORIGINAL = '';
+fetch('prompt.txt', {cache:'no-store'}).then(r => r.text()).then(t => { ORIGINAL = t; $('prompt').value = st.get('andersen.prompt') || t; });
+$('prompt').oninput = e => st.set('andersen.prompt', e.target.value === ORIGINAL ? null : e.target.value);
+$('restaurar').onclick = () => { $('prompt').value = ORIGINAL; st.set('andersen.prompt', null); };
+
+function clave(){
+  let c = st.get('am.panel.clave');
+  if(!c){ c = (window.prompt('Contraseña del panel') || '').trim(); if(c) st.set('am.panel.clave', c); }
+  return c;
+}
+const num = n => Math.round(n).toLocaleString('es-ES');
+function resumenUso(uso, m){
+  if(!uso) return {txt:'', coste:0};
+  const ent = uso.input_tokens || 0, sal = uso.output_tokens || 0;
+  const cache = (uso.input_tokens_details && uso.input_tokens_details.cached_tokens) || 0;
+  const raz = (uso.output_tokens_details && uso.output_tokens_details.reasoning_tokens) || 0;
+  const real = uso.cost && (uso.cost.total_cost ?? uso.cost.total);
+  const coste = real ?? ((ent - cache) * m.p[0] + cache * m.p[1] + sal * m.p[2]) / 1e6;
+  return {coste, txt:`${num(ent)} de entrada${cache ? ` (${num(cache)} en caché)` : ''} · ${num(sal)} de salida${raz ? ` (${num(raz)} razonando)` : ''} · ${(coste * 100).toFixed(2).replace('.', ',')} céntimos${real == null ? ' (estimado)' : ''}`};
+}
+
+let CHAT = [], TOTAL = 0;
+function pintar(){
+  $('chat').innerHTML = '';
+  for(const m of CHAT){
+    const d = document.createElement('div'); d.className = 'msg ' + m.role; d.textContent = m.content;
+    if(m.meta){ const s = document.createElement('span'); s.className = 'meta'; s.textContent = m.meta; d.appendChild(s); }
+    $('chat').appendChild(d);
+  }
+  $('total').textContent = `Gasto de esta conversación: ${(TOTAL * 100).toFixed(2).replace('.', ',')} céntimos`;
+}
+$('nueva').onclick = () => { CHAT = []; TOTAL = 0; pintar(); };
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('texto').value.trim(); if(!t) return;
+  const c = clave(); if(!c) return;
+  CHAT.push({role:'user', content:t}); $('texto').value = ''; pintar();
+  $('btn').setAttribute('aria-busy', 'true'); $('btn').disabled = true;
+  const m = modeloDe($('modelo').value), t0 = performance.now();
+  const p = {instrucciones: $('prompt').value, input: CHAT.map(x => ({role:x.role, content:x.content})), modelo: m.id, razonar: $('razonar').value, max_salida: +$('maxs').value || 1500};
+  try{
+    const r = await fetch(IA, {method:'POST', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify(p)});
+    const texto = await r.text();
+    if(r.status === 401) st.set('am.panel.clave', null);
+    if(!r.ok) throw new Error(texto);
+    let uso = null; try{ uso = JSON.parse(r.headers.get('X-Uso') || 'null'); }catch(x){}
+    const u = resumenUso(uso, m); TOTAL += u.coste;
+    const s = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',');
+    const palabras = texto.trim().split(/\s+/).length;
+    CHAT.push({role:'assistant', content:texto, meta:[r.headers.get('X-Modelo') || m.id, s + ' s', palabras + ' palabras', u.txt].filter(Boolean).join(' · ')});
+  }catch(err){
+    CHAT.pop(); $('texto').value = t;
+    alert('No ha respondido: ' + String(err.message || err).slice(0, 300));
+  }
+  $('btn').removeAttribute('aria-busy'); $('btn').disabled = false; pintar();
+};
+</script>
+</body>
+</html>
