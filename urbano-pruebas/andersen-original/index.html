@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Andersen · versión original (fija)</title>
+<!-- VERSIÓN ORIGINAL FIJA de Andersen, congelada por Alberto el 12 dic. 2026. No editar: para probar cambios, usar ../andersen/. Los prompts se ven pero no se pueden cambiar. -->
+<link rel="stylesheet" href="../../unidad/panel/pico.min.css">
+<style>
+:root{--pico-font-size:100%}
+main{max-width:860px}
+.chat{display:flex;flex-direction:column;gap:.8rem;margin:1rem 0}
+.msg{padding:.7rem .9rem;border-radius:var(--pico-border-radius);white-space:pre-wrap;line-height:1.5}
+.msg.user{align-self:flex-end;background:var(--pico-primary-background);color:var(--pico-primary-inverse);max-width:80%}
+.msg.assistant{background:var(--pico-card-background-color);border:1px solid var(--pico-muted-border-color)}
+.meta{display:block;margin-top:.5rem;font-size:.78rem;color:var(--pico-muted-color);white-space:normal}
+.fila{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}
+.fila label{flex:1;min-width:160px;margin:0}
+textarea#prompt{font-family:ui-monospace,monospace;font-size:.8rem;min-height:18rem}
+.total{font-size:.85rem;color:var(--pico-muted-color)}
+form.enviar{display:flex;gap:.5rem}
+form.enviar input{flex:1;margin:0}
+form.enviar button{width:auto;margin:0}
+.sug{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:-.3rem}
+.sug button{width:auto;margin:0;padding:.35rem .7rem;font-size:.85rem}
+.iny{font-size:.78rem;color:var(--pico-muted-color);margin:-.3rem 0 0}
+.iny pre{white-space:pre-wrap;font-size:.78rem;padding:.5rem;margin:.3rem 0 0}
+</style>
+</head>
+<body>
+<main class="container">
+<h2>Andersen · versión original (fija)</h2>
+<p class="total">Prompt «todo en uno»: una sola llamada con fuentes, temas, monólogos y el monólogo original como ejemplo de estilo. Va por el intermediario; la clave nunca está en la página.</p>
+
+<div class="fila">
+  <label>Modelo <select id="modelo"></select></label>
+  <label>Razonamiento
+    <select id="razonar">
+      <option value="none" selected>Ninguno (en Claude, el mínimo)</option>
+      <option value="low">Bajo</option>
+      <option value="medium">Medio</option>
+      <option value="high">Alto</option>
+    </select>
+  </label>
+  <label>Máx. salida (tokens) <input id="maxs" type="number" min="50" max="4000" step="50" value="1500"></label>
+</div>
+
+<div class="fila" style="margin-top:.6rem">
+  <label>Guía (preguntas sugeridas y lo pendiente) <select id="guiaModelo"></select></label>
+  <label style="flex:0 0 auto;min-width:0"><input type="checkbox" id="guiaActiva" role="switch" checked> Guía activa</label>
+</div>
+
+<details>
+  <summary>Ver el prompt de la guía</summary>
+  <textarea id="guiaPrompt" spellcheck="false" readonly></textarea>
+  <button type="button" class="secondary outline" id="guiaRestaurar" hidden>Volver al prompt original de la guía</button>
+</details>
+
+<details>
+  <summary>Ver el prompt de Andersen</summary>
+  <textarea id="prompt" spellcheck="false" readonly></textarea>
+  <button type="button" class="secondary outline" id="restaurar" hidden>Volver al prompt original</button>
+  <p class="total">Versión fija: el prompt no se puede cambiar aquí.</p>
+</details>
+
+<div class="chat" id="chat"></div>
+
+<p id="error" style="color:#c62828;white-space:pre-wrap"></p>
+<form class="enviar" id="form">
+  <input id="texto" placeholder="Dile algo a Andersen…" autocomplete="off">
+  <button id="btn">Enviar</button>
+</form>
+<p class="fila" style="justify-content:space-between;margin-top:.6rem">
+  <span class="total" id="total">Gasto de esta conversación: 0 céntimos</span>
+  <button type="button" class="secondary outline" id="nueva" style="width:auto">Nueva conversación</button>
+</p>
+</main>
+
+<script>
+const IA = 'https://artmedium-ia.alberto-studio76.workers.dev';
+const st = {get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k, v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }};
+const $ = id => document.getElementById(id);
+// Los que el intermediario deja usar en modo panel. Precios $/M (entrada, caché, salida) solo para estimar cuando la respuesta no trae coste.
+const MODELOS = [
+  {id:'openrouter:anthropic/claude-sonnet-5.5', nombre:'Claude Sonnet 5.5 · OpenRouter', p:[2, 0.20, 10]},
+  {id:'openrouter:anthropic/claude-opus-5.5',   nombre:'Claude Opus 5.5 · OpenRouter',   p:[4, 0.40, 20]},
+  {id:'openrouter:anthropic/claude-haiku-5.5',  nombre:'Claude Haiku 5.5 · OpenRouter · barato', p:[0.10, 0.01, 0.50]},
+  {id:'openrouter:deepseek/deepseek-v4.1-flash', nombre:'DeepSeek V4.1 Flash · OpenRouter · barato', p:[0.12, 0.0024, 0.48]},
+  {id:'anthropic/claude-sonnet-5-5', nombre:'Claude Sonnet 5.5 · Perplexity', p:[2, 0.10, 10]},
+  {id:'anthropic/claude-opus-5-5',   nombre:'Claude Opus 5.5 · Perplexity',   p:[4, 0.20, 20]},
+  {id:'anthropic/claude-haiku-5-5',  nombre:'Claude Haiku 5.5 · Perplexity · barato', p:[0.10, 0.01, 0.50]},
+  {id:'openai/gpt-6.1-sol',          nombre:'GPT-6.1 Sol',              p:[2, 0.10, 10]},
+  {id:'openai/gpt-6-luna',           nombre:'GPT-6 Luna · barato',      p:[0.10, 0.01, 0.50]},
+  {id:'google/gemini-4-argon',       nombre:'Gemini 4 Argon',           p:[2, 0.10, 10]},
+  {id:'google/gemini-3.8-flash',     nombre:'Gemini 3.8 Flash',         p:[0.75, 0.075, 3.75]},
+  {id:'xai/grok-4.7',                nombre:'Grok 4.7',                 p:[2, 0.50, 6]}
+];
+const modeloDe = id => MODELOS.find(m => m.id === id) || MODELOS[0];
+$('modelo').innerHTML = MODELOS.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+// Versión fija: Sonnet 5.5 por OpenRouter, razonamiento al mínimo, 1500 de salida; no se pueden cambiar
+for(const k of ['modelo', 'razonar', 'maxs']) $(k).disabled = true;
+
+let ORIGINAL = '';
+fetch('prompt.txt', {cache:'no-store'}).then(r => r.text()).then(t => { ORIGINAL = t; $('prompt').value = t; });
+$('prompt').oninput = e => st.set('andersen-original.prompt', e.target.value === ORIGINAL ? null : e.target.value);
+$('restaurar').onclick = () => { $('prompt').value = ORIGINAL; st.set('andersen-original.prompt', null); };
+
+function clave(){
+  let c = st.get('am.panel.clave');
+  if(!c){ c = (window.prompt('Contraseña del panel') || '').trim(); if(c) st.set('am.panel.clave', c); }
+  return c;
+}
+const num = n => Math.round(n).toLocaleString('es-ES');
+function resumenUso(uso, m){
+  if(!uso) return {txt:'', coste:0};
+  const ent = uso.input_tokens || 0, sal = uso.output_tokens || 0;
+  const cache = (uso.input_tokens_details && uso.input_tokens_details.cached_tokens) || 0;
+  const raz = (uso.output_tokens_details && uso.output_tokens_details.reasoning_tokens) || 0;
+  const real = uso.cost && (uso.cost.total_cost ?? uso.cost.total);
+  const coste = real ?? ((ent - cache) * m.p[0] + cache * m.p[1] + sal * m.p[2]) / 1e6;
+  return {coste, txt:`${num(ent)} de entrada${cache ? ` (${num(cache)} en caché)` : ''} · ${num(sal)} de salida${raz ? ` (${num(raz)} razonando)` : ''} · ${(coste * 100).toFixed(2).replace('.', ',')} céntimos${real == null ? ' (estimado)' : ''}`};
+}
+
+// La guía: otro modelo, barato, que lee las fuentes y la conversación después de cada respuesta.
+// Devuelve PREGUNTAS (botones para el visitante) y PENDIENTE (se añade al prompt de Andersen en el turno siguiente).
+$('guiaModelo').innerHTML = MODELOS.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+$('guiaModelo').value = 'openrouter:anthropic/claude-haiku-5.5'; $('guiaModelo').disabled = true;
+$('guiaModelo').onchange = e => st.set('andersen-original.guiaModelo', e.target.value);
+$('guiaActiva').checked = true; $('guiaActiva').disabled = true;
+$('guiaActiva').onchange = e => st.set('andersen-original.guiaActiva', e.target.checked ? null : 'no');
+let GUIA_ORIGINAL = '';
+fetch('guia.txt', {cache:'no-store'}).then(r => r.text()).then(t => { GUIA_ORIGINAL = t; $('guiaPrompt').value = t; });
+$('guiaPrompt').oninput = e => st.set('andersen-original.guiaPrompt', e.target.value === GUIA_ORIGINAL ? null : e.target.value);
+$('guiaRestaurar').onclick = () => { $('guiaPrompt').value = GUIA_ORIGINAL; st.set('andersen-original.guiaPrompt', null); };
+const INYECCION = pend => `\n\nCosas que aún no has contado y que podrías dejar caer si viene a cuento (no tienes por qué usarlas):\n<pendiente>\n${pend}\n</pendiente>`;
+
+let CHAT = [], TOTAL = 0, PEND = '', NOTAS = [], VUELTA = 0;
+const centimos = c => (c * 100).toFixed(2).replace('.', ',');
+function pintar(){
+  $('chat').innerHTML = '';
+  CHAT.forEach((m, k) => {
+    if(m.inyectada){
+      const d = document.createElement('details'); d.className = 'iny'; d.open = true;
+      d.innerHTML = '<summary>Nota inyectada en este turno</summary><pre></pre>'; d.querySelector('pre').textContent = m.inyectada;
+      $('chat').appendChild(d);
+    }
+    const d = document.createElement('div'); d.className = 'msg ' + m.role; d.textContent = m.content;
+    for(const t of [m.meta, m.guiaMeta]) if(t){ const s = document.createElement('span'); s.className = 'meta'; s.textContent = t; d.appendChild(s); }
+    $('chat').appendChild(d);
+    if(m.preguntas && m.preguntas.length && k === CHAT.length - 1){
+      const b = document.createElement('div'); b.className = 'sug';
+      for(const q of m.preguntas){ const x = document.createElement('button'); x.type = 'button'; x.className = 'secondary outline'; x.textContent = q; x.onclick = () => { $('texto').value = q; $('form').requestSubmit(); }; b.appendChild(x); }
+      $('chat').appendChild(b);
+    }
+  });
+  $('total').textContent = `Gasto de esta conversación: ${centimos(TOTAL)} céntimos`;
+}
+$('nueva').onclick = () => { CHAT = []; TOTAL = 0; PEND = ''; NOTAS = []; VUELTA++; pintar(); };
+
+async function llamar(p, c){
+  const t0 = performance.now();
+  const r = await fetch(IA, {method:'POST', headers:{'Content-Type':'application/json', 'X-Panel-Clave':c}, body:JSON.stringify(p)});
+  const texto = await r.text();
+  if(r.status === 401) st.set('am.panel.clave', null);
+  if(!r.ok) throw new Error(texto);
+  let uso = null; try{ uso = JSON.parse(r.headers.get('X-Uso') || 'null'); }catch(x){}
+  return {texto, uso, modelo: r.headers.get('X-Modelo') || p.modelo, s: ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',')};
+}
+
+// Separa la salida de la guía en sus dos listas
+function leerGuia(t){
+  const out = {preguntas:[], pendiente:[]}; let en = null;
+  for(const l of t.split('\n')){
+    const x = l.trim();
+    if(/^\**\s*PREGUNTAS\s*:?\**/i.test(x)){ en = 'preguntas'; continue; }
+    if(/^\**\s*PENDIENTE\s*:?\**/i.test(x)){ en = 'pendiente'; continue; }
+    const v = x.replace(/^([-*•]|\d+[.)])\s*/, '').trim();
+    if(en && v) out[en].push(v);
+  }
+  out.preguntas = out.preguntas.slice(0, 3);
+  return out;
+}
+
+async function guia(msg, c, vuelta){
+  const g = modeloDe($('guiaModelo').value);
+  const conversacion = CHAT.map(m => (m.role === 'user' ? 'Visitante: ' : 'Andersen: ') + m.content).join('\n\n');
+  const transcripcion = `Tus notas anteriores:\n${NOTAS.length ? NOTAS.join('\n') : '(ninguna)'}\n\nConversación:\n${conversacion}`;
+  msg.guiaMeta = 'Guía: pensando…'; pintar();
+  try{
+    const r = await llamar({instrucciones: $('guiaPrompt').value, input:[{role:'user', content:transcripcion}], modelo:g.id, razonar:'none', max_salida:500}, c);
+    if(vuelta !== VUELTA) return;
+    const u = resumenUso(r.uso, g); TOTAL += u.coste;
+    const l = leerGuia(r.texto);
+    msg.preguntas = l.preguntas;
+    if(CHAT[CHAT.length - 1] === msg) PEND = l.pendiente.join('\n');
+    NOTAS.push(...l.pendiente);
+    msg.guiaMeta = ['Guía: ' + r.modelo, r.s + ' s', u.txt].filter(Boolean).join(' · ');
+  }catch(err){
+    if(vuelta !== VUELTA) return;
+    msg.guiaMeta = 'Guía: error: ' + String(err.message || err).slice(0, 300);
+  }
+  pintar();
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  if($('btn').disabled) return;
+  const t = $('texto').value.trim(); if(!t) return;
+  const c = clave(); if(!c) return;
+  $('error').textContent = '';
+  const inyectada = $('guiaActiva').checked && PEND ? PEND : '';
+  const yo = {role:'user', content:t, inyectada};
+  CHAT.push(yo); $('texto').value = ''; pintar();
+  $('btn').setAttribute('aria-busy', 'true'); $('btn').disabled = true;
+  const m = modeloDe($('modelo').value), vuelta = VUELTA;
+  const p = {instrucciones: $('prompt').value + (inyectada ? INYECCION(inyectada) : ''), input: CHAT.map(x => ({role:x.role, content:x.content})), modelo: m.id, razonar: $('razonar').value, max_salida: +$('maxs').value || 1500};
+  try{
+    const r = await llamar(p, c);
+    const u = resumenUso(r.uso, m); TOTAL += u.coste;
+    const palabras = r.texto.trim().split(/\s+/).length;
+    const msg = {role:'assistant', content:r.texto, meta:[r.modelo, r.s + ' s', palabras + ' palabras', u.txt].filter(Boolean).join(' · ')};
+    CHAT.push(msg); PEND = '';
+    if($('guiaActiva').checked) guia(msg, c, vuelta);
+  }catch(err){
+    CHAT.pop(); $('texto').value = t;
+    $('error').textContent = 'Error: ' + String(err.message || err).slice(0, 600);
+  }
+  $('btn').removeAttribute('aria-busy'); $('btn').disabled = false; pintar();
+};
+</script>
+</body>
+</html>
