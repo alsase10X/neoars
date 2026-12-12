@@ -57,8 +57,20 @@ La misma app, la misma pantalla y la misma pieza, pero la conversación la lleva
 
 Lo que solo se ve en un móvil de verdad: si el eco se cancela bien con el altavoz (en Android y en iPhone), cómo suena cada voz y si el acento es de España.
 
+## El motor propio (`&motor=propio`): para probar modelos y voces
+
+Sin agente de ElevenLabs. El móvil escucha con el reconocimiento de voz del navegador, el modelo contesta por el intermediario en modo panel (con la contraseña del panel, que se guarda en el móvil; la clave de OpenRouter nunca está en la página) y la pieza habla con la voz elegida.
+
+- **En la portada, «Prueba»:** el modelo (Claude Sonnet 5.5, Haiku 5.5, Opus 5.5 o DeepSeek V4.1 Flash, por OpenRouter, sin razonar, 1500 de salida), la voz (apagada por defecto: solo subtítulos, a ritmo de lectura; la del móvil; Gemini · Charon o Mistral, por `/voz`) y la guía. Se recuerda lo elegido. Si el móvil no tiene la contraseña del panel, se pide ahí.
+- **La versión original de Andersen** (`?unidad=andersen-original&motor=propio`): su prompt y su guía tal cual, leídos de `../andersen-original/`. Tras cada respuesta, la guía (Haiku) devuelve PENDIENTE, que se añade al final del prompt en el turno siguiente, como en la página original. Las PREGUNTAS no se usan (aquí no hay botones).
+- **Lo que recibe al empezar:** el mismo aviso que con los otros motores, como primer mensaje; sin «## Ahora».
+- **Interrumpir:** no se le interrumpe hablando (el micrófono se abre cuando calla); tocar el retrato le corta y vuelve a escuchar. Se queda lo que llegó a salir.
+- **El final** dice el modelo, la voz, si hubo guía y lo que ha costado la llamada en el modelo.
+
+Durante la llamada, con cualquier motor, un contador como el del móvil (00:21) empieza cuando la pieza habla por primera vez; «Llamada terminada · m:ss» dice lo mismo.
+
 ## Pruebas
 
-`pruebas/app_llamada.py` (Python y Playwright: `pip install playwright && playwright install chromium`) prueba la app con el intermediario y la librería de ElevenLabs simulados, sin gastar minutos: contestar, colgar, volver a llamar, llamada perdida, que cuelgue la pieza, sin intermediario, sin agente, sin publicar, sin micrófono, los subtítulos con la voz y la voz de cada motor. Con Gemini, hace de Google (Playwright recibe lo que manda la app por WebSocket y le contesta con audio y texto): lo que se le manda al empezar, el micrófono, hablar y callar, los subtítulos, interrumpir, colgar, volver a llamar, que Google cuelgue, la otra versión de la API, los fallos y `&eco=directo`. El permiso del intermediario se prueba aparte, con Node: `node urbano-pruebas/llamada/pruebas/worker_gemini.mjs`. Se lanza desde cualquier sitio con `python3 urbano-pruebas/llamada/pruebas/app_llamada.py`; con `--capturas <carpeta>` guarda además las pantallas en dos tamaños de móvil, y con `CHROME=<ruta>` usa otro Chrome.
+`pruebas/app_llamada.py` (Python y Playwright: `pip install playwright && playwright install chromium`) prueba la app con el intermediario y la librería de ElevenLabs simulados, sin gastar minutos: contestar, colgar, volver a llamar, llamada perdida, que cuelgue la pieza, sin intermediario, sin agente, sin publicar, sin micrófono, los subtítulos con la voz y la voz de cada motor. Con Gemini, hace de Google (Playwright recibe lo que manda la app por WebSocket y le contesta con audio y texto): lo que se le manda al empezar, el micrófono, hablar y callar, los subtítulos, interrumpir, colgar, volver a llamar, que Google cuelgue, la otra versión de la API, los fallos y `&eco=directo`. El motor propio, con `pruebas/motor_propio.py` (intermediario, voz y reconocimiento de voz simulados). El permiso del intermediario se prueba aparte, con Node: `node urbano-pruebas/llamada/pruebas/worker_gemini.mjs`. Se lanza desde cualquier sitio con `python3 urbano-pruebas/llamada/pruebas/app_llamada.py`; con `--capturas <carpeta>` guarda además las pantallas en dos tamaños de móvil, y con `CHROME=<ruta>` usa otro Chrome.
 
 No se registra: lo que se dice en la llamada solo se guarda mientras la página está abierta (para volver a llamar). Las piezas con las que se ha hablado se apuntan en este móvil, igual que en la app de pantalla, para el «Has conocido X de N» de sus grupos.
