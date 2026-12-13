@@ -1257,7 +1257,7 @@ function ponerInstalacion(){
 async function obraDeUnidad(u, previa){
   const raiz = new URL('../', location.href).href, v = AM_UNIDAD.vozDe(u), lug = u.ubicacion;
   const o = {id:u.id, titulo:u.nombre || u.id, autor:'', pieza:'la escultura', img:u.avatar ? new URL(u.avatar, raiz).href : AVATAR_RESERVA, encuadre:null,
-    zonas:{}, citas:{}, ficha:[], visitas:{conversacion:{n:'Conversación'}},
+    zonas:{}, citas:{}, ficha:u.avatar_credito ? [['Foto', esc(u.avatar_credito)]] : [], visitas:{conversacion:{n:'Conversación'}},
     voces:{pieza: v ? {nube:v.voz, estilo:v.estilo || '', modelo:v.modelo, pitch:1, rate:1} : {pitch:1, rate:1}},
     mediadores:{pieza:{nombre:u.nombre, corto:u.nombre, por:u.nombre, voz:'pieza', relato:[], qa:[]}},
     imagenes:Object.fromEntries((u.medios || []).filter(m => m.tipo === 'imagen').map(m => [m.id, {src:new URL(m.archivo, raiz).href, muestra:m.descripcion || m.id, credito:m.fuente || ''}])),
