@@ -206,3 +206,8 @@ bruselas-manneken-original.jpg  https://commons.wikimedia.org/wiki/Special:FileP
 bruselas-grabado-1697.jpg  https://commons.wikimedia.org/wiki/Special:FilePath/Gravure_Manneken-Pis.jpg?width=1400
 bruselas-imagenes.json  https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=extmetadata%7Csize&format=json&titles=File%3ABruxelles_Manneken_Pis.jpg%7CFile%3AManneken_Pis%2C_Brussels_%28DSCF4466-crop%29.jpg%7CFile%3AMannekin_Pis_%288293232485%29.jpg%7CFile%3AManneken_Pis_Original.jpg%7CFile%3AGravure_Manneken-Pis.jpg
 bruselas-osm.json  https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%3Bnwr%28around%3A60%2C50.84497%2C4.34995%29%5B~%22%5E%28tourism%7Chistoric%7Camenity%29%24%22~%22artwork%7Cmonument%7Cmemorial%7Cfountain%22%5D%3Bout%20center%20tags%3B
+
+# Andersen (Central Park, Georg J. Lober, 1956): avatar de las unidades andersen-original-*
+andersen-central-park.jpg  https://commons.wikimedia.org/wiki/Special:FilePath/2916-Central_Park-Hans_Christian_Andersen_Statue.JPG?width=1200
+andersen-central-park-2.jpg  https://commons.wikimedia.org/wiki/Special:FilePath/Hans_Christian_Andersen%2C_by_Georg_John_Lober.jpg?width=1200
+andersen-imagenes.json  https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=extmetadata%7Csize&format=json&titles=File%3A2916-Central_Park-Hans_Christian_Andersen_Statue.JPG%7CFile%3AHans_Christian_Andersen%2C_by_Georg_John_Lober.jpg
