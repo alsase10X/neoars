@@ -266,7 +266,7 @@
   {
    "id": "andersen-original-claude",
    "nombre": "Hans Christian Andersen · pantalla con guía · Claude",
-   "avatar": "",
+   "avatar": "img/unidades/andersen-original/central-park.jpg",
    "modelo": "openrouter:anthropic/claude-sonnet-5.5",
    "ubicada": true,
    "cliente": "",
@@ -276,7 +276,7 @@
   {
    "id": "andersen-original-deepseek",
    "nombre": "Hans Christian Andersen · pantalla con guía · DeepSeek",
-   "avatar": "",
+   "avatar": "img/unidades/andersen-original/central-park.jpg",
    "modelo": "openrouter:deepseek/deepseek-v4.1-flash",
    "ubicada": true,
    "cliente": "",
