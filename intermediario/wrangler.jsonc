@@ -9,5 +9,9 @@
   "keep_vars": true,
   // La dirección de siempre (artmedium-ia.alberto-studio76.workers.dev) sigue activa; las de vista previa, apagadas, como ahora
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  // El historial de conversaciones (cada turno de la pieza y de la guía), para revisarlas y mejorar los prompts
+  "d1_databases": [
+    {"binding": "HISTORIAL", "database_name": "artmedium-historial", "database_id": "4cd8bd93-e265-4aa8-854a-57f72685bb30"}
+  ]
 }

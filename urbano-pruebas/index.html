@@ -1826,7 +1826,7 @@ function abrir(id){
   P = {guia:store.get('guia', vozDefecto(meds)), perfil:store.get('perfil', vis[0])};
   if(!OBRA.mediadores[P.guia]) P.guia = meds[0];
   if(!OBRA.visitas[P.perfil]) P.perfil = vis[0];
-  U = {caps:[], els:[], i:0, si:0, playing:false, started:false, tok:0, timer:0, reloj:0, fin:false, zona:null, asked:new Set(), chat:[], ctl:null, voz:M().voz, segundos:60, conv:false, nubeYa:false};
+  U = {caps:[], els:[], i:0, si:0, playing:false, started:false, tok:0, timer:0, reloj:0, fin:false, zona:null, asked:new Set(), chat:[], ctl:null, conversacion:(crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)), voz:M().voz, segundos:60, conv:false, nubeYa:false};
   $('oTit').textContent = OBRA.titulo; $('oSub').textContent = ''; $('oSub').style.display = 'none';   // autor y fecha, en la ficha
   document.title = `${OBRA.titulo} · ${SALA.nombre}`;
   pintarLogo('iniLogo');
@@ -2899,7 +2899,7 @@ async function preguntarUnidad(q, abre = false){
   const u = OBRA._unidad, ctl = U.ctl = new AbortController(), t0 = performance.now(), api = CONFIG.api.replace(/\/+$/, '');
   // Con guía, lo PENDIENTE de la última se añade al final de las instrucciones, como en el Andersen original
   const conGuia = u.sugerencias && u.sugerencias_modo === 'guia', pend = conGuia ? (U.guiaPend || '') : '';
-  const cuerpo = {unidad:u.id, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora(undefined, undefined, tiempoDe(u)) : ''}) + (pend ? AM_UNIDAD.INYECCION_GUIA(pend) : ''), input:[...U.chat, {role:'user', content:q}]};
+  const cuerpo = {unidad:u.id, registro:{conversacion:U.conversacion, tipo:'pieza'}, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora(undefined, undefined, tiempoDe(u)) : ''}) + (pend ? AM_UNIDAD.INYECCION_GUIA(pend) : ''), input:[...U.chat, {role:'user', content:q}]};
   if(OBRA._previa) cuerpo.previa = true;
   const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;   // solo si el modelo la acepta, como en el panel
   traza({tipo:'envio', q, unidad:u.id, turnos:cuerpo.input});
@@ -2942,7 +2942,7 @@ async function preguntarUnidad(q, abre = false){
 async function guiaUnidad(u, n){
   const notas = U.guiaNotas = U.guiaNotas || [], yo = U;
   const p = AM_UNIDAD.peticionGuia(u, U.chat, notas);
-  const cuerpo = {unidad:u.id, sugerencias:true, instrucciones:p.instrucciones, input:p.input};
+  const cuerpo = {unidad:u.id, sugerencias:true, registro:{conversacion:U.conversacion, tipo:u.sugerencias_modo === 'guia' ? 'guia' : 'sugerencias'}, instrucciones:p.instrucciones, input:p.input};
   if(OBRA._previa) cuerpo.previa = true;
   traza({tipo:'guia-envio', unidad:u.id, transcripcion:p.transcripcion});
   try{
@@ -3024,7 +3024,7 @@ function mediosUnidad(texto, host){
 async function sugerirUnidad(u, n){
   const m = u.sugerencias_mensajes > 0 ? u.sugerencias_mensajes : U.chat.length;
   const p = AM_UNIDAD.peticionSugerencias(u, U.chat.slice(-m));
-  const cuerpo = {unidad:u.id, sugerencias:true, instrucciones:p.instrucciones, input:p.input};
+  const cuerpo = {unidad:u.id, sugerencias:true, registro:{conversacion:U.conversacion, tipo:u.sugerencias_modo === 'guia' ? 'guia' : 'sugerencias'}, instrucciones:p.instrucciones, input:p.input};
   if(OBRA._previa) cuerpo.previa = true;
   try{
     const r = await fetch(CONFIG.api.replace(/\/+$/, '') + '/', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(cuerpo)});
