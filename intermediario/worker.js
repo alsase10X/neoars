@@ -67,7 +67,7 @@ const MODELOS_PANEL = [
   'openai/gpt-6-astra', 'openai/gpt-6.1-sol', 'openai/gpt-6-luna',
   'google/gemini-4-argon', 'google/gemini-3.8-flash', 'xai/grok-4.7',
   'openrouter:anthropic/claude-sonnet-5.5', 'openrouter:anthropic/claude-opus-5.5', 'openrouter:anthropic/claude-haiku-5.5',
-  'openrouter:deepseek/deepseek-v4.1-flash'
+  'openrouter:deepseek/deepseek-v4.1-flash', 'openrouter:deepseek/deepseek-v4.1-flash-1017'
 ];
 // Los que empiezan por «openrouter:» no van por Perplexity, sino por OpenRouter (clave OPENROUTER_API_KEY), con su nombre allí
 const OPENROUTER = 'openrouter:';

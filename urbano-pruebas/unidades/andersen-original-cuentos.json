@@ -65,5 +65,17 @@
    "texto": "Había una vez un caballero elegante que no tenía más que un sacabotas, un peine y el cuello de camisa más fino del mundo. Y el cuello había llegado a la edad de pensar en casarse.\n\nUn día, en la colada, se encontró junto a una liga. «Nunca he visto nada tan fino y tan delicado», le dijo. «¿Me permite saber su nombre?». «No se lo digo», contestó la liga. Y no se lo dijo.\n\nLuego vino la plancha, muy caliente. «Señora viuda», le dijo el cuello, «me siento otro hombre. ¡Cásese conmigo!». «¡Trapo!», dijo la plancha, y le pasó por encima.\n\nDespués, las tijeras, que tenían que recortarle los bordes. «Debería usted ser bailarina», le dijo. «¡Qué piernas tan bonitas!». Y las tijeras le hicieron un corte. Por último le pidió la mano al peine. Pero el peine ya estaba prometido con el sacabotas.\n\nPasó el tiempo y el cuello acabó en una fábrica de papel, con muchos trapos. Y allí presumía: «¡He tenido muchísimas novias! No me dejaban en paz». Lo convirtieron en una hoja de papel blanco. Y en esa misma hoja se imprimió esta historia. Así que cuidado con presumir, no vayamos a acabar en el saco de los trapos.",
    "audio": ""
   }
+ ],
+ "variantes": [
+  {
+   "id": "andersen-original-cuentos",
+   "nombre": "Claude",
+   "desc": "Sonnet 5.5"
+  },
+  {
+   "id": "andersen-original-cuentos-deepseek",
+   "nombre": "DeepSeek",
+   "desc": "V4.1 Flash 1017"
+  }
  ]
 }
