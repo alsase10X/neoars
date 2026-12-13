@@ -292,6 +292,16 @@
    "cliente": "",
    "guardada": "2026-12-13T19:00:00Z",
    "publicada": "2026-12-13T19:00:00Z"
+  },
+  {
+   "id": "andersen-original-cuentos-deepseek",
+   "nombre": "Hans Christian Andersen · pantalla con guía · ofrece cuentos · DeepSeek",
+   "avatar": "img/unidades/andersen-original/central-park.jpg",
+   "modelo": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-13T19:00:00Z",
+   "publicada": "2026-12-13T19:00:00Z"
   }
  ]
 }
