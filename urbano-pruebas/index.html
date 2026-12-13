@@ -896,6 +896,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
     <div class="hd"><b>Tu visita</b><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="deep">
       <fieldset id="fsModo"><legend>Modo</legend><div class="seg" id="fModo"><button type="button" data-v="guiada">Visita guiada<small>Como una audioguía</small></button><button type="button" data-v="conversa">Conversación<small>Pregunta lo que quieras</small></button><button type="button" data-v="subtitulos">Subtítulos · pruebas<small>Como Ask Mona</small></button></div></fieldset>
+      <fieldset id="fsVariante" hidden><legend>Quién piensa</legend><div class="seg" id="fVariante"></div></fieldset>
       <fieldset id="fsGuia"><legend>Quién te la cuenta</legend><div class="seg" id="fGuia"></div></fieldset>
       <fieldset id="fsVozDe" hidden><legend>Voz · pruebas</legend><div class="seg" id="fVozDe"><button type="button" data-v="pieza">La de la pieza<small>Lo que dice su ficha</small></button><button type="button" data-v="dispositivo">Del dispositivo<small>Gratis</small></button><button type="button" data-v="mistral">Mistral<small>Voxtral</small></button><button type="button" data-v="gemini">Google<small>Gemini, tarda más</small></button></div></fieldset>
       <fieldset id="fsPerfil"><legend>Visita</legend><div class="opts" id="fPerfil"></div></fieldset>
@@ -2889,7 +2890,9 @@ async function preguntarUnidad(q, abre = false){
   if(abre && dots.previousElementSibling && dots.previousElementSibling.classList.contains('you')) dots.previousElementSibling.remove();
   const aviso = m => { dots.remove(); U.pensando = false; $('lineas').insertAdjacentHTML('beforeend', `<div class="ans"><p>${esc(m)}</p></div>`); sugerencias(); estado(); };
   const u = OBRA._unidad, ctl = U.ctl = new AbortController(), t0 = performance.now(), api = CONFIG.api.replace(/\/+$/, '');
-  const cuerpo = {unidad:u.id, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora(undefined, undefined, tiempoDe(u)) : ''}), input:[...U.chat, {role:'user', content:q}]};
+  // Con guía, lo PENDIENTE de la última se añade al final de las instrucciones, como en el Andersen original
+  const conGuia = u.sugerencias && u.sugerencias_modo === 'guia', pend = conGuia ? (U.guiaPend || '') : '';
+  const cuerpo = {unidad:u.id, instrucciones:AM_UNIDAD.instrucciones(u, {ahora:u.ahora ? AM_UNIDAD.situacionDeAhora(undefined, undefined, tiempoDe(u)) : ''}) + (pend ? AM_UNIDAD.INYECCION_GUIA(pend) : ''), input:[...U.chat, {role:'user', content:q}]};
   if(OBRA._previa) cuerpo.previa = true;
   const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;   // solo si el modelo la acepta, como en el panel
   traza({tipo:'envio', q, unidad:u.id, turnos:cuerpo.input});
@@ -2913,7 +2916,8 @@ async function preguntarUnidad(q, abre = false){
   U.chat.push({role:'user', content:q}, {role:'assistant', content:sep.texto});
   conocer(u.id);
   const otra = u.sugerencias && u.sugerencias_modo === 'otra';
-  U.sugIA = otra ? [] : sep.preguntas;
+  U.sugIA = otra || conGuia ? [] : sep.preguntas;
+  if(conGuia) U.guiaPend = '';
   const frases = responder(partes.map(t => ({t, voz:U.voz})), false, '');
   frases.vozTexto = AM_UNIDAD.textoParaVoz(u, sep.texto);   // lo que se lee: con las acotaciones, si la voz las entiende
   mediosUnidad(sep.texto, $('lineas').lastElementChild);
@@ -2921,6 +2925,27 @@ async function preguntarUnidad(q, abre = false){
   // En la llamada, al acabar de hablar escucha sola; las preguntas sugeridas no se ven, así que no se piden aparte
   sugerencias(); estado(); hablar(frases, U.llamada ? escucharEnLlamada : undefined);
   if(otra && !U.llamada) sugerirUnidad(u, n);
+  if(conGuia) guiaUnidad(u, n);
+}
+// La guía: después de cada respuesta, otro modelo lee la conversación entera y sus notas anteriores, y devuelve las preguntas
+// (botones) y lo pendiente, que va con la siguiente pregunta. Si falla, no hay botones ni nota, y la pieza sigue igual
+async function guiaUnidad(u, n){
+  const notas = U.guiaNotas = U.guiaNotas || [], yo = U;
+  const p = AM_UNIDAD.peticionGuia(u, U.chat, notas);
+  const cuerpo = {unidad:u.id, sugerencias:true, instrucciones:p.instrucciones, input:p.input};
+  if(OBRA._previa) cuerpo.previa = true;
+  traza({tipo:'guia-envio', unidad:u.id, transcripcion:p.transcripcion});
+  try{
+    const r = await fetch(CONFIG.api.replace(/\/+$/, '') + '/', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(cuerpo)});
+    if(!r.ok) return;
+    const t = await r.text(), g = AM_UNIDAD.leerGuia(t);
+    traza({tipo:'guia', unidad:u.id, crudo:t});
+    if(U !== yo) return;   // otra visita
+    notas.push(...g.pendiente);
+    if(U.nResp !== n) return;   // ya hay otra respuesta: sus preguntas y su nota no valen
+    U.guiaPend = g.pendiente.join('\n');
+    U.sugIA = g.preguntas; sugerencias();
+  }catch(e){}
 }
 // Las imágenes y audios que nombra la pieza ([imagen: …], [audio: …]), con la respuesta
 function mediosUnidad(texto, host){
@@ -3276,6 +3301,11 @@ function abrirAjustes(){
   Object.assign(Q, P); Q.modo = modoActual(); Q.plantilla = PLANT; Q.disp = DISP; Q.botones = DIS.botones; Q.memorias = DIS.memorias; Q.cristal = DIS.cristal; Q.g = {...DIS.g};
   $('fsMem').hidden = !(OBRA._mem && OBRA._mem.activo);
   Q.vozde = VOZ_DE; $('fsVozDe').hidden = !(CONFIG.api && OBRA && OBRA.nube);
+  // La misma pieza con otro modelo detrás (variantes de la unidad: otra unidad publicada cada una), solo en una pieza suelta
+  const vars = OBRA._unidad && !GRUPO_ID && Array.isArray(OBRA._unidad.variantes) ? OBRA._unidad.variantes.filter(v => v && v.id) : [];
+  Q.variante = OBRA._unidad ? OBRA._unidad.id : null;
+  $('fVariante').innerHTML = vars.map(v => `<button type="button" data-v="${esc(v.id)}">${esc(v.nombre || v.id)}<small>${esc(v.desc || '')}</small></button>`).join('');
+  $('fsVariante').hidden = vars.length < 2;
   const meds = Object.keys(OBRA.mediadores), vis = Object.keys(OBRA.visitas);
   $('fGuia').innerHTML = meds.map((k, n) => `<button type="button" data-v="${k}">${esc(MED(k).nombre)}<small>${k === vozDefecto(meds) ? 'Por defecto' : esc(MED(k).desc || '')}</small></button>`).join('');
   $('fPerfil').innerHTML = vis.map(k => `<button type="button" data-v="${k}"><span>${esc(OBRA.visitas[k].n)}<small>${esc(OBRA.visitas[k].d || '')}</small></span></button>`).join('');
@@ -3285,12 +3315,17 @@ function abrirAjustes(){
   U.ajAntes = U.playing; if(U.playing) pausa();
   $('ajS').hidden = false;
 }
-function sync(){ $('fsDis').hidden = $('fsCri').hidden = Q.plantilla !== 'adn'; [['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde']].forEach(([id, k]) => document.querySelectorAll('#' + id + ' [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === Q[k]))); document.querySelectorAll('#fGoo [data-k]').forEach(b => b.setAttribute('aria-pressed', !!(Q.g && Q.g[b.dataset.k]))); }
+function sync(){ $('fsDis').hidden = $('fsCri').hidden = Q.plantilla !== 'adn'; [['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde'],['fVariante','variante']].forEach(([id, k]) => document.querySelectorAll('#' + id + ' [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === Q[k]))); document.querySelectorAll('#fGoo [data-k]').forEach(b => b.setAttribute('aria-pressed', !!(Q.g && Q.g[b.dataset.k]))); }
 $('fGoo').onclick = e => { const b = e.target.closest('[data-k]'); if(!b || !Q.g) return; Q.g[b.dataset.k] = !Q.g[b.dataset.k]; sync(); };
-[['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde']].forEach(([id, k]) => $(id).onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; Q[k] = b.dataset.v; sync(); });
+[['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde'],['fVariante','variante']].forEach(([id, k]) => $(id).onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; Q[k] = b.dataset.v; sync(); });
 $('menuB').onclick = abrirAjustes;
 function cerrarAjustes(){ $('ajS').hidden = true; if(U.ajAntes) play(); }
 $('aplicar').onclick = () => {
+  // Otra variante: se abre esa unidad (empieza de nuevo, con el otro modelo)
+  if(OBRA._unidad && Q.variante && Q.variante !== OBRA._unidad.id){
+    try{ const u = new URL(location.href); u.searchParams.set('unidad', Q.variante); location.href = u.href; }catch(e){}
+    return;
+  }
   if(Q.vozde && Q.vozde !== VOZ_DE){
     VOZ_DE = Q.vozde; st.set('am.sala.vozde', VOZ_DE);
     try{ const u = new URL(location.href); if(VOZ_DE === 'pieza') u.searchParams.delete('vozde'); else u.searchParams.set('vozde', VOZ_DE); history.replaceState(null, '', u); }catch(e){}

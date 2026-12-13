@@ -454,8 +454,10 @@ export default {
       if (!unidad) return texto('Esa unidad no está publicada', 404);
       const sug = datos.sugerencias === true;
       datos.modelo = sug ? unidad.sugerencias_modelo : unidad.modelo;
-      datos.razonar = sug ? 'modelo' : (unidad.razonar || 'modelo');
-      datos.max_salida = sug ? 300 : (Number.isInteger(unidad.max_salida) ? unidad.max_salida : MAX_SALIDA);
+      // Con guía (como el Andersen original), la guía piensa y escribe lo que diga la unidad: sus preguntas y lo pendiente
+      const guia = sug && unidad.sugerencias_modo === 'guia';
+      datos.razonar = sug ? (guia && unidad.sugerencias_razonar) || 'modelo' : (unidad.razonar || 'modelo');
+      datos.max_salida = sug ? (guia && Number.isInteger(unidad.sugerencias_max_salida) ? unidad.sugerencias_max_salida : 300) : (Number.isInteger(unidad.max_salida) ? unidad.max_salida : MAX_SALIDA);
       if (sug || typeof unidad.temperatura !== 'number' || datos.temperatura !== unidad.temperatura) delete datos.temperatura;
     }
     const amplio = enPanel || !!unidad;

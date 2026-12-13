@@ -262,6 +262,26 @@
    "cliente": "",
    "guardada": "2026-12-12T23:40:00Z",
    "publicada": "2026-12-12T23:40:00Z"
+  },
+  {
+   "id": "andersen-original-claude",
+   "nombre": "Hans Christian Andersen · pantalla con guía · Claude",
+   "avatar": "",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-13T17:30:00Z",
+   "publicada": "2026-12-13T17:30:00Z"
+  },
+  {
+   "id": "andersen-original-deepseek",
+   "nombre": "Hans Christian Andersen · pantalla con guía · DeepSeek",
+   "avatar": "",
+   "modelo": "openrouter:deepseek/deepseek-v4.1-flash",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-13T17:30:00Z",
+   "publicada": "2026-12-13T17:30:00Z"
   }
  ]
 }
