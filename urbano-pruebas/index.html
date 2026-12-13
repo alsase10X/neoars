@@ -273,6 +273,12 @@ blockquote{font-style:italic;font-weight:500;border-left:2px solid currentColor;
 .tarjZ b{position:absolute;inset:auto 0 0;padding:24px 10px 8px;font-family:inherit;font-size:.82rem;font-weight:600;line-height:1.25;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72))}
 .ctxV .ib{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;margin:0;color:#F6F5F2}
 .ans audio{width:100%;max-width:340px}
+.cuentoC{display:flex;align-items:center;gap:12px;margin:18px 0 6px;max-width:31ch}
+.cuentoC img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.cuentoC div{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.cuentoC small{font-size:.8rem;opacity:.7}
+.cuentoC b{font-size:1.1rem}
+.ans.cuentoT{font-style:italic}
 /* Dejar una memoria del lugar */
 .campo{width:100%;box-sizing:border-box;font-family:inherit;font-size:1rem;line-height:1.4;padding:12px;border:1px solid var(--hair);background:transparent;color:var(--fg)}
 .campo:focus{outline:none;border-color:var(--fg)}
@@ -2429,6 +2435,7 @@ $('lineas').addEventListener('click', e => {
   // Otra voz: su visita entera (en la v2 también, sin quedarse en la presentación)
   const v = e.target.closest('[data-voz]'); if(v){ P.guia = v.dataset.voz; store.set('guia', P.guia); preparar(); toast(`Ahora te la cuenta ${M().por || M().nombre}`); $('empezar').click(); U.intro = false; return; }
   const p = e.target.closest('[data-pasa]'); if(p){ pasarALaGuia(p); return; }
+  if(e.target.closest('[data-cuento-parar]')){ if(U.cuento && U.cuento.parar) U.cuento.parar(); return; }
   const pq = e.target.closest('[data-pregunta]'); if(pq){ U.oferta = null; preguntar(pq.dataset.pregunta); return; }
   const en = e.target.closest('[data-entrar]'); if(en){ en.remove(); preguntarIA(en.dataset.entrar); return; }
   if(e.target.closest('[data-memorias]')){ DIS.memorias === 'notas' ? notas() : oirMemoria(0); return; }
@@ -2912,7 +2919,8 @@ async function preguntarUnidad(q, abre = false){
   const sep = AM_UNIDAD.separarPreguntas(texto);
   const partes = AM_UNIDAD.textoParaVer(sep.texto).split(/\n+/).map(t => t.trim()).filter(Boolean);
   traza({tipo:'respuesta', q, ms:Math.round(performance.now() - t0), crudo:texto});
-  if(!partes.length) return aviso('No he sabido contestar a eso. Prueba a preguntarlo de otra manera.');
+  const cu = AM_UNIDAD.cuentoDe(u, sep.texto);   // la pieza ha decidido contar uno de sus cuentos: suena después de lo que dice
+  if(!partes.length && !cu) return aviso('No he sabido contestar a eso. Prueba a preguntarlo de otra manera.');
   U.chat.push({role:'user', content:q}, {role:'assistant', content:sep.texto});
   conocer(u.id);
   const otra = u.sugerencias && u.sugerencias_modo === 'otra';
@@ -2923,7 +2931,9 @@ async function preguntarUnidad(q, abre = false){
   mediosUnidad(sep.texto, $('lineas').lastElementChild);
   const n = U.nResp = (U.nResp || 0) + 1;
   // En la llamada, al acabar de hablar escucha sola; las preguntas sugeridas no se ven, así que no se piden aparte
-  sugerencias(); estado(); hablar(frases, U.llamada ? escucharEnLlamada : undefined);
+  sugerencias(); estado();
+  if(cu){ const tok = U.tok + 1; hablar(frases, () => { if(U.tok === tok) contarCuento(cu); }); }
+  else hablar(frases, U.llamada ? escucharEnLlamada : undefined);
   if(otra && !U.llamada) sugerirUnidad(u, n);
   if(conGuia) guiaUnidad(u, n);
 }
@@ -2946,6 +2956,59 @@ async function guiaUnidad(u, n){
     U.guiaPend = g.pendiente.join('\n');
     U.sugIA = g.preguntas; sugerencias();
   }catch(e){}
+}
+// Un cuento de la unidad: una tarjeta con el retrato de la pieza, el título y «Parar», y el texto debajo, que se enciende
+// según suena. Con audio grabado (c.audio), suena ese; si no, lo lee la voz de la pieza en trozos (uno pedido mientras
+// suena el anterior). Al acabar, o si se para, la pieza lo sabe (AVISO_CUENTO) y retoma la charla
+function contarCuento(c){
+  const u = OBRA._unidad, quien = (u.sugerencias_etiqueta || u.nombre || '').trim();
+  apagarAnteriores(); $('lineas').querySelectorAll('.sug').forEach(s => s.remove());
+  const cab = `<div class="cuentoC"><img src="${esc(OBRA.img)}" alt=""><div><small>${esc(quien ? quien + ' te cuenta' : 'Cuento')}</small><b>${esc(c.titulo || c.id)}</b></div><button class="lk" type="button" data-cuento-parar>Parar</button></div>`;
+  const partes = String(c.texto || '').split(/\n+/).map(t => t.trim()).filter(Boolean);
+  const frases = responder(partes.length ? partes.map(t => ({t, voz:U.voz})) : [{t:'…', voz:U.voz}], false, cab);
+  const card = [...$('lineas').querySelectorAll('.cuentoC')].pop(), box = $('lineas').lastElementChild; box.classList.add('cuentoT');
+  alTope(card);
+  traza({tipo:'cuento', id:c.id});
+  const tok = ++U.tok, L = $('lineas'); let fuera = false;
+  U.cuento = {c, tok};
+  L.classList.add('hablando'); contexto(); hablando = true; nivelMusica(); estado();
+  const acabar = entero => {
+    if(fuera) return; fuera = true;
+    if(card) card.querySelector('[data-cuento-parar]').remove();
+    if(U.cuento && U.cuento.c === c) U.cuento = null;
+    if(entero && tok !== U.tok) return;   // otra pregunta lo ha cortado: no se avisa
+    if(!entero) parar(); else { L.classList.remove('hablando'); hablando = false; nivelMusica(); estado(); }
+    frases.forEach(f => encender(f));
+    preguntarUnidad(AM_UNIDAD.AVISO_CUENTO(c, entero), true);
+  };
+  U.cuento.parar = () => acabar(false);
+  if(c.audio){
+    const src = new URL(c.audio, new URL('../', location.href)).href;
+    bytesDe(src).then(b => new Promise((res, rej) => contexto().decodeAudioData(b, res, rej))).then(buf => {
+      if(tok !== U.tok) return;
+      callar(); const ac = contexto(), n = ac.createBufferSource(); n.buffer = buf; n.connect(ac.destination); n.start(); VOZ.nodo = n;
+      const t0 = ac.currentTime, total = frases.reduce((a, f) => a + f.t.length, 0) || 1;
+      const paso = () => { if(tok !== U.tok) return; const p = (ac.currentTime - t0)/buf.duration*total; let a = 0; for(const f of frases){ if(a > p) break; encender(f, Math.max(1, Math.ceil(Math.min(1, (p - a)/f.t.length)*f.w.length))); a += f.t.length; } VOZ.raf = requestAnimationFrame(paso); };
+      n.onended = () => { if(tok !== U.tok) return; cancelAnimationFrame(VOZ.raf); VOZ.nodo = null; acabar(true); };
+      paso();
+    }).catch(() => { if(tok === U.tok) leer(); });
+  } else leer();
+  function leer(){
+    const v = G.voz && vozGemini(frases);
+    const trozos = []; let t = [], n = 0;
+    frases.forEach(f => { if(t.length && n + f.t.length > 420){ trozos.push(t); t = []; n = 0; } t.push(f); n += f.t.length + 1; });
+    if(t.length) trozos.push(t);
+    if(v) trozos.forEach(x => audioNube(x.map(f => HABLA(f.t)).join(' '), v).catch(() => {}));   // se piden ya, en fila
+    let i = 0;
+    const sig = () => {
+      if(tok !== U.tok) return;
+      if(i >= trozos.length) return acabar(true);
+      const x = trozos[i++];
+      if(v) decirTodoNube(x, tok, v, () => setTimeout(sig, 250), () => unaAUna(x, sig)); else unaAUna(x, sig);
+    };
+    const unaAUna = (fs, luego) => { let k = 0; const nx = () => { if(tok !== U.tok) return; if(k >= fs.length) return luego(); const f = fs[k]; decirFrase(f, tok, () => { if(tok !== U.tok) return; encender(f); k++; setTimeout(nx, 160); }); }; nx(); };
+    sig();
+  }
 }
 // Las imágenes y audios que nombra la pieza ([imagen: …], [audio: …]), con la respuesta
 function mediosUnidad(texto, host){
