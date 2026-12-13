@@ -903,6 +903,7 @@ dd a{text-decoration:underline;text-underline-offset:2px}
     <div class="deep">
       <fieldset id="fsModo"><legend>Modo</legend><div class="seg" id="fModo"><button type="button" data-v="guiada">Visita guiada<small>Como una audioguía</small></button><button type="button" data-v="conversa">Conversación<small>Pregunta lo que quieras</small></button><button type="button" data-v="subtitulos">Subtítulos · pruebas<small>Como Ask Mona</small></button></div></fieldset>
       <fieldset id="fsVariante" hidden><legend>Quién piensa</legend><div class="seg" id="fVariante"></div></fieldset>
+      <fieldset id="fsGuiaIA" hidden><legend>Quién guía</legend><div class="seg" id="fGuiaIA"></div></fieldset>
       <fieldset id="fsGuia"><legend>Quién te la cuenta</legend><div class="seg" id="fGuia"></div></fieldset>
       <fieldset id="fsVozDe" hidden><legend>Voz · pruebas</legend><div class="seg" id="fVozDe"><button type="button" data-v="pieza">La de la pieza<small>Lo que dice su ficha</small></button><button type="button" data-v="dispositivo">Del dispositivo<small>Gratis</small></button><button type="button" data-v="mistral">Mistral<small>Voxtral</small></button><button type="button" data-v="gemini">Google<small>Gemini, tarda más</small></button></div></fieldset>
       <fieldset id="fsPerfil"><legend>Visita</legend><div class="opts" id="fPerfil"></div></fieldset>
@@ -2939,10 +2940,14 @@ async function preguntarUnidad(q, abre = false){
 }
 // La guía: después de cada respuesta, otro modelo lee la conversación entera y sus notas anteriores, y devuelve las preguntas
 // (botones) y lo pendiente, que va con la siguiente pregunta. Si falla, no hay botones ni nota, y la pieza sigue igual
+// Las guías que ofrece la unidad (guias: [{modelo, nombre, desc}]) y la elegida en este móvil; sin elegir, la primera
+const guiasDe = u => u && Array.isArray(u.guias) ? u.guias.filter(g => g && typeof g.modelo === 'string') : [];
+const guiaElegida = u => { const gs = guiasDe(u), v = st.get('am.guia.' + u.id, ''); return (gs.find(g => g.modelo === v) || gs[0] || {}).modelo || null; };
 async function guiaUnidad(u, n){
   const notas = U.guiaNotas = U.guiaNotas || [], yo = U;
   const p = AM_UNIDAD.peticionGuia(u, U.chat, notas);
   const cuerpo = {unidad:u.id, sugerencias:true, registro:{conversacion:U.conversacion, tipo:u.sugerencias_modo === 'guia' ? 'guia' : 'sugerencias'}, instrucciones:p.instrucciones, input:p.input};
+  const gm = guiaElegida(u); if(gm) cuerpo.guia_modelo = gm;
   if(OBRA._previa) cuerpo.previa = true;
   traza({tipo:'guia-envio', unidad:u.id, transcripcion:p.transcripcion});
   try{
@@ -3369,6 +3374,11 @@ function abrirAjustes(){
   Q.variante = OBRA._unidad ? OBRA._unidad.id : null;
   $('fVariante').innerHTML = vars.map(v => `<button type="button" data-v="${esc(v.id)}">${esc(v.nombre || v.id)}<small>${esc(v.desc || '')}</small></button>`).join('');
   $('fsVariante').hidden = vars.length < 2;
+  // El modelo de la guía (guias de la unidad): se elige aquí y vale desde la siguiente respuesta, sin empezar de nuevo
+  const gs = guiasDe(OBRA._unidad);
+  Q.guiaIA = gs.length ? guiaElegida(OBRA._unidad) : null;
+  $('fGuiaIA').innerHTML = gs.map(g => `<button type="button" data-v="${esc(g.modelo)}">${esc(g.nombre || g.modelo)}<small>${esc(g.desc || '')}</small></button>`).join('');
+  $('fsGuiaIA').hidden = gs.length < 2;
   const meds = Object.keys(OBRA.mediadores), vis = Object.keys(OBRA.visitas);
   $('fGuia').innerHTML = meds.map((k, n) => `<button type="button" data-v="${k}">${esc(MED(k).nombre)}<small>${k === vozDefecto(meds) ? 'Por defecto' : esc(MED(k).desc || '')}</small></button>`).join('');
   $('fPerfil').innerHTML = vis.map(k => `<button type="button" data-v="${k}"><span>${esc(OBRA.visitas[k].n)}<small>${esc(OBRA.visitas[k].d || '')}</small></span></button>`).join('');
@@ -3378,9 +3388,9 @@ function abrirAjustes(){
   U.ajAntes = U.playing; if(U.playing) pausa();
   $('ajS').hidden = false;
 }
-function sync(){ $('fsDis').hidden = $('fsCri').hidden = Q.plantilla !== 'adn'; [['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde'],['fVariante','variante']].forEach(([id, k]) => document.querySelectorAll('#' + id + ' [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === Q[k]))); document.querySelectorAll('#fGoo [data-k]').forEach(b => b.setAttribute('aria-pressed', !!(Q.g && Q.g[b.dataset.k]))); }
+function sync(){ $('fsDis').hidden = $('fsCri').hidden = Q.plantilla !== 'adn'; [['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde'],['fVariante','variante'],['fGuiaIA','guiaIA']].forEach(([id, k]) => document.querySelectorAll('#' + id + ' [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === Q[k]))); document.querySelectorAll('#fGoo [data-k]').forEach(b => b.setAttribute('aria-pressed', !!(Q.g && Q.g[b.dataset.k]))); }
 $('fGoo').onclick = e => { const b = e.target.closest('[data-k]'); if(!b || !Q.g) return; Q.g[b.dataset.k] = !Q.g[b.dataset.k]; sync(); };
-[['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde'],['fVariante','variante']].forEach(([id, k]) => $(id).onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; Q[k] = b.dataset.v; sync(); });
+[['fModo','modo'],['fGuia','guia'],['fPerfil','perfil'],['fPlant','plantilla'],['fDisp','disp'],['fBot','botones'],['fCri','cristal'],['fMem','memorias'],['fVozDe','vozde'],['fVariante','variante'],['fGuiaIA','guiaIA']].forEach(([id, k]) => $(id).onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; Q[k] = b.dataset.v; sync(); });
 $('menuB').onclick = abrirAjustes;
 function cerrarAjustes(){ $('ajS').hidden = true; if(U.ajAntes) play(); }
 $('aplicar').onclick = () => {
@@ -3388,6 +3398,10 @@ $('aplicar').onclick = () => {
   if(OBRA._unidad && Q.variante && Q.variante !== OBRA._unidad.id){
     try{ const u = new URL(location.href); u.searchParams.set('unidad', Q.variante); location.href = u.href; }catch(e){}
     return;
+  }
+  if(Q.guiaIA && OBRA._unidad && Q.guiaIA !== guiaElegida(OBRA._unidad)){
+    st.set('am.guia.' + OBRA._unidad.id, Q.guiaIA);
+    const g = guiasDe(OBRA._unidad).find(x => x.modelo === Q.guiaIA); toast('Guía: ' + ((g && g.nombre) || Q.guiaIA));
   }
   if(Q.vozde && Q.vozde !== VOZ_DE){
     VOZ_DE = Q.vozde; st.set('am.sala.vozde', VOZ_DE);
