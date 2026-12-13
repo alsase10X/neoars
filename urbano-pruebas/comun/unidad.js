@@ -19,7 +19,7 @@
   const VOZ_APP = {voz:'gemini:Charon', estilo:'Castilian Spanish accent from Spain.'};
   // [whispers]: sin dos puntos ni números, para no confundirse con [imagen: …] ni [pregunta: …]
   const ACOT = /\[[^\[\]:\d\n]{1,40}\]/g;
-  const MARCAS = /\[(imagen|audio|pregunta):[^\]]*\]/gi;
+  const MARCAS = /\[(imagen|audio|pregunta|cuento):[^\]]*\]/gi;
   // Acotaciones de escena que escribe el modelo y no se dicen ni se enseñan: «*(se ríe)*» en cualquier sitio,
   // un paréntesis al empezar un párrafo («(La figura de bronce…) Ah…») y una línea entera en cursiva («*Una hoja cae.*»).
   // Un paréntesis dentro de una frase se queda: puede ser parte de lo que dice
@@ -114,6 +114,15 @@
     out.preguntas = out.preguntas.slice(0, 3);
     return out;
   }
+  // Los cuentos de la unidad (u.cuentos: [{id, titulo, texto, audio?}]). La pieza decide cuándo contar uno escribiendo su marca,
+  // [cuento: id], al final de su respuesta; la app lo hace sonar entero después y, al acabar, se lo dice a la pieza (AVISO_CUENTO)
+  function cuentoDe(u, texto){
+    const l = (u && Array.isArray(u.cuentos)) ? u.cuentos.filter(c => c && c.id && (c.texto || c.audio)) : [];
+    if(!l.length) return null;
+    const m = String(texto).match(/\[cuento:\s*([\w-]+)\s*\]/i);
+    return m ? l.find(c => c.id.toLowerCase() === m[1].toLowerCase()) || null : null;
+  }
+  const AVISO_CUENTO = (c, entero) => entero ? `(Has terminado de contar «${c.titulo || c.id}». El visitante sigue a tu lado.)` : `(El visitante ha parado «${c.titulo || c.id}» antes del final.)`;
   const limpiar = s => s.replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n +/g, '\n').replace(/ +([.,;:!?])/g, '$1').trim();
   // Lo que se lee en voz alta: sin las marcas ni las acotaciones de escena; las de la voz ([whispers]), solo si la voz las entiende
   function textoParaVoz(u, t){
@@ -149,5 +158,5 @@
   const TEMP_SI = /^(google\/gemini-3\.8-flash|xai\/grok-4\.7)$/, TEMP_SIN_RAZONAR = /^openai\/gpt-6(\.1)?-(sol|luna)$/;
   const temperatura = u => typeof u.temperatura === 'number' && (TEMP_SI.test(u.modelo || '') || (TEMP_SIN_RAZONAR.test(u.modelo || '') && u.razonar === 'none')) ? u.temperatura : null;
   window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, PRIMER_MENSAJE_LLAMADA, primerMensaje, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
-    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, lineaDelTiempo, separarPreguntas, lineasPreguntas, peticionSugerencias, INYECCION_GUIA, peticionGuia, leerGuia, textoParaVoz, textoParaVer, vozDe, vozEn, temperatura};
+    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, lineaDelTiempo, separarPreguntas, lineasPreguntas, peticionSugerencias, INYECCION_GUIA, peticionGuia, leerGuia, cuentoDe, AVISO_CUENTO, textoParaVoz, textoParaVer, vozDe, vozEn, temperatura};
 })();

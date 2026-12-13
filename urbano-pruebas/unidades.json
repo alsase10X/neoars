@@ -282,6 +282,16 @@
    "cliente": "",
    "guardada": "2026-12-13T17:30:00Z",
    "publicada": "2026-12-13T17:30:00Z"
+  },
+  {
+   "id": "andersen-original-cuentos",
+   "nombre": "Hans Christian Andersen · pantalla con guía · ofrece cuentos",
+   "avatar": "img/unidades/andersen-original/central-park.jpg",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-13T19:00:00Z",
+   "publicada": "2026-12-13T19:00:00Z"
   }
  ]
 }
