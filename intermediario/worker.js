@@ -46,6 +46,7 @@
 //   PANEL_CLAVE         (Secret)  la contraseña del panel de creación
 //   IAPH_TOKEN          (Secret)  token de acceso de la tienda del IAPH (guiadigital.iaph.es/store › Applications › hello-heritage ›
 //                                 Production Keys), generado con una validez larga: su servidor no da tokens desde fuera
+//   HISTORIAL           (D1, en wrangler.jsonc)  la base «artmedium-historial»: cada turno de la pieza y de la guía, para revisarlo
 //   REPO                (Text, opcional)  por defecto alsase10X/neoars; RAMA, por defecto main
 //   MODELO              (Text, opcional)  por defecto anthropic/claude-haiku-5-5
 //   MODELO_VOZ          (Text, opcional)  por defecto voxtral-mini-tts-3-0
@@ -119,7 +120,7 @@ const BORRAR_OK = /^urbano-pruebas\/(unidades|publicadas|grupos|clientes)\/[a-z0
 const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|(unidades|grupos|clientes|app)\.json|(piezas|reglas|unidades|publicadas|grupos|clientes)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|img\/clientes\/[\w-]+\.svg|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const permitidos = (env.ORIGENES || ORIGENES).split(',').map(s => s.trim()).filter(Boolean);
     const origen = req.headers.get('Origin') || '';
     const cors = {
@@ -487,7 +488,13 @@ export default {
     const enTexto = turnos.map(t => (t.role === 'assistant' ? 'Respuesta anterior: ' : '') + t.content).join('\n\n');
     // Por OpenRouter: las mismas instrucciones como mensaje de sistema y la conversación con sus papeles, sin otra capa
     // (no da la respuesta a trozos: si se pide así, llega entera de una vez)
-    if (modelo.startsWith(OPENROUTER)) return porOpenRouter(env, cors, modelo.slice(OPENROUTER.length), base, turnos);
+    // Cada turno se guarda en el historial (D1, HISTORIAL) después de responder, sin retrasar la respuesta
+    const t0 = Date.now();
+    const anotar = resp => {
+      if (env.HISTORIAL && ctx) ctx.waitUntil(guardarTurno(env, {req, datos, unidad, enPanel, modelo, base, turnos}, resp.clone(), Date.now() - t0).catch(() => {}));
+      return resp;
+    };
+    if (modelo.startsWith(OPENROUTER)) return anotar(await porOpenRouter(env, cors, modelo.slice(OPENROUTER.length), base, turnos));
     // A trozos: Perplexity manda sucesos (Server-Sent Events) y aquí se pasa solo el texto, tal cual llega, a la página
     if (datos.stream === true) {
       let r = await pedir(env, {...base, input: turnos, stream: true});
@@ -497,6 +504,7 @@ export default {
       trozos(r.body, t => w.write(enc.encode(t))).catch(() => {}).finally(() => w.close().catch(() => {}));
       return new Response(readable, {headers: {...cors, ...extra, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'}});
     }
+    return anotar(await (async () => {
     // Primero, la conversación con sus papeles; si la API no la acepta así, la misma conversación en un solo texto
     let r = await pedir(env, {...base, input: turnos});
     if (r.status === 400 || r.status === 422) {
@@ -515,8 +523,41 @@ export default {
     if (typeof j.model === 'string' && j.model) extra['X-Modelo'] = j.model.slice(0, 80);
     if (j.usage) extra['X-Uso'] = JSON.stringify(j.usage).slice(0, 1500);
     return new Response(salida, {headers: {...cors, ...extra, 'Content-Type': 'text/plain; charset=utf-8'}});
+    })());
   }
 };
+
+// El historial: cada turno (de la pieza o de la guía) en la base D1 «artmedium-historial» (enlace HISTORIAL), para revisar
+// las conversaciones y mejorar los prompts. Las instrucciones se guardan una sola vez en «prompts», por su huella
+// (SHA-256, 16 caracteres); lo PENDIENTE de la guía, que cambia en cada turno, va aparte y no cuenta en la huella.
+// La página puede mandar registro: {conversacion, unidad, tipo} (solo para el historial; no cambia nada de la respuesta)
+const MARCA_PENDIENTE = '\n\nCosas que aún no has contado y que podrías dejar caer si viene a cuento';
+const cortar = (t, n) => typeof t === 'string' ? t.slice(0, n) : null;
+async function guardarTurno(env, {req, datos, unidad, enPanel, modelo, base, turnos}, resp, ms) {
+  const reg = datos.registro && typeof datos.registro === 'object' ? datos.registro : {};
+  const corto = v => typeof v === 'string' && /^[\w.:-]{1,80}$/.test(v) ? v : null;
+  const tipo = corto(reg.tipo) || (datos.sugerencias === true ? 'guia' : 'pieza');
+  const nombre = (unidad && unidad.id) || corto(datos.unidad) || corto(reg.unidad);
+  let instr = base.instructions || '', pendiente = null;
+  const i = instr.indexOf(MARCA_PENDIENTE);
+  if (i >= 0) { const m = instr.slice(i).match(/<pendiente>\n?([\s\S]*?)\n?<\/pendiente>/); pendiente = m ? m[1] : instr.slice(i); instr = instr.slice(0, i); }
+  const hash = instr ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(instr)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16) : null;
+  const respuesta = await resp.text().catch(() => '');
+  let uso = {}; try { uso = JSON.parse(resp.headers.get('X-Uso') || '{}'); } catch (e) {}
+  const cuento = resp.ok ? (respuesta.match(/\[cuento:\s*([\w-]+)\s*\]/i) || [])[1] || null : null;
+  const ultimo = turnos[turnos.length - 1];
+  const origen = enPanel ? 'panel' : ((req.headers.get('Origin') || '').replace(/^https?:\/\//, '').slice(0, 80) || null);
+  const db = env.HISTORIAL, consultas = [];
+  if (hash) consultas.push(db.prepare('INSERT OR IGNORE INTO prompts (hash, unidad, tipo, texto) VALUES (?, ?, ?, ?)').bind(hash, nombre, tipo, instr));
+  consultas.push(db.prepare(`INSERT INTO turnos (conversacion, unidad, tipo, origen, previa, modelo, razonar, prompt_hash, pendiente, n_mensajes,
+      pregunta, respuesta, cuento, estado, ms, tokens_entrada, tokens_salida, coste) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(corto(reg.conversacion), nombre, tipo, origen, datos.previa === true ? 1 : 0,
+      cortar(resp.headers.get('X-Modelo') || modelo, 120), (base.reasoning && base.reasoning.effort) || null, hash, cortar(pendiente, 4000), turnos.length,
+      cortar(ultimo && ultimo.content, 20000), cortar(respuesta, 20000), cuento, resp.status, ms,
+      Number.isFinite(uso.input_tokens) ? uso.input_tokens : null, Number.isFinite(uso.output_tokens) ? uso.output_tokens : null,
+      uso.cost && Number.isFinite(uso.cost.total_cost) ? uso.cost.total_cost : null));
+  await db.batch(consultas);
+}
 
 // OpenRouter (API de chat): devuelve el texto y, en las cabeceras, el modelo y el proveedor que han respondido y el gasto,
 // con los mismos nombres que Perplexity para que el panel lo enseñe igual

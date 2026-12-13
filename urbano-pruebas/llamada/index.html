@@ -848,7 +848,7 @@ async function pedirIA(P, cuerpo){
 async function llamarPropio(tipo, vale){
   const clave = st.get('am.panel.clave', '');
   if(!clave) throw errorAviso('Falta la contraseña del panel: escríbela en «Prueba», en la portada.');
-  if(tipo !== 'vuelve'){ PROPIO.hist = []; PROPIO.pend = ''; PROPIO.notas = []; }
+  if(tipo !== 'vuelve'){ PROPIO.hist = []; PROPIO.pend = ''; PROPIO.notas = []; PROPIO.conversacion = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
   PROPIO.gasto = 0; PROPIO.turnos = 0;
   const voz = prVoz(), P = {vale, clave, voz, modelo:prModelo(), guia:prGuia(), preguntas:prPreg(), ctx:null, rec:null, fuentes:[], t:[], cerrada:false, diciendo:null};
   // El audio se abre con el toque de «Contestar», que es lo que deja sonar en el móvil
@@ -869,7 +869,7 @@ async function turnoPropio(P, dicho){
   let texto;
   try{
     const prompt = await PROPIO.prompt;
-    texto = await pedirIA(P, {instrucciones:prompt + (inyectada ? INYECCION(inyectada) : ''), input:PROPIO.hist, modelo:P.modelo.id, razonar:'none', max_salida:1500});
+    texto = await pedirIA(P, {instrucciones:prompt + (inyectada ? INYECCION(inyectada) : ''), input:PROPIO.hist, modelo:P.modelo.id, razonar:'none', max_salida:1500, registro:{conversacion:PROPIO.conversacion, unidad:ID, tipo:'pieza-llamada'}});
     if(!texto) throw errorAviso('El modelo ha contestado en blanco.');
   }catch(e){
     if(P.cerrada) return;
@@ -898,7 +898,7 @@ async function guiaPropio(P){
   try{
     const sistema = await PROPIO.guia;
     const conversacion = C.chat.map(m => (m.role === 'user' ? 'Visitante: ' : 'Andersen: ') + m.content).join('\n\n');
-    const t = await pedirIA(P, {instrucciones:sistema, input:[{role:'user', content:`Tus notas anteriores:\n${PROPIO.notas.length ? PROPIO.notas.join('\n') : '(ninguna)'}\n\nConversación:\n${conversacion}`}], modelo:PROPIO.guiaModelo, razonar:'none', max_salida:500});
+    const t = await pedirIA(P, {instrucciones:sistema, input:[{role:'user', content:`Tus notas anteriores:\n${PROPIO.notas.length ? PROPIO.notas.join('\n') : '(ninguna)'}\n\nConversación:\n${conversacion}`}], modelo:PROPIO.guiaModelo, razonar:'none', max_salida:500, registro:{conversacion:PROPIO.conversacion, unidad:ID, tipo:'guia-llamada'}});
     if(P.cerrada) return;
     const pend = [], preg = []; let en = null;
     for(const l of t.split('\n')){
