@@ -39,7 +39,7 @@
       + l.map(i => `- ${i.id} (${i.tipo}): ${i.descripcion || ''}${i.fuente ? ` (${i.fuente})` : ''}`).join('\n');
   }
   const dirigirVoz = u => u.voz_activa && conAcot(u) && u.voz_etiquetas && (u.voz_etiquetas_texto || '').trim() ? u.voz_etiquetas_texto.trim() : '';
-  const alTerminar = u => u.sugerencias && u.sugerencias_modo !== 'otra' && (u.sugerencias_texto || '').trim() ? u.sugerencias_texto.trim() : '';
+  const alTerminar = u => u.sugerencias && !['otra', 'guia'].includes(u.sugerencias_modo) && (u.sugerencias_texto || '').trim() ? u.sugerencias_texto.trim() : '';
   // Las instrucciones de sistema, en este orden: identidad, contexto, medios, acotaciones, Ahora, Al terminar
   function instrucciones(u, op = {}){
     const ahora = (op.ahora || '').trim();
@@ -92,6 +92,28 @@
     const ins = [(u.sugerencias_prompt || SUG_OTRA_PARTIDA).trim(), u.sugerencias_contexto && (u.contexto || '').trim() ? '## Lo que sabe la escultura\n' + u.contexto.trim() : ''].filter(Boolean).join('\n\n');
     return {instrucciones: ins, input: [{role:'user', content: transcripcion}], modelo: u.sugerencias_modelo || 'anthropic/claude-haiku-5-5', razonar: 'modelo', max_salida: 300, transcripcion};
   }
+  // La guía (sugerencias_modo 'guia', como en el Andersen original): otro modelo lee la conversación después de cada respuesta
+  // y devuelve PREGUNTAS (botones) y PENDIENTE (se añade a las instrucciones de la pieza en el turno siguiente).
+  // El texto de la guía es sugerencias_prompt, tal cual; la conversación entera, con «Visitante:» y el nombre de la pieza
+  const INYECCION_GUIA = pend => `\n\nCosas que aún no has contado y que podrías dejar caer si viene a cuento (no tienes por qué usarlas):\n<pendiente>\n${pend}\n</pendiente>`;
+  function peticionGuia(u, chat, notas){
+    const quien = (u.sugerencias_etiqueta || 'Pieza').trim();
+    const conversacion = chat.map(m => (m.role === 'user' ? 'Visitante: ' : quien + ': ') + m.content).join('\n\n');
+    const transcripcion = `Tus notas anteriores:\n${notas.length ? notas.join('\n') : '(ninguna)'}\n\nConversación:\n${conversacion}`;
+    return {instrucciones: (u.sugerencias_prompt || '').trim(), input: [{role:'user', content: transcripcion}], transcripcion};
+  }
+  function leerGuia(t){
+    const out = {preguntas:[], pendiente:[]}; let en = null;
+    for(const l of String(t).split('\n')){
+      const x = l.trim();
+      if(/^\**\s*PREGUNTAS\s*:?\**/i.test(x)){ en = 'preguntas'; continue; }
+      if(/^\**\s*PENDIENTE\s*:?\**/i.test(x)){ en = 'pendiente'; continue; }
+      const v = x.replace(/^([-*•]|\d+[.)])\s*/, '').trim();
+      if(en && v) out[en].push(v);
+    }
+    out.preguntas = out.preguntas.slice(0, 3);
+    return out;
+  }
   const limpiar = s => s.replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n +/g, '\n').replace(/ +([.,;:!?])/g, '$1').trim();
   // Lo que se lee en voz alta: sin las marcas ni las acotaciones de escena; las de la voz ([whispers]), solo si la voz las entiende
   function textoParaVoz(u, t){
@@ -127,5 +149,5 @@
   const TEMP_SI = /^(google\/gemini-3\.8-flash|xai\/grok-4\.7)$/, TEMP_SIN_RAZONAR = /^openai\/gpt-6(\.1)?-(sol|luna)$/;
   const temperatura = u => typeof u.temperatura === 'number' && (TEMP_SI.test(u.modelo || '') || (TEMP_SIN_RAZONAR.test(u.modelo || '') && u.razonar === 'none')) ? u.temperatura : null;
   window.AM_UNIDAD = {SUG_PARTIDA, SUG_OTRA_PARTIDA, ETIQ_PARTIDA, ETIQ_MODELOS, PRIMER_MENSAJE, PRIMER_MENSAJE_LLAMADA, primerMensaje, VOZ_DEF, VOZ_APP, ACOT, conAcot, listaMedios,
-    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, lineaDelTiempo, separarPreguntas, lineasPreguntas, peticionSugerencias, textoParaVoz, textoParaVer, vozDe, vozEn, temperatura};
+    dirigirVoz, alTerminar, instrucciones, situacionDeAhora, lineaDelTiempo, separarPreguntas, lineasPreguntas, peticionSugerencias, INYECCION_GUIA, peticionGuia, leerGuia, textoParaVoz, textoParaVer, vozDe, vozEn, temperatura};
 })();
