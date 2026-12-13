@@ -78,5 +78,17 @@
    "nombre": "DeepSeek",
    "desc": "V4.1 Flash 1017"
   }
+ ],
+ "guias": [
+  {
+   "modelo": "openrouter:anthropic/claude-haiku-5.5",
+   "nombre": "Claude",
+   "desc": "Haiku 5.5"
+  },
+  {
+   "modelo": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+   "nombre": "DeepSeek",
+   "desc": "V4.1 Flash 1017"
+  }
  ]
 }

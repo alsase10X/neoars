@@ -455,6 +455,8 @@ export default {
       if (!unidad) return texto('Esa unidad no está publicada', 404);
       const sug = datos.sugerencias === true;
       datos.modelo = sug ? unidad.sugerencias_modelo : unidad.modelo;
+      // La guía puede ser otra de las que ofrece la unidad (guias: [{modelo, nombre, desc}], menú «Quién guía»), y solo de esas
+      if (sug && typeof datos.guia_modelo === 'string' && Array.isArray(unidad.guias) && unidad.guias.some(g => g && g.modelo === datos.guia_modelo)) datos.modelo = datos.guia_modelo;
       // Con guía (como el Andersen original), la guía piensa y escribe lo que diga la unidad: sus preguntas y lo pendiente
       const guia = sug && unidad.sugerencias_modo === 'guia';
       datos.razonar = sug ? (guia && unidad.sugerencias_razonar) || 'modelo' : (unidad.razonar || 'modelo');
