@@ -3736,7 +3736,8 @@ function desdeEnlace(){
   // Sin código de pieza: la portada del recorrido, si la sala la trae; si no, el índice
   else if(SALA && $('obraV').hidden && $('salaV').hidden && $('portV').hidden){ if(SALA.portada) verPortada(); else $('salaV').hidden = false; }
 }
-if(!SALA_ID && !GRUPO_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').textContent = (SALA || SALA_WEB).d; }
+// Con ?unidad= o ?grupo=, nunca el título de la sala de ejemplo: si la unidad no carga, el visitante ve el aviso, no otra página
+if(!SALA_ID && !GRUPO_ID && !UNIDAD_ID){ $('salaT').textContent = (SALA || SALA_WEB).nombre; $('salaD').textContent = (SALA || SALA_WEB).d; }
 // Barra de pruebas (solo en esta carpeta): cambia de pieza o de reglas y recarga
 (async () => {
   if(PANEL_MODO || !PRUEBAS_ON) return;   // dentro del panel, la pieza y las reglas se eligen en el panel; el visitante no la ve
@@ -3810,6 +3811,6 @@ if(window.parent !== window && !PANEL_MODO){
   try{ window.parent.postMessage({tipo:'am:app-listo'}, location.origin); }catch(e){}
 }
 fetch(`${API()}/app`, {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(a => { if(a && !VISTA_PREVIA) aplicarApp(a, true); }).catch(() => {});
-cargarSala().then(() => { if(!CLIENTE) ponerInstalacion(); pintarSala(); desdeEnlace(); if(SALA.grupo && SALA.vista === 'mapa' && conLugar() && $('obraV').hidden) verVista('mapa'); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>`; });
+cargarSala().then(() => { if(!CLIENTE) ponerInstalacion(); pintarSala(); desdeEnlace(); if(SALA.grupo && SALA.vista === 'mapa' && conLugar() && $('obraV').hidden) verVista('mapa'); }).catch(() => { $('salaV').hidden = false; $('obras').innerHTML = `<li class="pie">${esc(UNIDAD_ERROR || 'No se han podido cargar las obras. Revisa la conexión y vuelve a abrir la página.')}</li>` + ((UNIDAD_ID || GRUPO_ID) ? `<li class="pie"><button type="button" onclick="location.reload()">Volver a intentarlo</button></li>` : ''); });
 addEventListener('hashchange', desdeEnlace);
 </script>
