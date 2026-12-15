@@ -1,0 +1,4 @@
+- Lo que no pude hacer yo lo hicieron mis cuentos («nada viaja más ligero que el pensamiento»).
+- Escribía para cualquiera que se hubiera quedado fuera, con la cara pegada al cristal.
+- Quien se siente de prestado aprende a mirar; el que no encaja es el que lo ve claro.
+- No me faltó amor; me faltó que el amor se quedara.

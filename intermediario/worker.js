@@ -24,6 +24,7 @@
 //   DELETE /archivo {ruta, mensaje}                  → borra una unidad del panel libre (urbano-pruebas/unidades/<unidad>.json) o su versión
 //                                                     publicada (urbano-pruebas/publicadas/<unidad>.json), con contraseña
 //   GET  /unidad   ?id=fueros[&previa=1]           → la unidad publicada (o, con previa, la de trabajo) tal como está en GitHub ahora
+//                                                     con sus citas {{biblioteca:…}} ya sustituidas (urbano-pruebas/biblioteca/)
 //   GET  /app                                       → el aspecto general de la app (urbano-pruebas/app.json), o {}
 //   GET  /grupos   ?unidad=fueros                  → los grupos que la tienen: [{id, nombre, tema, n}]
 //   GET  /grupo    ?id=pamplona[&previa=1]         → el grupo con sus unidades publicadas (o de trabajo) y el cliente de sus piezas
@@ -108,6 +109,41 @@ async function leerRepo(env, ruta, ttl){
   return u;
 }
 const leerUnidad = (env, id, previa) => leerRepo(env, rutaUnidad(id, previa), previa ? 5000 : 30000);
+// La biblioteca: piezas de texto que comparten varias unidades (la ficha de hechos de un personaje, sus temas, sus monólogos…),
+// en urbano-pruebas/biblioteca/<ruta>.md. Una unidad las cita en su texto como {{biblioteca:andersen/ficha}} y aquí se sustituyen
+// por su contenido tal cual, antes de dárselas a la app o al modelo: el prompt final es el mismo que si estuviera escrito entero.
+// Si una pieza no existe, error: mejor que el modelo no reciba la marca sin sustituir
+const BIBLIOTECA = /\{\{biblioteca:([a-z0-9][\w/-]{0,120})\}\}/g;
+async function leerTexto(env, ruta, ttl){
+  const clave = 'texto:' + ruta, c = CACHE_UNIDAD.get(clave);
+  if (c && Date.now() - c.t < ttl) return c.u;
+  if (!env.GITHUB_TOKEN) throw new Error('Falta GITHUB_TOKEN en Cloudflare');
+  const g = await fetch(`https://api.github.com/repos/${env.REPO || REPO}/contents/${ruta}?ref=${env.RAMA || RAMA}`, {
+    headers: {'Authorization': 'Bearer ' + env.GITHUB_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'artmedium-panel'}
+  });
+  if (g.status === 404) return null;
+  if (!g.ok) throw new Error('GitHub no ha respondido (' + g.status + ')');
+  const j = await g.json();
+  const u = new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)));
+  CACHE_UNIDAD.set(clave, {t: Date.now(), u});
+  return u;
+}
+async function expandir(env, texto, ttl = 30000){
+  if (typeof texto !== 'string' || !texto.includes('{{biblioteca:')) return texto;
+  const rutas = [...new Set([...texto.matchAll(BIBLIOTECA)].map(m => m[1]))];
+  const piezas = await Promise.all(rutas.map(r => leerTexto(env, `urbano-pruebas/biblioteca/${r}.md`, ttl)));
+  const falta = rutas.filter((r, i) => piezas[i] === null);
+  if (falta.length) throw new Error('Falta en la biblioteca: ' + falta.join(', '));
+  const mapa = Object.fromEntries(rutas.map((r, i) => [r, piezas[i]]));
+  return texto.replace(BIBLIOTECA, (m, r) => mapa[r]);
+}
+// Una unidad con sus citas a la biblioteca ya sustituidas (una copia: la de la memoria no se toca)
+async function expandirUnidad(env, u, ttl){
+  if (!u || typeof u !== 'object') return u;
+  const v = {...u};
+  for (const k of Object.keys(v)) if (typeof v[k] === 'string' && v[k].includes('{{biblioteca:')) v[k] = await expandir(env, v[k], ttl);
+  return v;
+}
 const MAX_VOZ = 3000;       // caracteres por locución (a 13 $ el millón, unos 4 céntimos como mucho)
 const REPO = 'alsase10X/neoars', RAMA = 'main';
 const MAX_ARCHIVO = 4000000; // caracteres de un archivo a guardar (una imagen en base64 cabe)
@@ -117,7 +153,7 @@ const IAPH = 'https://guiadigital.iaph.es';
 const IAPH_OK = /^(busqueda\/(inmaterial|inmueble|mueble|paisaje|ruta|municipio|imagen)\/q=[^#]{1,400}|bien\/(inmueble|mueble|inmaterial)(\/enriquecido)?\/[\w-]+(\/[\w-]+)?|termino\/municipio\/[^/]{1,60}|municipio\/\d+|ruta\/\d+|paisaje\/\d+|repositorio\/imagen\/[\w-]+|localizador\/[\w-]+|tesauro(\/[\w.]+)?)$/;
 // Lo único que se puede borrar: el archivo de una unidad del panel libre (no la lista, ni los fragmentos, ni imágenes o audios)
 const BORRAR_OK = /^urbano-pruebas\/(unidades|publicadas|grupos|clientes)\/[a-z0-9][\w-]*\.json$/;
-const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|(unidades|grupos|clientes|app)\.json|(piezas|reglas|unidades|publicadas|grupos|clientes)\/[\w-]+\.json)|img\/[\w./-]+\.(jpe?g|png|webp)|img\/clientes\/[\w-]+\.svg|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
+const RUTA_OK = /^(unidad\/(prompt\.json|(obras|salas|marcas|memorias)\/[\w./-]+\.json)|urbano-pruebas\/(pruebas\.json|(unidades|grupos|clientes|app)\.json|(piezas|reglas|unidades|publicadas|grupos|clientes)\/[\w-]+\.json|biblioteca\/[a-z0-9][\w-]*(\/[\w-]+)*\.md)|img\/[\w./-]+\.(jpe?g|png|webp)|img\/clientes\/[\w-]+\.svg|audio\/[\w./-]+\.(mp3|m4a|ogg|wav))$/;
 
 export default {
   async fetch(req, env, ctx) {
@@ -161,7 +197,7 @@ export default {
         const g = await leerRepo(env, `urbano-pruebas/grupos/${id}.json`, previa ? 5000 : 30000);
         if (!g) return texto('No existe ese grupo', 404);
         const ids = (Array.isArray(g.unidades) ? g.unidades : []).filter(u => ID_UNIDAD.test(String(u)));
-        const unidades = (await Promise.all(ids.map(u => leerUnidad(env, u, previa).catch(() => null)))).filter(Boolean);
+        const unidades = (await Promise.all(ids.map(async u => expandirUnidad(env, await leerUnidad(env, u, previa), previa ? 5000 : 30000).catch(() => null)))).filter(Boolean);
         // La marca es la del cliente del grupo; los grupos de antes, sin cliente, la toman de sus piezas
         const c = 'cliente' in g ? g.cliente : (unidades.find(u => u.cliente && ID_UNIDAD.test(u.cliente)) || {}).cliente;
         const cliente = c ? await leerRepo(env, `urbano-pruebas/clientes/${c}.json`, 30000).catch(() => null) : null;
@@ -197,7 +233,7 @@ export default {
       const q = new URL(req.url).searchParams, id = q.get('id') || '';
       if (!ID_UNIDAD.test(id)) return texto('Unidad no válida', 400);
       let u;
-      try { u = await leerUnidad(env, id, q.get('previa') === '1'); } catch (e) { return texto(e.message, 502); }
+      try { u = await expandirUnidad(env, await leerUnidad(env, id, q.get('previa') === '1'), q.get('previa') === '1' ? 5000 : 30000); } catch (e) { return texto(e.message, 502); }
       if (!u) return texto(q.get('previa') === '1' ? 'No existe esa unidad' : 'Esa unidad no está publicada', 404);
       return new Response(JSON.stringify(u), {headers: {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
     }
@@ -483,7 +519,9 @@ export default {
     if (RAZONES.includes(datos.razonar)) base.reasoning = {effort: datos.razonar};
     else if (datos.razonar !== 'modelo') base.reasoning = {effort: env.RAZONAR || 'none'};
     // Las instrucciones de sistema: la identidad y el contexto de la unidad, tal cual los escribe el panel
-    const instrucciones = typeof datos.instrucciones === 'string' ? datos.instrucciones.trim() : '';
+    // (las citas a la biblioteca, {{biblioteca:…}}, se sustituyen aquí por su texto: el panel manda la unidad tal cual la edita)
+    let instrucciones = typeof datos.instrucciones === 'string' ? datos.instrucciones.trim() : '';
+    try { instrucciones = await expandir(env, instrucciones, datos.previa === true || enPanel ? 5000 : 30000); } catch (e) { return texto(e.message, 502); }
     if (instrucciones) base.instructions = instrucciones;
     if (amplio && typeof datos.temperatura === 'number' && datos.temperatura >= 0 && datos.temperatura <= 2) base.temperature = datos.temperatura;
     const extra = {'X-Modelo': modelo, 'X-Instrucciones': 'si'};
