@@ -49,11 +49,14 @@ body:not(.modo-p) #parrafo{display:none}
 body.modo-a #parrafo span:not(.dicho):not(.ahora){opacity:0}
 #parrafo .dicho{opacity:1}
 #parrafo .ahora{opacity:1;background:color-mix(in srgb,var(--luz) 26%,transparent);border-radius:.2rem;padding:0 .15rem;margin:0 -.15rem}
-#sugs{display:none;gap:.5rem;overflow-x:auto;width:100%;scrollbar-width:none;padding:.1rem 0}
+#sugs{display:none;flex-wrap:wrap;justify-content:center;gap:.45rem;width:100%;padding:.1rem 0}
 body.puede #sugs{display:flex}
 #pie:has(#escribir:not([hidden])) #sugs{display:none!important}
-#sugs::-webkit-scrollbar{display:none}
-#sugs button{flex:none;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.55rem 1rem;white-space:nowrap}
+#sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;line-height:1.25;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.5rem 1rem;animation:sugAparece .7s ease both}
+#sugs button:nth-child(2){animation-delay:.12s}
+#sugs button:nth-child(3){animation-delay:.24s}
+@keyframes sugAparece{from{opacity:0;transform:translateY(.35rem)}}
+@media (prefers-reduced-motion:reduce){#sugs button{animation-duration:.01s}}
 #sugs button:active{background:color-mix(in srgb,var(--tinta) 8%,transparent)}
 #pie{flex:none;padding:.5rem 1.5rem max(1.1rem,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.6rem;align-items:center}
 #estado{font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.68rem;opacity:.6;min-height:1.1rem;text-align:center}
@@ -857,7 +860,7 @@ let temporizadorPensar;
 
 /** Pasa a «pensando» y, al poco, contesta con la respuesta del guion a esa pregunta (o la de pregunta libre). */
 function piensaYResponde(texto){
-  yaHaPreguntado = true;
+  yaHaPreguntado = true; preguntadas.add(texto); pintaSugerencias(null);
   setEstado('piensa');
   const p = GUION.preguntas.find(x => x.q === texto), r = p ? p.r : GUION.libre;
   temporizadorPensar = setTimeout(() => habla([r], null, [CUE_R[0]]), 1400);
@@ -974,8 +977,11 @@ function pintaSelectores(){
 }
 
 /** Botones de preguntas sugeridas: las de la IA o, sin IA, las del guion de prueba. */
+const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
 function pintaSugerencias(lista){
-  $('sugs').replaceChildren(...(lista || (IA.u ? [] : GUION.preguntas.map(p => p.q))).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
+  if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(!lista.length){ preguntadas.clear(); lista = GUION.preguntas.map(p => p.q); } }
+  // Como mucho 3, envueltas (sin deslizar); solo se ven en reposo y aparecen con un fundido al acabar de hablar
+  $('sugs').replaceChildren(...(lista || []).slice(0, 3).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
 }
 
 /** Le hace una pregunta a la unidad (abre = la entrada, que no cuenta como pregunta del visitante). */
@@ -1054,7 +1060,7 @@ async function pideGuia(u, n){
 function nuevaConversacion(){
   if(IA.ctl) IA.ctl.abort(); IA.ctl = null;
   Object.assign(IA, {chat: [], notas: [], pend: '', preguntas: [], nResp: 0, pensando: false, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now())});
-  pintaSugerencias(null);
+  preguntadas.clear(); pintaSugerencias(null);
 }
 
 /* =====================================================================
