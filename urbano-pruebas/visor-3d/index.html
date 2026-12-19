@@ -172,7 +172,6 @@ body.puede #sugs{display:flex}
 <label class="b s" for="file" id="file-t">Elegir modelo 3D (GLB, OBJ o STL)</label>
 <input id="file" type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary" hidden>
 <p id="info" role="status"></p>
-<label class="opc">Texto en pantalla: <select id="subs-ini"><option value="0">No</option><option value="1">Subtítulos</option><option value="2" selected>Párrafo</option></select></label>
 <button id="go" class="b" type="button">Escúchame</button>
 </div>
 <!-- Lo mismo que usa urbano-pruebas para montar las instrucciones y leer las respuestas (AM_UNIDAD) -->
@@ -1109,7 +1108,7 @@ function conectaInterfaz(){
   $('file').addEventListener('change', e => { const f = e.target.files[0]; if(f) cargaArchivo(f); });
 
   $('go').addEventListener('click', () => {
-    setModoTexto(+$('subs-ini').value); $('inicio').hidden = true;
+    $('inicio').hidden = true;
     if(IA.u) preguntaIA(AM_UNIDAD.primerMensaje(), true);   // la entrada la escribe la IA: saludo corto y preguntas
     else habla(MONOLOGO, null, CUE_M);
   });
@@ -1155,7 +1154,8 @@ try{
   iniciaEscena();
   creaBotonesLuz();
   conectaInterfaz();
-  setModoTexto(0); setMovimiento(1); setMaterial(0); setColorOrbe(0);
+  setModoTexto(2); setMovimiento(1);   // texto: párrafo tenue (se cambia en Ajustes)
+  setMaterial(0); setColorOrbe(0);
   aplicaLuz(); setOrbe(1); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
   cargaLista();
