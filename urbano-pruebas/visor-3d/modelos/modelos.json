@@ -1,4 +1,133 @@
 [
-  {"id": "andersen", "nombre": "Hans Christian Andersen", "archivo": "andersen.glb", "unidad": "andersen-original-cuentos", "monologos": ["andersen/monologos.md", "../../biblioteca/andersen/monologos.md"], "pareja": "Pátina verde", "encuadres": {"general": {"z": 1}, "cara": {"z": 3.2, "h": 1.25, "x": 0.05, "libre": 0.4}, "libro": {"z": 3, "h": 0.55, "x": 0.05, "libre": 0.4}, "baston": {"z": 2.6, "h": 0.6, "x": 0.35, "libre": 0.4}, "lejos": {"z": 0.8, "y": 0.7}, "frente": {"z": 2, "h": 1, "y": -0.2, "libre": 0.4}}, "guion": {"saludo": ["Buenas. Siéntate un momento, que en este banco cabe uno más.", "Soy Hans Christian Andersen. Nací en Odense, hijo de un zapatero y de una lavandera, y acabé escribiendo cuentos que hoy se leen en medio mundo.", "Si quieres preguntarme algo, mantén pulsado el botón. O elige una de las preguntas de abajo."], "preguntas": [{"q": "¿Es verdad que te daba miedo el fuego?", "r": "Muchísimo. Viajaba siempre con una cuerda en la maleta, para escapar por la ventana si ardía el hotel. Esa cuerda todavía se guarda en mi museo de Odense."}, {"q": "¿Cómo se te ocurrió lo del emperador desnudo?", "r": "El final lo cambié la víspera de publicarlo. Añadí a un niño que grita que el emperador va desnudo. En el cuento, nadie más se atrevía a decirlo."}, {"q": "¿Qué pasó cuando visitaste a Dickens?", "r": "Fui a su casa para quince días como mucho y me quedé cinco semanas. Después él colgó una nota diciendo que a su familia aquellas semanas le habían parecido siglos. No volvió a escribirme."}], "libre": "Ahora mismo no puedo pensar una respuesta nueva. Prueba con una de las preguntas de abajo."}},
-  {"id": "demeter", "nombre": "Deméter (prueba)", "archivo": "../../../demeter-3d/torch.glb"}
+  {
+    "id": "andersen",
+    "nombre": "Hans Christian Andersen",
+    "archivo": "andersen.glb",
+    "unidad": "andersen-original-cuentos",
+    "monologos": [
+      "andersen/monologos.md",
+      "../../biblioteca/andersen/monologos.md"
+    ],
+    "pareja": "Pátina verde",
+    "encuadres": {
+      "general": {
+        "z": 1
+      },
+      "cara": {
+        "z": 3.2,
+        "h": 1.25,
+        "x": 0.05,
+        "libre": 0.4
+      },
+      "libro": {
+        "z": 3,
+        "h": 0.55,
+        "x": 0.05,
+        "libre": 0.4
+      },
+      "baston": {
+        "z": 2.6,
+        "h": 0.6,
+        "x": 0.35,
+        "libre": 0.4
+      },
+      "lejos": {
+        "z": 0.8,
+        "y": 0.7
+      },
+      "frente": {
+        "z": 2,
+        "h": 1,
+        "y": -0.2,
+        "libre": 0.4
+      }
+    },
+    "guion": {
+      "saludo": [
+        "Buenas. Siéntate un momento, que en este banco cabe uno más.",
+        "Soy Hans Christian Andersen. Nací en Odense, hijo de un zapatero y de una lavandera, y acabé escribiendo cuentos que hoy se leen en medio mundo.",
+        "Si quieres preguntarme algo, mantén pulsado el botón. O elige una de las preguntas de abajo."
+      ],
+      "preguntas": [
+        {
+          "q": "¿Es verdad que te daba miedo el fuego?",
+          "r": "Muchísimo. Viajaba siempre con una cuerda en la maleta, para escapar por la ventana si ardía el hotel. Esa cuerda todavía se guarda en mi museo de Odense."
+        },
+        {
+          "q": "¿Cómo se te ocurrió lo del emperador desnudo?",
+          "r": "El final lo cambié la víspera de publicarlo. Añadí a un niño que grita que el emperador va desnudo. En el cuento, nadie más se atrevía a decirlo."
+        },
+        {
+          "q": "¿Qué pasó cuando visitaste a Dickens?",
+          "r": "Fui a su casa para quince días como mucho y me quedé cinco semanas. Después él colgó una nota diciendo que a su familia aquellas semanas le habían parecido siglos. No volvió a escribirme."
+        }
+      ],
+      "libre": "Ahora mismo no puedo pensar una respuesta nueva. Prueba con una de las preguntas de abajo."
+    }
+  },
+  {
+    "id": "maman",
+    "nombre": "Maman",
+    "archivo": "maman/maman.png",
+    "monologos": [
+      "maman/monologos.md"
+    ],
+    "modo": 1,
+    "voz": {
+      "voz": "gemini:Sulafat",
+      "estilo": "Mujer madura, voz grave, pausada y cálida, con un punto de ironía; castellano de España."
+    },
+    "pareja": "Siena y avena",
+    "encuadres": {
+      "general": {
+        "z": 1
+      },
+      "saco": {
+        "z": 2.4,
+        "h": 0.2,
+        "libre": 0.4
+      },
+      "patas": {
+        "z": 1.7,
+        "h": -0.55,
+        "x": -0.45,
+        "libre": 0.4
+      },
+      "cuerpo": {
+        "z": 2,
+        "h": 0.45,
+        "libre": 0.4
+      },
+      "lejos": {
+        "z": 0.85
+      }
+    },
+    "guion": {
+      "saludo": [
+        "Hola. No te asustes, que no muerdo.",
+        "Me llamo Maman, que en francés quiere decir mamá. Louise Bourgeois me hizo pensando en la suya.",
+        "Si quieres preguntarme algo, mantén pulsado el botón. O elige una de las preguntas de abajo."
+      ],
+      "preguntas": [
+        {
+          "q": "¿Por qué una araña?",
+          "r": "Porque Louise veía a su madre como una araña: tejedora, lista, protectora y útil. Decía que yo soy una oda a ella, que fue su mejor amiga."
+        },
+        {
+          "q": "¿Qué llevas en el saco?",
+          "r": "Huevos de mármol, en un saco bajo el vientre. Son lo que una madre lleva consigo a todas partes: lo que ha creado y protege."
+        },
+        {
+          "q": "¿De qué estás hecha y cuánto mides?",
+          "r": "De bronce, acero inoxidable y mármol, y mido casi nueve metros de alto. Louise me ideó en 1999 para la Tate Modern de Londres, y de mí se hicieron varias copias. Esta vive junto al Guggenheim de Bilbao."
+        }
+      ],
+      "libre": "Ahora mismo no puedo pensar una respuesta nueva. Prueba con una de las preguntas de abajo."
+    }
+  },
+  {
+    "id": "demeter",
+    "nombre": "Deméter (prueba)",
+    "archivo": "../../../demeter-3d/torch.glb"
+  }
 ]
