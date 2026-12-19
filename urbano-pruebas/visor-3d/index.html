@@ -35,11 +35,13 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 /* El lienzo sube por detrás de la barra superior (JS ajusta top) para que el zoom no corte la estatua */
 #lienzo{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden}
 body.sin-texto #escena{flex:1 1 auto;height:auto;min-height:0}
+/* Con subtítulos (una o dos líneas) la escultura se queda con más alto: ~62 % de la pantalla en vez del 50 % */
+body.modo-s #escena{height:calc(62dvh - 3.5rem)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
 #cuenco{position:absolute;z-index:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px rgba(45,42,39,.10),0 0 0 1px var(--linea),0 0 0 7px rgba(45,42,39,.04)}
 #texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding-top:.75rem}
 body.sin-texto #texto{display:none}
-#sub{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(1.55rem,6.6vw,1.85rem);font-style:italic;line-height:1.35;text-wrap:balance}
+#sub{height:100%;display:flex;align-items:flex-start;justify-content:center;padding-top:.35rem;box-sizing:border-box;text-align:center;font-size:clamp(1.35rem,5.8vw,1.65rem);font-style:italic;line-height:1.35;text-wrap:balance}
 .sin-subs #sub{display:none}
 #parrafo{height:100%;overflow-y:auto;font-size:clamp(1.5rem,6.6vw,1.7rem);line-height:1.5;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);padding:.4rem 0}
 #parrafo::-webkit-scrollbar{display:none}
@@ -53,6 +55,7 @@ body.modo-a #parrafo span:not(.dicho):not(.ahora){opacity:0}
 body.puede #sugs{display:flex}
 #pie:has(#escribir:not([hidden])) #sugs{display:none!important}
 #sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;line-height:1.25;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.5rem 1rem;animation:sugAparece .7s ease both}
+#sugs:has(button:only-child)::before{content:"Puedes preguntarme";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
 #sugs button:nth-child(2){animation-delay:.12s}
 #sugs button:nth-child(3){animation-delay:.24s}
 @keyframes sugAparece{from{opacity:0;transform:translateY(.35rem)}}
@@ -668,10 +671,36 @@ function frame(now){
   const distBase = Math.max(3.8, 1.45 / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.2)));
   const distancia = distBase / (zoom * (1 + (cue.z - 1) * auto));
   camera.position.set(0, sueloY + .35 + cue.h * auto, distancia);
-  camera.lookAt(0, sueloY * .2 + .2 + cue.h * auto, 0);
+  const mira = sueloY * .2 + .2 + cue.h * auto;
+  camera.lookAt(0, mira, 0);
+  const distFinal = distancia * cabeEnPantalla(distancia, mira);
 
-  actualizaOrbe(dt, distancia);
+  actualizaOrbe(dt, distFinal);
   renderer.render(scene, camera);
+}
+
+/** Con zoom (gesto o movimiento de cámara) la escultura no puede salirse por los lados ni pisar la línea:
+    si alguna esquina de su caja se sale del lienzo, la cámara se aleja lo justo. Devuelve el factor aplicado. */
+const cajaModelo = new THREE.Box3(), esquina = new THREE.Vector3();
+function cabeEnPantalla(d0, mira){
+  if(!modelo) return 1;
+  pivote.updateMatrixWorld(true); cajaModelo.setFromObject(modelo);
+  const sale = d => {   // ¿alguna esquina se sale por los lados o por debajo de la línea? (arriba puede pasar tras la barra)
+    camera.position.z = d; camera.lookAt(0, mira, 0); camera.updateMatrixWorld();
+    for(let k = 0; k < 8; k++){
+      esquina.set(k & 1 ? cajaModelo.max.x : cajaModelo.min.x, k & 2 ? cajaModelo.max.y : cajaModelo.min.y, k & 4 ? cajaModelo.max.z : cajaModelo.min.z);
+      if(camera.position.z - esquina.z < .2) return true;
+      esquina.project(camera);
+      if(Math.abs(esquina.x) > .96 || esquina.y < -.97) return true;
+    }
+    return false;
+  };
+  if(!sale(d0)) return 1;
+  let lo = d0, hi = d0 * 1.5;
+  for(let n = 0; n < 6 && sale(hi); n++){ lo = hi; hi *= 1.5; }
+  for(let n = 0; n < 8; n++){ const m = (lo + hi) / 2; if(sale(m)) lo = m; else hi = m; }
+  sale(hi);
+  return hi / d0;
 }
 
 /* =====================================================================
@@ -701,7 +730,7 @@ let palabras = [], ultimaPalabra = -1;   // palabras: [{s: posición en el texto
 function setModoTexto(m){
   modoTexto = m; marcaSegmento('#seg-txt', m);
   const cl = document.body.classList;
-  cl.toggle('sin-texto', m === 0); cl.toggle('sin-subs', m !== 1); cl.toggle('modo-p', m >= 2); cl.toggle('modo-a', m === 3);
+  cl.toggle('sin-texto', m === 0); cl.toggle('sin-subs', m !== 1); cl.toggle('modo-s', m === 1); cl.toggle('modo-p', m >= 2); cl.toggle('modo-a', m === 3);
 }
 
 function muestraSubtitulo(t){ subtitulo.textContent = t; }
@@ -726,16 +755,33 @@ function resaltaPalabra(j){
 
 function palabraEnPosicion(pos){ let j = -1; for(let i = 0; i < palabras.length; i++){ if(palabras[i].s <= pos) j = i; else break; } return j; }
 
-/** Parte una frase en trozos de ~38 caracteres para los subtítulos. i = posición de inicio. */
+/** Parte el texto en subtítulos de hasta ~72 caracteres (unas dos líneas) por frases:
+    corta en puntos, comas y pausas; solo si una frase no cabe, la parte en trozos parecidos.
+    i = posición de inicio de cada trozo en el texto. */
 function trozosSubtitulo(f){
-  const o = []; let c = '', i = 0, pos = 0;
-  f.split(' ').forEach(w => {
-    if(c && (c + ' ' + w).length > 38){ o.push({t: c, i}); c = w; i = pos; }
-    else { if(!c) i = pos; c = c ? c + ' ' + w : w; }
-    pos += w.length + 1;
+  const MAX = 72, palabras = [...String(f).matchAll(/\S+/g)].map(m => ({w: m[0], i: m.index}));
+  const largo = ws => ws.reduce((a, p) => a + p.w.length + 1, -1);
+  const pausa = w => /[.,;:?!…»)—]$/.test(w), finFrase = w => /[.?!…]["»)]?$/.test(w);
+  // Incisos: de pausa a pausa
+  const incisos = []; let c = [];
+  palabras.forEach(p => { c.push(p); if(pausa(p.w)){ incisos.push(c); c = []; } });
+  if(c.length) incisos.push(c);
+  // Los que no caben, en n trozos de largo parecido
+  const piezas = [];
+  incisos.forEach(ws => {
+    const n = Math.ceil(largo(ws) / MAX); if(n <= 1){ piezas.push(ws); return; }
+    const objetivo = largo(ws) / n; let t = [];
+    ws.forEach(p => { if(t.length && largo(t.concat(p)) > objetivo * 1.1 && piezas.length < 1e4){ piezas.push(t); t = []; } t.push(p); });
+    if(t.length) piezas.push(t);
   });
-  if(c) o.push({t: c, i});
-  return o;
+  // Se juntan mientras quepan; tras un punto se empieza subtítulo nuevo si el actual ya dice algo
+  const o = []; c = [];
+  piezas.forEach(ws => {
+    if(c.length && (largo(c.concat(ws)) > MAX || (finFrase(c[c.length - 1].w) && largo(c) >= 28))){ o.push(c); c = []; }
+    c = c.concat(ws);
+  });
+  if(c.length) o.push(c);
+  return o.map(ws => ({t: ws.map(p => p.w).join(' '), i: ws[0].i}));
 }
 
 /* =====================================================================
@@ -992,7 +1038,7 @@ function pintaSelectores(){
 /** Botones de preguntas sugeridas: las de la IA o, sin IA, las del guion de prueba. */
 const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
 function pintaSugerencias(lista){
-  if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(!lista.length){ preguntadas.clear(); lista = GUION.preguntas.map(p => p.q); } }
+  if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(lista.length < 2){ const ultima = [...preguntadas].pop(); preguntadas.clear(); if(ultima) preguntadas.add(ultima); lista = GUION.preguntas.map(p => p.q).filter(q => q !== ultima); } }
   // Como mucho 3, envueltas (sin deslizar); solo se ven en reposo y aparecen con un fundido al acabar de hablar
   $('sugs').replaceChildren(...(lista || []).slice(0, 3).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
 }
