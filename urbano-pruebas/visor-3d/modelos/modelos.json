@@ -1,4 +1,4 @@
 [
-  {"id": "andersen", "nombre": "Hans Christian Andersen", "archivo": "andersen.glb"},
+  {"id": "andersen", "nombre": "Hans Christian Andersen", "archivo": "andersen.glb", "unidad": "andersen-original-cuentos"},
   {"id": "demeter", "nombre": "Deméter (prueba)", "archivo": "../../../demeter-3d/torch.glb"}
 ]

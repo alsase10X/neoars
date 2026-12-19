@@ -143,6 +143,8 @@ body.puede #sugs{display:flex}
 <div class="fondo" id="cierra"></div>
 <div class="panel" role="dialog" aria-label="Ajustes">
 <h2>Ajustes</h2>
+<div class="fila" id="fila-piensa" hidden><span>Quién piensa</span><div class="segs" id="seg-piensa"></div></div>
+<div class="fila" id="fila-guia" hidden><span>Quién guía (preguntas sugeridas)</span><div class="segs" id="seg-guia"></div></div>
 <div class="fila"><span>Texto en pantalla</span><div class="segs" id="seg-txt"><button type="button" data-v="0">No</button><button type="button" data-v="1">Subtítulos</button><button type="button" data-v="2">Párrafo tenue</button><button type="button" data-v="3">Párrafo que aparece</button></div></div>
 <div class="fila"><span>Color de la luz</span><div class="segs" id="luces"></div></div>
 <div class="fila"><span>Orbe</span><div class="segs" id="seg-orbe"><button type="button" data-v="1">Orbe</button><button type="button" data-v="0">Sin orbe</button></div></div>
@@ -164,8 +166,8 @@ body.puede #sugs{display:flex}
 </div>
 </div>
 <div id="inicio">
-<h1><em>Maman</em> te habla</h1>
-<p>Voz imaginada de la escultura, hecha con IA. Prueba de visor 3D.</p>
+<h1><em id="nombre-pieza">Maman</em> te habla</h1>
+<p id="intro">Voz imaginada de la escultura, hecha con IA. Prueba de visor 3D.</p>
 <label class="opc" id="fila-lista" hidden>Escultura: <select id="lista-modelos"></select></label>
 <label class="b s" for="file" id="file-t">Elegir modelo 3D (GLB, OBJ o STL)</label>
 <input id="file" type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary" hidden>
@@ -173,6 +175,8 @@ body.puede #sugs{display:flex}
 <label class="opc">Texto en pantalla: <select id="subs-ini"><option value="0">No</option><option value="1">Subtítulos</option><option value="2" selected>Párrafo</option></select></label>
 <button id="go" class="b" type="button">Escúchame</button>
 </div>
+<!-- Lo mismo que usa urbano-pruebas para montar las instrucciones y leer las respuestas (AM_UNIDAD) -->
+<script src="../comun/unidad.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -592,7 +596,12 @@ async function cargaLista(){
   if(!Array.isArray(lista) || !lista.length) return;
   const sel = $('lista-modelos'), base = new URL('modelos/', location.href);
   lista.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.nombre; sel.appendChild(o); });
-  const elige = id => { const m = lista.find(x => x.id === id) || lista[0]; sel.value = m.id; cargaModelo(new URL(m.archivo, base).href, m.archivo); };
+  const elige = id => {
+    const m = lista.find(x => x.id === id) || lista[0]; sel.value = m.id;
+    cargaModelo(new URL(m.archivo, base).href, m.archivo);
+    $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
+    nuevaConversacion(); cargaUnidad(new URLSearchParams(location.search).get('unidad') || m.unidad);
+  };
   sel.addEventListener('change', () => elige(sel.value));
   $('fila-lista').hidden = false; $('file-t').textContent = 'Otro modelo desde el móvil';
   elige(new URLSearchParams(location.search).get('modelo'));
@@ -719,6 +728,41 @@ let frasesActuales = [], cuesActuales = [], fraseActual = 0, frasesPendientes = 
 
 function limpiaTemporizadores(){ clearTimeout(temporizador); temporizadores.forEach(clearTimeout); temporizadores = []; }
 
+let audioActual = null, alTerminarAudio = null;   // voz de la unidad (Worker /voz) que suena ahora
+
+/** Dice las frases con un audio ya preparado (la voz de la unidad), marcando el texto según avanza. */
+function hablaConAudio(frases, alTerminar, audio){
+  frasesActuales = frases; cuesActuales = [CUE_R[0]]; fraseActual = 0; pausado = false;
+  audioActual = audio; alTerminarAudio = alTerminar;
+  if(modoTexto >= 2) armaParrafo(frases);
+  audio.onended = () => {
+    if(audioActual !== audio) return;
+    audioActual = null; turno++; cueObjetivo = {...SIN_CUE}; setEstado('reposo'); muestraSubtitulo('');
+    palabras.forEach(w => { w.el.className = 'dicho'; });
+    alTerminar && alTerminar();
+  };
+  sigueAudio();
+}
+function sigueAudio(){
+  const audio = audioActual, miTurno = ++turno, todo = frasesActuales.join(' '), trozos = trozosSubtitulo(todo);
+  pausado = false; setEstado('habla'); cueObjetivo = {...SIN_CUE, ...CUE_R[0]};
+  let ultimoPulso = 0;
+  const paso = ahora => {
+    if(miTurno !== turno || audioActual !== audio) return;
+    if(audio.duration > 0){
+      const pos = audio.currentTime / audio.duration * todo.length;
+      if(modoTexto === 1){ const c = trozos.slice().reverse().find(x => x.i <= pos); if(c && subtitulo.textContent !== c.t) muestraSubtitulo(c.t); }
+      else if(modoTexto >= 2){ const j = palabraEnPosicion(pos); if(j >= 0) resaltaPalabra(j); }
+    }
+    if(ahora - ultimoPulso > 180 + Math.random() * 160){ pulso = 1; ultimoPulso = ahora; }
+    requestAnimationFrame(paso);
+  };
+  audio.play().then(() => requestAnimationFrame(paso)).catch(() => {
+    // El navegador no deja sonar el audio: se lee con la voz del móvil
+    if(audioActual !== audio) return; audioActual = null; habla(frasesActuales, alTerminarAudio, [CUE_R[0]]);
+  });
+}
+
 /** Dice las frases una a una, moviendo la cámara con su cue y marcando el texto. */
 function habla(frases, alTerminar, cues){
   const miTurno = ++turno;
@@ -765,12 +809,17 @@ function habla(frases, alTerminar, cues){
 /** Para la voz y borra el texto. */
 function calla(){
   cueObjetivo = {...SIN_CUE}; turno++; pausado = false;
+  if(audioActual){ audioActual.pause(); audioActual = null; }
   limpiaTemporizadores(); muestraSubtitulo(''); limpiaParrafo();
   if(hayVoz) speechSynthesis.cancel();
 }
 
 function pausa(){
   if(estado !== 'habla') return;
+  if(audioActual){
+    audioActual.pause(); turno++; cueObjetivo = {...SIN_CUE}; pausado = true; setEstado('reposo');
+    $('estado').textContent = 'En pausa · toca la escultura para seguir'; return;
+  }
   frasesPendientes = frasesActuales.slice(Math.max(0, fraseActual - 1));
   cuesPendientes = cuesActuales.slice(Math.max(0, fraseActual - 1));
   cueObjetivo = {...SIN_CUE}; turno++; limpiaTemporizadores();
@@ -780,6 +829,7 @@ function pausa(){
 }
 function reanuda(){
   if(!pausado) return;
+  if(audioActual){ sigueAudio(); return; }
   const r = frasesPendientes; pausado = false;
   habla(r.length ? r : frasesActuales, null, r.length ? cuesPendientes : cuesActuales);
 }
@@ -808,19 +858,43 @@ function pregunta(){ calla(); clearTimeout(temporizadorPensar); piensaYResponde(
    ===================================================================== */
 let pulsando = false, inicioPulsacion = 0;
 
+const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+let reconocedor = null, oido = '';
+
 function empiezaEscucha(){
   if(pulsando || !$('inicio').hidden) return;
+  if(IA.u && !Reconocedor){ $('estado').textContent = 'Este navegador no entiende la voz: escribe la pregunta'; $('teclado').click(); return; }
+  if(IA.u && IA.pensando) return;
   pulsando = true; inicioPulsacion = Date.now();
   calla(); clearTimeout(temporizadorPensar); setEstado('escucha');
   if(navigator.vibrate) navigator.vibrate(15);
+  if(IA.u){
+    oido = ''; reconocedor = new Reconocedor();
+    reconocedor.lang = 'es-ES'; reconocedor.interimResults = true; reconocedor.continuous = true;
+    reconocedor.onresult = e => { oido = [...e.results].map(r => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if(oido && estado === 'escucha') $('estado').textContent = '«' + oido + '»'; };
+    reconocedor.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') $('estado').textContent = 'Sin permiso para el micrófono: escribe la pregunta'; };
+    try{ reconocedor.start(); }catch(e){}
+  }
 }
 function terminaEscucha(cancelado){
   if(!pulsando) return; pulsando = false;
+  const rec = reconocedor; reconocedor = null;
   if(cancelado || Date.now() - inicioPulsacion < 600){
+    if(rec) try{ rec.abort(); }catch(e){}
     setEstado('reposo'); $('estado').textContent = 'Mantén pulsado mientras hablas';
     temporizadorPensar = setTimeout(() => setEstado('reposo'), 1800); return;
   }
-  piensaYResponde();
+  if(!IA.u){ piensaYResponde(); return; }
+  // Con IA: se espera a que el reconocedor dé lo último que ha oído
+  setEstado('piensa');
+  let hecho = false;
+  const envia = () => {
+    if(hecho) return; hecho = true;
+    if(oido) preguntaIA(oido);
+    else { setEstado('reposo'); $('estado').textContent = 'No te he oído. Prueba otra vez o escribe'; }
+  };
+  if(rec){ rec.onend = envia; try{ rec.stop(); }catch(e){ envia(); } setTimeout(envia, 2500); }
+  else envia();
 }
 
 const ptt = $('ptt');
@@ -828,6 +902,143 @@ ptt.addEventListener('pointerdown', e => { e.preventDefault(); try{ ptt.setPoint
 ptt.addEventListener('pointerup', () => terminaEscucha(false));
 ptt.addEventListener('pointercancel', () => terminaEscucha(true));
 ptt.addEventListener('contextmenu', e => e.preventDefault());
+
+/* =====================================================================
+   12b. La IA: la unidad de urbano-pruebas (mismo Worker, mismas instrucciones, mismo historial)
+   ===================================================================== */
+const API = 'https://artmedium-ia.alberto-studio76.workers.dev';
+const IA = {u: null, base: null, chat: [], notas: [], pend: '', preguntas: [], nResp: 0, pensando: false, ctl: null,
+            conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now())};
+const guarda = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+const lee = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+
+async function leeUnidad(id){
+  const r = await fetch(`${API}/unidad?id=${encodeURIComponent(id)}`, {cache: 'no-store'});
+  if(!r.ok) throw new Error('unidad ' + r.status);
+  return r.json();
+}
+
+/** Carga la unidad de la escultura (o ninguna: guion de prueba). Con variantes, la elegida antes en este móvil. */
+async function cargaUnidad(id){
+  IA.u = IA.base = null; pintaSugerencias(null); $('fila-piensa').hidden = $('fila-guia').hidden = true;
+  if(!id || !window.AM_UNIDAD) return;
+  $('go').disabled = true;
+  try{
+    const base = await leeUnidad(id); IA.base = base;
+    const vars = variantesDe(base), elegida = lee('visor.piensa.' + base.id);
+    IA.u = elegida && elegida !== base.id && vars.some(v => v.id === elegida) ? await leeUnidad(elegida).catch(() => base) : base;
+    pintaSelectores();
+    $('intro').textContent = 'Voz imaginada de la estatua, hecha con IA. Mantén pulsado el botón para preguntarle.';
+    pintaSugerencias(null);
+  }catch(e){ IA.u = null; $('info').textContent = 'No he podido cargar su voz: se usa el guion de prueba.'; }
+  $('go').disabled = false;
+}
+const variantesDe = u => Array.isArray(u && u.variantes) ? u.variantes.filter(v => v && v.id) : [];
+const guiasDe = u => Array.isArray(u && u.guias) ? u.guias.filter(g => g && typeof g.modelo === 'string') : [];
+const guiaElegida = () => { const gs = guiasDe(IA.u), v = lee('visor.guia.' + IA.base.id); return (gs.find(g => g.modelo === v) || gs[0] || {}).modelo || null; };
+
+/** «Quién piensa» (variantes: la misma pieza con otro modelo) y «Quién guía» (modelo de las preguntas sugeridas). */
+function pintaSelectores(){
+  const vars = variantesDe(IA.base), gs = guiasDe(IA.u);
+  const botones = (lista, txt) => lista.map((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = i; b.textContent = txt(x); return b; });
+  $('seg-piensa').replaceChildren(...botones(vars, v => v.nombre + (v.desc ? ' · ' + v.desc : '')));
+  $('seg-guia').replaceChildren(...botones(gs, g => g.nombre + (g.desc ? ' · ' + g.desc : '')));
+  $('fila-piensa').hidden = vars.length < 2; $('fila-guia').hidden = gs.length < 2;
+  marcaSegmento('#seg-piensa', vars.findIndex(v => v.id === IA.u.id));
+  marcaSegmento('#seg-guia', gs.findIndex(g => g.modelo === guiaElegida()));
+  alPulsarSegmento('#seg-piensa', async i => {
+    const v = vars[i]; if(!v || v.id === IA.u.id) return;
+    guarda('visor.piensa.' + IA.base.id, v.id);
+    try{ IA.u = v.id === IA.base.id ? IA.base : await leeUnidad(v.id); }catch(e){ return; }
+    marcaSegmento('#seg-piensa', i);   // la conversación sigue: solo cambia quién responde
+  });
+  alPulsarSegmento('#seg-guia', i => { guarda('visor.guia.' + IA.base.id, gs[i].modelo); marcaSegmento('#seg-guia', i); });
+}
+
+/** Botones de preguntas sugeridas: las de la IA o, sin IA, las del guion de prueba. */
+const SUG_PRUEBA = ['¿Por qué eres una araña?', '¿Qué significa tu nombre, Maman?', '¿De qué estás hecha y cuánto mides?'];
+function pintaSugerencias(lista){
+  $('sugs').replaceChildren(...(lista || (IA.u ? [] : SUG_PRUEBA)).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
+}
+
+/** Le hace una pregunta a la unidad (abre = la entrada, que no cuenta como pregunta del visitante). */
+async function preguntaIA(q, abre = false){
+  q = String(q).replace(/\s+/g, ' ').trim().slice(0, 300); if(!q || !IA.u) return;
+  if(!abre) yaHaPreguntado = true;
+  if(IA.ctl) IA.ctl.abort();
+  calla(); clearTimeout(temporizadorPensar); pintaSugerencias([]);
+  IA.pensando = true; setEstado('piensa');
+  const u = IA.u, ctl = IA.ctl = new AbortController(), pend = u.sugerencias_modo === 'guia' ? IA.pend : '';
+  const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
+    instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}) + (pend ? AM_UNIDAD.INYECCION_GUIA(pend) : ''),
+    input: [...IA.chat, {role: 'user', content: q}]};
+  const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;
+  let texto;
+  try{
+    const r = await fetch(API + '/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo), signal: ctl.signal});
+    texto = await r.text(); if(!r.ok) throw new Error(texto);
+  }catch(e){
+    if(e && e.name === 'AbortError') return;
+    IA.pensando = false; IA.ctl = null; setEstado('reposo'); $('estado').textContent = 'No he podido responder. Prueba otra vez'; pintaSugerencias(IA.preguntas); return;
+  }
+  if(IA.ctl !== ctl) return; IA.ctl = null;
+  const sep = AM_UNIDAD.separarPreguntas(texto);
+  const partes = AM_UNIDAD.textoParaVer(sep.texto).split(/\n+/).map(t => t.trim()).filter(Boolean);
+  const cuento = AM_UNIDAD.cuentoDe(u, sep.texto);
+  if(!partes.length && !cuento){ IA.pensando = false; setEstado('reposo'); $('estado').textContent = 'No he sabido contestar a eso. Pregúntalo de otra manera'; return; }
+  IA.chat.push({role: 'user', content: q}, {role: 'assistant', content: sep.texto});
+  const n = ++IA.nResp, conGuia = u.sugerencias && u.sugerencias_modo === 'guia';
+  IA.preguntas = conGuia ? [] : sep.preguntas; if(conGuia) IA.pend = '';
+  const alTerminar = cuento ? () => cuentaCuento(cuento) : null;
+  await diLaRespuesta(partes.length ? partes : ['…'], AM_UNIDAD.textoParaVoz(u, sep.texto), alTerminar);
+  pintaSugerencias(IA.preguntas);
+  if(conGuia) pideGuia(u, n);
+}
+
+/** Dice la respuesta con la voz de la unidad (Worker /voz); si no hay o falla, con la del móvil. */
+async function diLaRespuesta(frases, textoVoz, alTerminar){
+  const v = window.AM_UNIDAD && IA.u ? AM_UNIDAD.vozDe(IA.u) : null;
+  let audio = null;
+  if(v && !silenciado){
+    try{
+      const r = await fetch(API + '/voz', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto: textoVoz, voz: v.voz, estilo: v.estilo, modelo: v.modelo})});
+      if(r.ok){ audio = new Audio(URL.createObjectURL(await r.blob())); }
+    }catch(e){}
+  }
+  IA.pensando = false;
+  if(estado !== 'piensa') return;   // se ha pulsado otra cosa mientras llegaba
+  if(audio) hablaConAudio(frases, alTerminar, audio);
+  else habla(frases, alTerminar, [CUE_R[0]]);
+}
+
+/** La unidad ha decidido contar uno de sus cuentos: se lee después de lo que ha dicho y luego se le avisa. */
+function cuentaCuento(c){
+  const partes = String(c.texto || '').split(/\n+/).map(t => t.trim()).filter(Boolean);
+  if(!partes.length) return;
+  setEstado('piensa');
+  diLaRespuesta(partes, partes.join('\n'), () => preguntaIA(AM_UNIDAD.AVISO_CUENTO(c, true), true));
+}
+
+/** La guía: lee la conversación y devuelve las preguntas sugeridas y lo pendiente (como en urbano-pruebas). */
+async function pideGuia(u, n){
+  const p = AM_UNIDAD.peticionGuia(u, IA.chat, IA.notas);
+  const cuerpo = {unidad: u.id, sugerencias: true, registro: {conversacion: IA.conversacion, tipo: 'guia'}, instrucciones: p.instrucciones, input: p.input};
+  const gm = guiaElegida(); if(gm) cuerpo.guia_modelo = gm;
+  try{
+    const r = await fetch(API + '/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)});
+    if(!r.ok) return;
+    const g = AM_UNIDAD.leerGuia(await r.text());
+    IA.notas.push(...g.pendiente);
+    if(IA.nResp !== n) return;
+    IA.pend = g.pendiente.join('\n'); IA.preguntas = g.preguntas; pintaSugerencias(IA.preguntas);
+  }catch(e){}
+}
+
+function nuevaConversacion(){
+  if(IA.ctl) IA.ctl.abort(); IA.ctl = null;
+  Object.assign(IA, {chat: [], notas: [], pend: '', preguntas: [], nResp: 0, pensando: false, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now())});
+  pintaSugerencias(null);
+}
 
 /* =====================================================================
    13. Gestos sobre la escultura: girar, pellizcar, tocar (pausa) y doble toque (reencuadre)
@@ -897,13 +1108,20 @@ function conectaInterfaz(){
   $('orient').addEventListener('click', () => { orientacion = (orientacion + 1) % ORIENTACIONES.length; aplicaOrientacion(); });
   $('file').addEventListener('change', e => { const f = e.target.files[0]; if(f) cargaArchivo(f); });
 
-  $('go').addEventListener('click', () => { setModoTexto(+$('subs-ini').value); $('inicio').hidden = true; habla(MONOLOGO, null, CUE_M); });
+  $('go').addEventListener('click', () => {
+    setModoTexto(+$('subs-ini').value); $('inicio').hidden = true;
+    if(IA.u) preguntaIA(AM_UNIDAD.primerMensaje(), true);   // la entrada la escribe la IA: saludo corto y preguntas
+    else habla(MONOLOGO, null, CUE_M);
+  });
 
   // Escribir en vez de hablar
   $('teclado').addEventListener('click', () => { $('controles').hidden = true; $('escribir').hidden = false; $('q').focus(); });
   $('voz').addEventListener('click', () => { $('escribir').hidden = true; $('controles').hidden = false; });
-  $('escribir').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q || estado === 'piensa') return; $('q').value = ''; pregunta(); });
-  $$('#sugs button').forEach(b => b.addEventListener('click', () => { if(estado === 'piensa' || estado === 'escucha') return; pregunta(); }));
+  $('escribir').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q || estado === 'piensa') return; $('q').value = ''; IA.u ? preguntaIA(q) : pregunta(); });
+  $('sugs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b || estado === 'piensa' || estado === 'escucha') return;
+    IA.u ? preguntaIA(b.textContent) : pregunta();
+  });
 
   $('mudo').addEventListener('click', () => {
     silenciado = !silenciado;
@@ -918,7 +1136,7 @@ function conectaInterfaz(){
   $('cierra2').addEventListener('click', () => salida(false));
   $('sigo').addEventListener('click', () => salida(false));
   $('termino').addEventListener('click', () => {
-    salida(false); calla(); clearTimeout(temporizadorPensar); pulsando = false; setEstado('reposo');
+    salida(false); calla(); clearTimeout(temporizadorPensar); pulsando = false; nuevaConversacion(); setEstado('reposo');
     $('escribir').hidden = true; $('controles').hidden = false;
     $('info').textContent = 'Gracias por escuchar.'; $('inicio').hidden = false;
   });
