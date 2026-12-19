@@ -56,6 +56,8 @@ body.puede #sugs{display:flex}
 #pie:has(#escribir:not([hidden])) #sugs{display:none!important}
 #sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;line-height:1.25;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.5rem 1rem;animation:sugAparece .7s ease both}
 #sugs:has(button:only-child)::before{content:"Puedes preguntarme";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
+body.monologo #ptt,body.monologo #teclado{display:none}
+body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
 #sugs button:nth-child(2){animation-delay:.12s}
 #sugs button:nth-child(3){animation-delay:.24s}
 @keyframes sugAparece{from{opacity:0;transform:translateY(.35rem)}}
@@ -149,6 +151,7 @@ body.puede #sugs{display:flex}
 <div class="fondo" id="cierra"></div>
 <div class="panel" role="dialog" aria-label="Ajustes">
 <h2>Ajustes</h2>
+<div class="fila" id="fila-modo" hidden><span>Modo de la estatua</span><div class="segs" id="seg-modo"><button type="button" data-v="0">Conversación</button><button type="button" data-v="1">Monólogo</button></div></div>
 <div class="fila" id="fila-piensa" hidden><span>Quién piensa</span><div class="segs" id="seg-piensa"></div></div>
 <div class="fila" id="fila-guia" hidden><span>Quién guía (preguntas sugeridas)</span><div class="segs" id="seg-guia"></div></div>
 <div class="fila"><span>Texto en pantalla</span><div class="segs" id="seg-txt"><button type="button" data-v="0">No</button><button type="button" data-v="1">Subtítulos</button><button type="button" data-v="2">Párrafo tenue</button><button type="button" data-v="3">Párrafo que aparece</button></div></div>
@@ -621,6 +624,7 @@ async function cargaLista(){
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
     nuevaConversacion(); cargaUnidad(new URLSearchParams(location.search).get('unidad') || m.unidad);
+    cargaMonologos(m.monologos ? new URL(m.monologos, base).href : null);
   };
   sel.addEventListener('change', () => elige(sel.value));
   $('fila-lista').hidden = false; $('file-t').textContent = 'Otro modelo desde el móvil';
@@ -1036,8 +1040,41 @@ function pintaSelectores(){
 }
 
 /** Botones de preguntas sugeridas: las de la IA o, sin IA, las del guion de prueba. */
+/* ---- Modo monólogo: la estatua dice uno de sus monólogos (biblioteca/<personaje>/monologos.md, «## Título» + párrafos) ---- */
+let modoPieza = 0, MONOLOGOS = [];   // 0 = conversación, 1 = monólogo
+const oidos = new Set();
+async function cargaMonologos(url){
+  MONOLOGOS = []; oidos.clear();
+  if(url){
+    try{
+      const r = await fetch(url, {cache: 'no-cache'});
+      if(r.ok) MONOLOGOS = (await r.text()).split(/^##\s+/m).slice(1).map(b => {
+        const [titulo, ...resto] = b.split('\n');
+        return {titulo: titulo.trim(), partes: resto.join('\n').split(/\n\s*\n/).map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean)};
+      }).filter(m => m.titulo && m.partes.length);
+    }catch(e){}
+  }
+  $('fila-modo').hidden = !MONOLOGOS.length;
+  setModoPieza(MONOLOGOS.length ? +(localStorage.getItem('visor.modo') || 0) : 0, true);
+}
+function setModoPieza(v, alCargar){
+  modoPieza = v; marcaSegmento('#seg-modo', v); document.body.classList.toggle('monologo', v === 1);
+  if(!alCargar){ try{ localStorage.setItem('visor.modo', String(v)); }catch(e){} }
+  if(!alCargar && $('inicio').hidden){ if(IA.ctl) IA.ctl.abort(); IA.pensando = false; calla(); clearTimeout(temporizadorPensar); setEstado('reposo'); }
+  pintaSugerencias(v === 1 ? null : IA.preguntas.length ? IA.preguntas : null);
+}
+function recitaMonologo(titulo){
+  const m = MONOLOGOS.find(x => x.titulo === titulo) || MONOLOGOS.find(x => !oidos.has(x.titulo)) || MONOLOGOS[0]; if(!m) return;
+  oidos.add(m.titulo); if(oidos.size >= MONOLOGOS.length) { oidos.clear(); oidos.add(m.titulo); }
+  if(IA.ctl) IA.ctl.abort(); IA.pensando = false;
+  calla(); clearTimeout(temporizadorPensar); yaHaPreguntado = true; pintaSugerencias(null);
+  setEstado('piensa');
+  diLaRespuesta(m.partes, m.partes.join('\n'), null);
+}
+
 const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
 function pintaSugerencias(lista){
+  if(modoPieza === 1) lista = MONOLOGOS.map(m => m.titulo).filter(t => !oidos.has(t));
   if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(lista.length < 2){ const ultima = [...preguntadas].pop(); preguntadas.clear(); if(ultima) preguntadas.add(ultima); lista = GUION.preguntas.map(p => p.q).filter(q => q !== ultima); } }
   // Como mucho 3, envueltas (sin deslizar); solo se ven en reposo y aparecen con un fundido al acabar de hablar
   $('sugs').replaceChildren(...(lista || []).slice(0, 3).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
@@ -1195,12 +1232,14 @@ function conectaInterfaz(){
   alPulsarSegmento('#seg-mov', setMovimiento);
   alPulsarSegmento('#seg-estilo', setEstilo);
   alPulsarSegmento('#seg-tema', setTema);
+  alPulsarSegmento('#seg-modo', v => setModoPieza(v));
 
   $('file').addEventListener('change', e => { const f = e.target.files[0]; if(f) cargaArchivo(f); });
 
   $('go').addEventListener('click', () => {
     $('inicio').hidden = true;
-    if(IA.u) preguntaIA(AM_UNIDAD.primerMensaje(), true);   // la entrada la escribe la IA: saludo corto y preguntas
+    if(modoPieza === 1) recitaMonologo();
+    else if(IA.u) preguntaIA(AM_UNIDAD.primerMensaje(), true);   // la entrada la escribe la IA: saludo corto y preguntas
     else habla(GUION.saludo, null, CUE_M);
   });
 
@@ -1210,7 +1249,8 @@ function conectaInterfaz(){
   $('escribir').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q || estado === 'piensa') return; $('q').value = ''; IA.u ? preguntaIA(q) : pregunta(q); });
   $('sugs').addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b || estado === 'piensa' || estado === 'escucha') return;
-    IA.u ? preguntaIA(b.textContent) : pregunta(b.textContent);
+    if(modoPieza === 1) recitaMonologo(b.textContent);
+    else IA.u ? preguntaIA(b.textContent) : pregunta(b.textContent);
   });
 
   $('mudo').addEventListener('click', () => {
