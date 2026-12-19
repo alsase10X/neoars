@@ -628,7 +628,8 @@ function frame(now){
   anchoEscena = w; altoEscena = h; altoLienzo = hTotal; if(!w || h <= 0) return;
   if(w !== anchoPrevio || hTotal !== altoPrevio){
     anchoPrevio = w; altoPrevio = hTotal; renderer.setSize(w, hTotal, false);
-    camera.aspect = w / h; camera.setViewOffset(w, h, 0, -arriba, w, hTotal); camera.updateProjectionMatrix();
+    // Ventana desplazada media barra: el encuadre (y el orbe) queda centrado en toda la mitad superior, barra incluida
+    camera.aspect = w / h; camera.setViewOffset(w, h, 0, -arriba / 2, w, hTotal); camera.updateProjectionMatrix();
   }
   const t = (now - t0) / 1000, dt = Math.min(.05, (now - (ultimoFrame || now)) / 1000); ultimoFrame = now;
 
