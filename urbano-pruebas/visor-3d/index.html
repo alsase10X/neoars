@@ -57,7 +57,6 @@ body.puede #sugs{display:flex}
 #sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;line-height:1.25;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.5rem 1rem;animation:sugAparece .7s ease both}
 #sugs:has(button:only-child)::before{content:"Puedes preguntarme";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
 body.monologo #ptt,body.monologo #teclado{display:none}
-body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
 #sugs button:nth-child(2){animation-delay:.12s}
 #sugs button:nth-child(3){animation-delay:.24s}
 @keyframes sugAparece{from{opacity:0;transform:translateY(.35rem)}}
@@ -88,6 +87,7 @@ body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:ce
 .segs{display:flex;gap:.5rem}
 .segs button{flex:1;min-height:3rem;border-radius:1.5rem;border:1px solid var(--linea);background:transparent;font-family:var(--sans);font-size:.85rem}
 .segs button[aria-pressed="true"]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+#seg-mono{flex-wrap:wrap}#seg-mono button{flex:1 1 40%;padding:0 1rem}
 #luces,#parejas{justify-content:space-between}
 #luces button,#parejas button{border:1px solid var(--linea);border-radius:50%;min-height:3rem;flex:none;width:3rem;padding:0}
 #luces button:first-child{border-style:dashed;border-color:var(--tinta)}
@@ -152,6 +152,7 @@ body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:ce
 <div class="panel" role="dialog" aria-label="Ajustes">
 <h2>Ajustes</h2>
 <div class="fila" id="fila-modo" hidden><span>Modo de la estatua</span><div class="segs" id="seg-modo"><button type="button" data-v="0">Conversación</button><button type="button" data-v="1">Monólogo</button></div></div>
+<div class="fila" id="fila-mono" hidden><span>Monólogo</span><div class="segs" id="seg-mono"></div></div>
 <div class="fila" id="fila-piensa" hidden><span>Quién piensa</span><div class="segs" id="seg-piensa"></div></div>
 <div class="fila" id="fila-guia" hidden><span>Quién guía (preguntas sugeridas)</span><div class="segs" id="seg-guia"></div></div>
 <div class="fila"><span>Texto en pantalla</span><div class="segs" id="seg-txt"><button type="button" data-v="0">No</button><button type="button" data-v="1">Subtítulos</button><button type="button" data-v="2">Párrafo tenue</button><button type="button" data-v="3">Párrafo que aparece</button></div></div>
@@ -1082,16 +1083,28 @@ async function cargaMonologos(urls, encuadres){
     }catch(e){}
   }
   $('fila-modo').hidden = !MONOLOGOS.length;
+  $('seg-mono').replaceChildren(...MONOLOGOS.map(m => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = m.titulo; b.textContent = m.titulo; return b; }));
+  const guardado = localStorage.getItem('visor.mono');
+  setMono(MONOLOGOS.some(m => m.titulo === guardado) ? guardado : MONOLOGOS[0] ? MONOLOGOS[0].titulo : '', true);
   setModoPieza(MONOLOGOS.length ? +(localStorage.getItem('visor.modo') || 0) : 0, true);
 }
+/** El monólogo se elige en Ajustes (no en la pantalla). Si ya se está dentro, al elegirlo empieza a sonar. */
+let monoElegido = '';
+function setMono(t, alCargar){
+  monoElegido = t;
+  document.querySelectorAll('#seg-mono button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === t)));
+  if(alCargar) return;
+  try{ localStorage.setItem('visor.mono', t); }catch(e){}
+  if(modoPieza === 1 && $('inicio').hidden) recitaMonologo(t);
+}
 function setModoPieza(v, alCargar){
-  modoPieza = v; marcaSegmento('#seg-modo', v); document.body.classList.toggle('monologo', v === 1);
+  modoPieza = v; $('fila-mono').hidden = v !== 1 || !MONOLOGOS.length; marcaSegmento('#seg-modo', v); document.body.classList.toggle('monologo', v === 1);
   if(!alCargar){ try{ localStorage.setItem('visor.modo', String(v)); }catch(e){} }
   if(!alCargar && $('inicio').hidden){ if(IA.ctl) IA.ctl.abort(); IA.pensando = false; calla(); clearTimeout(temporizadorPensar); setEstado('reposo'); }
   pintaSugerencias(v === 1 ? null : IA.preguntas.length ? IA.preguntas : null);
 }
 function recitaMonologo(titulo){
-  const m = MONOLOGOS.find(x => x.titulo === titulo) || MONOLOGOS.find(x => !oidos.has(x.titulo)) || MONOLOGOS[0]; if(!m) return;
+  const m = MONOLOGOS.find(x => x.titulo === (titulo || monoElegido)) || MONOLOGOS[0]; if(!m) return;
   oidos.add(m.titulo); if(oidos.size >= MONOLOGOS.length) { oidos.clear(); oidos.add(m.titulo); }
   if(IA.ctl) IA.ctl.abort(); IA.pensando = false;
   calla(); clearTimeout(temporizadorPensar); yaHaPreguntado = true; pintaSugerencias(null);
@@ -1170,7 +1183,7 @@ async function descargaGrabacion(titulo){
 
 const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
 function pintaSugerencias(lista){
-  if(modoPieza === 1) lista = MONOLOGOS.map(m => m.titulo).filter(t => !oidos.has(t));
+  if(modoPieza === 1) lista = null;   // el monólogo se elige en Ajustes
   if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(lista.length < 2){ const ultima = [...preguntadas].pop(); preguntadas.clear(); if(ultima) preguntadas.add(ultima); lista = GUION.preguntas.map(p => p.q).filter(q => q !== ultima); } }
   // Como mucho 3, envueltas (sin deslizar); solo se ven en reposo y aparecen con un fundido al acabar de hablar
   $('sugs').replaceChildren(...(lista || []).slice(0, 3).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
@@ -1329,6 +1342,7 @@ function conectaInterfaz(){
   alPulsarSegmento('#seg-estilo', setEstilo);
   alPulsarSegmento('#seg-tema', setTema);
   alPulsarSegmento('#seg-modo', v => setModoPieza(v));
+  $('seg-mono').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setMono(b.dataset.v); });
 
   $('file').addEventListener('change', e => { const f = e.target.files[0]; if(f) cargaArchivo(f); });
 
@@ -1381,7 +1395,7 @@ try{
   iniciaEscena();
   creaBotonesLuz();
   conectaInterfaz();
-  setModoTexto(2); setMovimiento(1);   // texto: párrafo tenue (se cambia en Ajustes)
+  setModoTexto(3); setMovimiento(1);   // texto: párrafo que aparece (se cambia en Ajustes)
   setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz();
   aplicaLuz(); setOrbe(1); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
