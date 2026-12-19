@@ -1096,7 +1096,35 @@ function recitaMonologo(titulo){
   calla(); clearTimeout(temporizadorPensar); yaHaPreguntado = true; pintaSugerencias(null);
   setEstado('piensa');
   if(m.audio && !silenciado) hablaConAudio(m.partes, null, new Audio(m.audio), m.marcas);
-  else diLaRespuesta(m.partes, m.partes.join('\n'), null);
+  else recitaPorTrozos(m);
+}
+
+/** Sin grabación: la voz de la unidad (Worker /voz) en trozos (el primero de ~700 caracteres para que empiece pronto; luego ~2.500, el Worker admite 3.000),
+    pidiendo el siguiente mientras suena el anterior. Si no hay voz o falla, la del móvil. */
+let recitado = 0;
+function recitaPorTrozos(m){
+  const yo = ++recitado, v = window.AM_UNIDAD && IA.u ? AM_UNIDAD.vozDe(IA.u) : null;
+  const grupos = []; let g = [], largo = 0;
+  m.partes.forEach((t, k) => { if(g.length && largo + t.length > (grupos.length ? 2500 : 700)){ grupos.push(g); g = []; largo = 0; } g.push(k); largo += t.length + 1; });
+  if(g.length) grupos.push(g);
+  const inicio = grupos.map(gr => m.partes.slice(0, gr[0]).reduce((a, t) => a + t.length + 1, 0));
+  const pide = gi => (!v || silenciado) ? Promise.resolve(null) :
+    fetch(API + '/voz', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto: grupos[gi].map(k => m.partes[k]).join('\n'), voz: v.voz, estilo: v.estilo, modelo: v.modelo})})
+      .then(r => r.ok ? r.blob() : null).catch(() => null);
+  const toca = async (gi, promesa) => {
+    setEstado('piensa');
+    const blob = await promesa;
+    if(yo !== recitado || modoPieza !== 1 || estado !== 'piensa') return;   // se ha pulsado otra cosa
+    const siguiente = gi + 1 < grupos.length ? pide(gi + 1) : null;
+    const frases = grupos[gi].map(k => m.partes[k]), fin = inicio[gi] + frases.join(' ').length + 1;
+    const marcas = (m.marcas || []).filter(x => x.i >= inicio[gi] && x.i < fin).map(x => ({i: x.i - inicio[gi], cue: x.cue}));
+    const previa = (m.marcas || []).filter(x => x.i < inicio[gi]).pop();   // el encuadre que venía del trozo anterior
+    if(previa && !marcas.some(x => x.i === 0)) marcas.unshift({i: 0, cue: previa.cue});
+    const despues = siguiente ? () => toca(gi + 1, siguiente) : null;
+    if(blob) hablaConAudio(frases, despues, new Audio(URL.createObjectURL(blob)), marcas);
+    else habla(frases, despues, [CUE_R[0]]);
+  };
+  toca(0, pide(0));
 }
 
 const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
