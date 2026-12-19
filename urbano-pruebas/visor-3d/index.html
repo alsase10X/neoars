@@ -273,7 +273,8 @@ function opuesto(color, sat, lum){
 const ACENTOS = [0xc98b6b, 0xb8bfae];
 /** Parejas editoriales para «Dos tonos» (la primera, automática: luz de la estatua + acento de la paleta). */
 const PAREJAS = [['Automática', null], ['Arcilla y pizarra', [0xc98b6b, 0x7d8a93]], ['Ocre y tinta', [0xc9a15a, 0x4a5868]],
-  ['Salvia y rosa polvo', [0xb8bfae, 0xd9b4ab]], ['Siena y avena', [0xa8644a, 0xe0cfc2]], ['Burdeos y arena', [0x86474b, 0xd8c3a5]]];
+  ['Salvia y rosa polvo', [0xb8bfae, 0xd9b4ab]], ['Siena y avena', [0xa8644a, 0xe0cfc2]], ['Burdeos y arena', [0x86474b, 0xd8c3a5]],
+  ['Pátina verde', [0xa9b8a4, 0xd5dccd]]];
 let parejaOrbe = 0;
 function acentoPaleta(){
   const h0 = colorLuz.getHSL({}, THREE.SRGBColorSpace).h;
@@ -629,6 +630,8 @@ async function cargaLista(){
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
     nuevaConversacion(); cargaUnidad(new URLSearchParams(location.search).get('unidad') || m.unidad);
     cargaMonologos([].concat(m.monologos || []).map(u => new URL(u, base).href), m.encuadres || {});
+    // Pareja de tonos del orbe propia de la pieza (p. ej. «Pátina verde» para un bronce verdoso); si no, la automática
+    setPareja(Math.max(0, PAREJAS.findIndex(x => x[0] === m.pareja)));
   };
   sel.addEventListener('change', () => elige(sel.value));
   $('fila-lista').hidden = false; $('file-t').textContent = 'Otro modelo desde el móvil';
