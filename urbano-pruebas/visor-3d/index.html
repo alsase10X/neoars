@@ -232,7 +232,8 @@ let amplitud = 0, pulso = 0;
 // Paralaje (ratón o giroscopio)
 const paralaje = [0, 0]; let paralajeObjetivo = [0, 0];
 // Movimientos de cámara (cues) por frase: y = giro, p = cabeceo, z = zoom, h = altura
-const SIN_CUE = {y: 0, p: 0, z: 1, h: 0};
+// x = desplazamiento lateral; libre = 1 deja que el encuadre corte la escultura (primeros planos de un monólogo)
+const SIN_CUE = {y: 0, p: 0, z: 1, h: 0, x: 0, libre: 0};
 let cue = {...SIN_CUE}, cueObjetivo = {...SIN_CUE};
 // Gestos del visitante
 let giro = 0, cabeceo = 0, inerciaGiro = 0, zoom = 1, factorReposo = 1, movimientoAuto = true;
@@ -485,7 +486,9 @@ function actualizaOrbe(dt, distancia){
   const u = orbeMat.uniforms;
   u.uTime.value += dt * .5;
   // Algo transparente en reposo y al escuchar; un poco más presente al hablar
-  const opacidad = .72 + .2 * pesos[3];
+  // En los primeros planos de un monólogo el orbe y su aro se desvanecen: solo queda la escultura
+  const plano = Math.min(1, cue.libre * (reducirMovimiento || !movimientoAuto ? 0 : factorReposo));
+  const opacidad = (.72 + .2 * pesos[3]) * (1 - plano);
   u.uOpacity.value += Math.max(-dt, Math.min(dt * 2, opacidad - u.uOpacity.value));
 
   // Volumen de entrada (micro) y de salida (voz) simulados según el estado
@@ -513,6 +516,7 @@ function actualizaOrbe(dt, distancia){
   aro.style.width = aro.style.height = px + 'px';
   aro.style.left = ((v.x * .5 + .5) * anchoEscena - px / 2) + 'px';
   aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
+  aro.style.opacity = String(1 - plano);
 }
 
 function setOrbe(visible){
@@ -624,7 +628,7 @@ async function cargaLista(){
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
     nuevaConversacion(); cargaUnidad(new URLSearchParams(location.search).get('unidad') || m.unidad);
-    cargaMonologos([].concat(m.monologos || []).map(u => new URL(u, base).href));
+    cargaMonologos([].concat(m.monologos || []).map(u => new URL(u, base).href), m.encuadres || {});
   };
   sel.addEventListener('change', () => elige(sel.value));
   $('fila-lista').hidden = false; $('file-t').textContent = 'Otro modelo desde el móvil';
@@ -667,17 +671,20 @@ function frame(now){
   const quieto = (now - ultimaInteraccion > 4000) ? 1 : 0;
   factorReposo += (quieto - factorReposo) * .03;
   const auto = (reducirMovimiento || !movimientoAuto) ? 0 : factorReposo, conParalaje = movimientoAuto ? 1 : 0;
-  for(const k of ['y', 'p', 'z', 'h']) cue[k] += (cueObjetivo[k] - cue[k]) * .03;
+  for(const k of ['y', 'p', 'z', 'h', 'x', 'libre']) cue[k] += ((cueObjetivo[k] ?? SIN_CUE[k]) - cue[k]) * .03;
 
   pivote.rotation.y = giro + cue.y * auto + Math.sin(t * .12) * .25 * auto + paralaje[0] * .5 * conParalaje;
   pivote.rotation.x = .05 + cabeceo + cue.p * auto + paralaje[1] * .15 * conParalaje;
 
   const distBase = Math.max(3.8, 1.45 / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.2)));
   const distancia = distBase / (zoom * (1 + (cue.z - 1) * auto));
-  camera.position.set(0, sueloY + .35 + cue.h * auto, distancia);
+  const lado = cue.x * auto;
+  camera.position.set(lado, sueloY + .35 + cue.h * auto, distancia);
   const mira = sueloY * .2 + .2 + cue.h * auto;
-  camera.lookAt(0, mira, 0);
-  const distFinal = distancia * cabeEnPantalla(distancia, mira);
+  camera.lookAt(lado, mira, 0);
+  // Con «libre» (primer plano de un monólogo) se deja de alejar la cámara para que quepa entera
+  const distFinal = distancia * (1 + (cabeEnPantalla(distancia, mira, lado) - 1) * (1 - cue.libre * auto));
+  camera.position.z = distFinal; camera.lookAt(lado, mira, 0);
 
   actualizaOrbe(dt, distFinal);
   renderer.render(scene, camera);
@@ -686,11 +693,11 @@ function frame(now){
 /** Con zoom (gesto o movimiento de cámara) la escultura no puede salirse por los lados ni pisar la línea:
     si alguna esquina de su caja se sale del lienzo, la cámara se aleja lo justo. Devuelve el factor aplicado. */
 const cajaModelo = new THREE.Box3(), esquina = new THREE.Vector3();
-function cabeEnPantalla(d0, mira){
+function cabeEnPantalla(d0, mira, lado = 0){
   if(!modelo) return 1;
   pivote.updateMatrixWorld(true); cajaModelo.setFromObject(modelo);
   const sale = d => {   // ¿alguna esquina se sale por los lados o por debajo de la línea? (arriba puede pasar tras la barra)
-    camera.position.z = d; camera.lookAt(0, mira, 0); camera.updateMatrixWorld();
+    camera.position.z = d; camera.lookAt(lado, mira, 0); camera.updateMatrixWorld();
     for(let k = 0; k < 8; k++){
       esquina.set(k & 1 ? cajaModelo.max.x : cajaModelo.min.x, k & 2 ? cajaModelo.max.y : cajaModelo.min.y, k & 4 ? cajaModelo.max.z : cajaModelo.min.z);
       if(camera.position.z - esquina.z < .2) return true;
@@ -800,8 +807,9 @@ function limpiaTemporizadores(){ clearTimeout(temporizador); temporizadores.forE
 let audioActual = null, alTerminarAudio = null;   // voz de la unidad (Worker /voz) que suena ahora
 
 /** Dice las frases con un audio ya preparado (la voz de la unidad), marcando el texto según avanza. */
-function hablaConAudio(frases, alTerminar, audio){
-  frasesActuales = frases; cuesActuales = [CUE_R[0]]; fraseActual = 0; pausado = false;
+let marcasActuales = [];   // [{i: posición en el texto, cue}] para mover la cámara al ritmo del audio
+function hablaConAudio(frases, alTerminar, audio, marcas){
+  frasesActuales = frases; cuesActuales = [CUE_R[0]]; marcasActuales = marcas || []; fraseActual = 0; pausado = false;
   audioActual = audio; alTerminarAudio = alTerminar;
   if(modoTexto >= 2) armaParrafo(frases);
   audio.onended = () => {
@@ -820,6 +828,7 @@ function sigueAudio(){
     if(miTurno !== turno || audioActual !== audio) return;
     if(audio.duration > 0){
       const pos = audio.currentTime / audio.duration * todo.length;
+      const marca = marcasActuales.slice().reverse().find(x => x.i <= pos); if(marca) cueObjetivo = {...SIN_CUE, ...marca.cue};
       if(modoTexto === 1){ const c = trozos.slice().reverse().find(x => x.i <= pos); if(c && subtitulo.textContent !== c.t) muestraSubtitulo(c.t); }
       else if(modoTexto >= 2){ const j = palabraEnPosicion(pos); if(j >= 0) resaltaPalabra(j); }
     }
@@ -1044,7 +1053,8 @@ function pintaSelectores(){
 let modoPieza = 0, MONOLOGOS = [];   // 0 = conversación, 1 = monólogo
 const oidos = new Set();
 /** urls: uno o varios .md. Tras el título puede ir «audio: archivo.mp3» (grabación hecha, p. ej. en ElevenLabs): se oye esa en vez de generar la voz. */
-async function cargaMonologos(urls){
+/** Marcas de cámara en el texto: «[libro]» cambia al encuadre «libro» de modelos.json (encuadres) desde esa palabra. */
+async function cargaMonologos(urls, encuadres){
   MONOLOGOS = []; oidos.clear();
   for(const url of urls){
     try{
@@ -1052,7 +1062,18 @@ async function cargaMonologos(urls){
       MONOLOGOS.push(...(await r.text()).split(/^##\s+/m).slice(1).map(b => {
         const [titulo, ...resto] = b.split('\n'); let audio = null;
         const cuerpo = resto.join('\n').replace(/^\s*audio:\s*(\S+)\s*$/m, (_, a) => { audio = new URL(a, url).href; return ''; });
-        return {titulo: titulo.trim(), audio, partes: cuerpo.split(/\n\s*\n/).map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean)};
+        const partes = [], marcas = []; let largo = 0;
+        cuerpo.split(/\n\s*\n/).forEach(t => {
+          let limpio = '';
+          t.replace(/\s+/g, ' ').trim().split(/(\[[\wáéíóúñ]+\])/i).forEach(trozo => {
+            const n = trozo.match(/^\[([\wáéíóúñ]+)\]$/i);
+            if(n){ if(encuadres[n[1]]) marcas.push({i: largo + (partes.length ? partes.length : 0) + limpio.length, cue: encuadres[n[1]]}); }
+            else limpio += trozo;
+          });
+          limpio = limpio.replace(/\s+/g, ' ').trim();
+          if(limpio){ partes.push(limpio); largo += limpio.length; }
+        });
+        return {titulo: titulo.trim(), audio, partes, marcas};
       }).filter(m => m.titulo && m.partes.length));
     }catch(e){}
   }
@@ -1071,7 +1092,7 @@ function recitaMonologo(titulo){
   if(IA.ctl) IA.ctl.abort(); IA.pensando = false;
   calla(); clearTimeout(temporizadorPensar); yaHaPreguntado = true; pintaSugerencias(null);
   setEstado('piensa');
-  if(m.audio && !silenciado) hablaConAudio(m.partes, null, new Audio(m.audio));
+  if(m.audio && !silenciado) hablaConAudio(m.partes, null, new Audio(m.audio), m.marcas);
   else diLaRespuesta(m.partes, m.partes.join('\n'), null);
 }
 
