@@ -493,9 +493,9 @@ function actualizaOrbe(dt, distancia){
   const u = orbeMat.uniforms;
   u.uTime.value += dt * .5;
   // Algo transparente en reposo y al escuchar; un poco más presente al hablar
-  // En los primeros planos de un monólogo el orbe y su aro se desvanecen: solo queda la escultura
-  const plano = Math.min(1, cue.libre * (reducirMovimiento || !movimientoAuto ? 0 : factorReposo));
-  const opacidad = (.72 + .2 * pesos[3]) * (1 - plano);
+  // El orbe no se desvanece en los acercamientos de un monólogo (se pedía no perderlo)
+  const plano = 0;
+  const opacidad = .72 + .2 * pesos[3];
   u.uOpacity.value += Math.max(-dt, Math.min(dt * 2, opacidad - u.uOpacity.value));
 
   // Volumen de entrada (micro) y de salida (voz) simulados según el estado
