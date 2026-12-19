@@ -76,6 +76,10 @@ body.monologo #ptt,body.monologo #teclado{display:none}
 @keyframes resp{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){#ptt.on::after,#ptt.piensa,#ptt.habla{animation:none}}
 #ptt-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Opción: botón relleno con el tono principal del orbe, apagado; se aviva solo mientras escucha */
+body.micro-color #ptt{background:var(--micro);border-color:var(--micro);color:var(--papel)}
+body.micro-color #ptt::after{border-color:var(--micro-on)}
+body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)}
 #ptt svg{width:2rem;height:2rem;stroke:currentColor;fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 #hoja,#salida{position:fixed;inset:0;z-index:7;display:flex;align-items:flex-end}
 #hoja .fondo,#salida .fondo{position:absolute;inset:0;background:rgba(45,42,39,.35)}
@@ -158,9 +162,9 @@ body.monologo #ptt,body.monologo #teclado{display:none}
 <div class="fila" id="fila-guia" hidden><span>Quién guía (preguntas sugeridas)</span><div class="segs" id="seg-guia"></div></div>
 <div class="fila"><span>Texto en pantalla</span><div class="segs" id="seg-txt"><button type="button" data-v="0">No</button><button type="button" data-v="1">Subtítulos</button><button type="button" data-v="2">Párrafo tenue</button><button type="button" data-v="3">Párrafo que aparece</button></div></div>
 <div class="fila"><span>Color de la luz</span><div class="segs" id="luces"></div></div>
-<div class="fila"><span>Orbe</span><div class="segs" id="seg-orbe"><button type="button" data-v="1">Orbe</button><button type="button" data-v="0">Sin orbe</button></div></div>
 <div class="fila"><span>Color del orbe</span><div class="segs" id="seg-color-orbe"><button type="button" data-v="0">Dos tonos</button><button type="button" data-v="1">Como la luz</button><button type="button" data-v="2">Complementario</button></div></div>
 <div class="fila" id="fila-parejas"><span>Pareja de tonos</span><div class="segs" id="parejas"></div></div>
+<div class="fila"><span>Botón del micro</span><div class="segs" id="seg-micro"><button type="button" data-v="0">Contorno</button><button type="button" data-v="1">Color del orbe</button></div></div>
 <div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
 <div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
 <div class="fila" id="fila-grabar" hidden><span>Guardar la voz (para dejarla grabada)</span><div class="segs" id="grabar"></div></div>
@@ -256,7 +260,7 @@ const colorLuz = new THREE.Color(LUCES[0][1]);
 const botonesLuz = [];
 
 function aplicaLuz(){
-  colorLuz.set(LUCES[luzElegida][1]);
+  colorLuz.set(LUCES[luzElegida][1]); pintaMicro();
   luzContra.color.copy(colorLuz);
   document.documentElement.style.setProperty('--luz', '#' + colorLuz.getHexString());
   botonesLuz.forEach((b, k) => b.setAttribute('aria-pressed', String(k === luzElegida)));
@@ -527,8 +531,25 @@ function setOrbe(visible){
   orbeMesh.visible = !!visible; $('cuenco').hidden = !visible;
   marcaSegmento('#seg-orbe', visible ? 1 : 0);
 }
-function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); $('fila-parejas').hidden = m !== 0; }
-function setPareja(k){ parejaOrbe = k; $$('#parejas button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); }
+function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); $('fila-parejas').hidden = m !== 0; pintaMicro(); }
+function setPareja(k){ parejaOrbe = k; $$('#parejas button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); pintaMicro(); }
+
+/** Botón del micro: 0 = contorno, 1 = relleno con el tono principal del orbe. */
+let microColor = 0;
+function setMicro(v, alCargar){
+  microColor = v; marcaSegmento('#seg-micro', v); document.body.classList.toggle('micro-color', v === 1);
+  if(!alCargar){ try{ localStorage.setItem('visor.micro', String(v)); }catch(e){} }
+  pintaMicro();
+}
+function pintaMicro(){
+  if(!colorLuz) return;
+  const par = colorOrbeModo === 0 && PAREJAS[parejaOrbe] ? PAREJAS[parejaOrbe][1] : null;
+  const c = par ? new THREE.Color(par[0]) : colorLuz.clone(), hsl = {};
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  const tono = (sat, luz) => '#' + new THREE.Color().setHSL(hsl.h, sat, luz, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace);
+  document.documentElement.style.setProperty('--micro', tono(Math.min(hsl.s, .3), .4));       // apagado, para que el icono claro se lea
+  document.documentElement.style.setProperty('--micro-on', tono(Math.min(hsl.s * 1.6 + .1, .6), .44));   // vivo, al escuchar
+}
 
 /* =====================================================================
    6. Modelo 3D: carga, orientación, encuadre, material y color
@@ -1341,9 +1362,9 @@ function creaBotonesLuz(){
 
 function conectaInterfaz(){
   alPulsarSegmento('#seg-txt', setModoTexto);
-  alPulsarSegmento('#seg-orbe', setOrbe);
   alPulsarSegmento('#seg-color-orbe', setColorOrbe);
   alPulsarSegmento('#seg-mov', setMovimiento);
+  alPulsarSegmento('#seg-micro', v => setMicro(v));
   alPulsarSegmento('#seg-estilo', setEstilo);
   alPulsarSegmento('#seg-tema', setTema);
   alPulsarSegmento('#seg-modo', v => setModoPieza(v));
@@ -1401,7 +1422,7 @@ try{
   creaBotonesLuz();
   conectaInterfaz();
   setModoTexto(3); setMovimiento(1);   // texto: párrafo que aparece (se cambia en Ajustes)
-  setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz();
+  setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz(); setMicro(+(localStorage.getItem('visor.micro') || 0), true);
   aplicaLuz(); setOrbe(1); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
   $('go').disabled = true;   // hasta saber si la pieza tiene IA (sin lista, en cuanto se sepa)
