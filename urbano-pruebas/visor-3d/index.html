@@ -613,10 +613,19 @@ function autoColor(){
   if(temaActual === 2) setTema(2);
 }
 
-function usaModelo(obj, esSTL){
+/** Una imagen recortada (PNG con transparencia) puesta como un cartel plano, para piezas sin 3D. */
+function planoDeImagen(tex){
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const a = tex.image.width / tex.image.height;
+  const mat = new THREE.MeshBasicMaterial({map: tex, transparent: true, alphaTest: .04, side: THREE.DoubleSide, depthWrite: false});
+  return new THREE.Mesh(new THREE.PlaneGeometry(a, 1), mat);
+}
+let esPlano = false;   // con una imagen plana no se gira (se vería de canto)
+function usaModelo(obj, esSTL, plano = false){
+  esPlano = plano;
   if(modelo) pivote.remove(modelo);
   const envoltorio = new THREE.Group(); envoltorio.add(obj);
-  obj.traverse(m => { if(m.isMesh){ m.userData.orig = m.material; m.material = materialBronce; if(m.geometry && !m.geometry.attributes.normal) m.geometry.computeVertexNormals(); } });
+  obj.traverse(m => { if(m.isMesh){ m.userData.orig = m.material; m.material = plano ? m.material : materialBronce; if(m.geometry && !m.geometry.attributes.normal) m.geometry.computeVertexNormals(); } });
   modelo = envoltorio; pivote.add(modelo);
   setMaterial(materialActual);
   orientacion = esSTL ? 1 : 0; aplicaOrientacion();
@@ -633,7 +642,8 @@ function cargaModelo(url, nombre){
     if(ext === 'glb' || ext === 'gltf') new GLTFLoader().load(url, g => usaModelo(g.scene, false), progreso, falla);
     else if(ext === 'obj') new OBJLoader().load(url, o => usaModelo(o, false), progreso, falla);
     else if(ext === 'stl') new STLLoader().load(url, geo => { geo.computeVertexNormals(); usaModelo(new THREE.Mesh(geo, materialBronce), true); }, progreso, falla);
-    else $('info').textContent = 'Formato no admitido: usa GLB, OBJ o STL.';
+    else if(['png', 'webp', 'jpg', 'jpeg'].includes(ext)) new THREE.TextureLoader().load(url, tex => usaModelo(planoDeImagen(tex), false, true), undefined, falla);
+    else $('info').textContent = 'Formato no admitido: usa GLB, OBJ, STL o una imagen recortada (PNG).';
   }catch(er){ falla(er); }
 }
 function cargaArchivo(f){ cargaModelo(URL.createObjectURL(f), f.name); }
@@ -651,6 +661,7 @@ async function cargaLista(){
     cargaModelo(new URL(m.archivo, base).href, m.archivo);
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
+    vozPieza = m.voz || null; modoInicial = m.modo;
     nuevaConversacion(); cargaUnidad(new URLSearchParams(location.search).get('unidad') || m.unidad);
     cargaMonologos([].concat(m.monologos || []).map(u => new URL(u, base).href), m.encuadres || {});
     // Pareja de tonos del orbe propia de la pieza (p. ej. «Pátina verde» para un bronce verdoso); si no, la automática
@@ -699,8 +710,8 @@ function frame(now){
   const auto = (reducirMovimiento || !movimientoAuto) ? 0 : factorReposo, conParalaje = movimientoAuto ? 1 : 0;
   for(const k of ['y', 'p', 'z', 'h', 'x', 'libre']) cue[k] += ((cueObjetivo[k] ?? SIN_CUE[k]) - cue[k]) * .03;
 
-  pivote.rotation.y = giro + cue.y * auto + Math.sin(t * .12) * .25 * auto + paralaje[0] * .5 * conParalaje;
-  pivote.rotation.x = .05 + cabeceo + cue.p * auto + paralaje[1] * .15 * conParalaje;
+  pivote.rotation.y = esPlano ? paralaje[0] * .06 * conParalaje : giro + cue.y * auto + Math.sin(t * .12) * .25 * auto + paralaje[0] * .5 * conParalaje;
+  pivote.rotation.x = esPlano ? paralaje[1] * .03 * conParalaje : .05 + cabeceo + cue.p * auto + paralaje[1] * .15 * conParalaje;
 
   const distBase = Math.max(3.8, 1.45 / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.2)));
   const distancia = distBase / (zoom * (1 + (cue.z - 1) * auto));
@@ -1110,7 +1121,7 @@ async function cargaMonologos(urls, encuadres){
   $('seg-mono').replaceChildren(...MONOLOGOS.map(m => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = m.titulo; b.textContent = m.titulo; return b; }));
   const guardado = localStorage.getItem('visor.mono');
   setMono(MONOLOGOS.some(m => m.titulo === guardado) ? guardado : MONOLOGOS[0] ? MONOLOGOS[0].titulo : '', true);
-  setModoPieza(MONOLOGOS.length ? +(localStorage.getItem('visor.modo') || 0) : 0, true);
+  setModoPieza(MONOLOGOS.length ? (modoInicial ?? +(localStorage.getItem('visor.modo') || 0)) : 0, true);
 }
 /** El monólogo se elige en Ajustes (no en la pantalla). Si ya se está dentro, al elegirlo empieza a sonar. */
 let monoElegido = '';
@@ -1140,8 +1151,11 @@ function recitaMonologo(titulo){
 /** Sin grabación: la voz de la unidad (Worker /voz) en trozos (el primero de ~700 caracteres para que empiece pronto; luego ~2.500, el Worker admite 3.000),
     pidiendo el siguiente mientras suena el anterior. Si no hay voz o falla, la del móvil. */
 let recitado = 0;
+let vozPieza = null, modoInicial;   // de modelos.json: la voz de la pieza cuando no tiene unidad, y con qué modo empieza
+/** La voz con la que habla: la de la unidad (IA) o, si no hay, la que trae la pieza. */
+function vozActual(){ return (window.AM_UNIDAD && IA.u ? AM_UNIDAD.vozDe(IA.u) : null) || vozPieza; }
 function recitaPorTrozos(m){
-  const yo = ++recitado, v = window.AM_UNIDAD && IA.u ? AM_UNIDAD.vozDe(IA.u) : null;
+  const yo = ++recitado, v = vozActual();
   const grupos = []; let g = [], largo = 0;
   m.partes.forEach((t, k) => { if(g.length && largo + t.length > (grupos.length ? 2500 : 700)){ grupos.push(g); g = []; largo = 0; } g.push(k); largo += t.length + 1; });
   if(g.length) grupos.push(g);
@@ -1384,8 +1398,7 @@ function conectaInterfaz(){
   $('escribir').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q || estado === 'piensa') return; $('q').value = ''; IA.u ? preguntaIA(q) : pregunta(q); });
   $('sugs').addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b || estado === 'piensa' || estado === 'escucha') return;
-    if(modoPieza === 1) recitaMonologo(b.textContent);
-    else IA.u ? preguntaIA(b.textContent) : pregunta(b.textContent);
+    IA.u ? preguntaIA(b.textContent) : pregunta(b.textContent);   // los monólogos se eligen en Ajustes; aquí solo hay preguntas
   });
 
   $('mudo').addEventListener('click', () => {
