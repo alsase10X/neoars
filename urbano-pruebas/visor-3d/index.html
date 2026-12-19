@@ -39,25 +39,24 @@ body.sin-texto #escena{flex:1 1 auto;height:auto;min-height:0}
 body.modo-s #escena{height:calc(62dvh - 3.5rem)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
 #cuenco{position:absolute;z-index:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px rgba(45,42,39,.10),0 0 0 1px var(--linea),0 0 0 7px rgba(45,42,39,.04)}
-#texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding-top:.75rem}
-body.sin-texto #texto{display:none}
-#sub{height:100%;display:flex;align-items:flex-start;justify-content:center;padding-top:.35rem;box-sizing:border-box;text-align:center;font-size:clamp(1.7rem,7.6vw,2.1rem);font-style:italic;line-height:1.25;text-wrap:balance}
+/* Texto y, al acabar, las preguntas debajo: todo en una columna que se desliza */
+#texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding:.75rem 0 .8rem;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);}
+body.sin-texto #texto{flex:none;height:auto;border:0;padding:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+#sub{min-height:100%;display:flex;align-items:flex-start;justify-content:center;padding-top:.35rem;box-sizing:border-box;text-align:center;font-size:clamp(1.7rem,7.6vw,2.1rem);font-style:italic;line-height:1.25;text-wrap:balance}
 .sin-subs #sub{display:none}
-#parrafo{height:100%;overflow-y:auto;font-size:clamp(1.5rem,6.6vw,1.7rem);line-height:1.5;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);padding:.4rem 0}
-#parrafo::-webkit-scrollbar{display:none}
+#parrafo{font-size:clamp(1.5rem,6.6vw,1.7rem);line-height:1.5;padding:.4rem 0}
+#texto::-webkit-scrollbar{display:none}
 body:not(.modo-p) #parrafo{display:none}
 #parrafo:empty{visibility:hidden}
 #parrafo span{opacity:.26;transition:opacity .6s ease}
 body.modo-a #parrafo span:not(.dicho):not(.ahora){opacity:0}
 #parrafo .dicho{opacity:1}
 #parrafo .ahora{opacity:1;background:color-mix(in srgb,var(--luz) 26%,transparent);border-radius:.2rem;padding:0 .15rem;margin:0 -.15rem}
-#sugs{display:none;flex-wrap:wrap;justify-content:center;gap:.45rem;width:100%;padding:.1rem 0}
+#sugs{display:none;flex-wrap:wrap;justify-content:center;gap:.55rem;width:100%;padding:.9rem 0 .2rem}
 body.puede #sugs{display:flex}
-#pie:has(#escribir:not([hidden])) #sugs{display:none!important}
-#sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;line-height:1.25;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.5rem 1rem;animation:sugAparece .7s ease both}
+body:has(#escribir:not([hidden])) #sugs{display:none!important}
+#sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:1.15rem;line-height:1.3;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.65rem 1.2rem;animation:sugAparece .7s ease both}
 #sugs:has(button:only-child)::before{content:"Puedes preguntarme";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
-body.monologo #ptt,body.monologo #teclado{display:none}
-body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
 #sugs button:nth-child(2){animation-delay:.12s}
 #sugs button:nth-child(3){animation-delay:.24s}
 @keyframes sugAparece{from{opacity:0;transform:translateY(.35rem)}}
@@ -76,6 +75,10 @@ body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:ce
 @keyframes resp{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){#ptt.on::after,#ptt.piensa,#ptt.habla{animation:none}}
 #ptt-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Opción: botón relleno con el tono principal del orbe, apagado; se aviva solo mientras escucha */
+body.micro-color #ptt{background:var(--micro);border-color:var(--micro);color:var(--papel)}
+body.micro-color #ptt::after{border-color:var(--micro-on)}
+body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)}
 #ptt svg{width:2rem;height:2rem;stroke:currentColor;fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 #hoja,#salida{position:fixed;inset:0;z-index:7;display:flex;align-items:flex-end}
 #hoja .fondo,#salida .fondo{position:absolute;inset:0;background:rgba(45,42,39,.35)}
@@ -88,6 +91,7 @@ body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:ce
 .segs{display:flex;gap:.5rem}
 .segs button{flex:1;min-height:3rem;border-radius:1.5rem;border:1px solid var(--linea);background:transparent;font-family:var(--sans);font-size:.85rem}
 .segs button[aria-pressed="true"]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+#seg-mono{flex-wrap:wrap}#seg-mono button{flex:1 1 40%;padding:0 1rem}
 #luces,#parejas{justify-content:space-between}
 #luces button,#parejas button{border:1px solid var(--linea);border-radius:50%;min-height:3rem;flex:none;width:3rem;padding:0}
 #luces button:first-child{border-style:dashed;border-color:var(--tinta)}
@@ -131,9 +135,9 @@ body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:ce
 <section id="texto" aria-label="Texto de la voz">
 <div id="sub" aria-live="off"></div>
 <div id="parrafo" aria-live="off"></div>
+<div id="sugs" aria-label="Preguntas sugeridas"><button type="button">¿Por qué eres una araña?</button><button type="button">¿Qué significa tu nombre, Maman?</button><button type="button">¿De qué estás hecha y cuánto mides?</button></div>
 </section>
 <footer id="pie">
-<div id="sugs" aria-label="Preguntas sugeridas"><button type="button">¿Por qué eres una araña?</button><button type="button">¿Qué significa tu nombre, Maman?</button><button type="button">¿De qué estás hecha y cuánto mides?</button></div>
 <div id="estado" role="status" aria-live="polite"></div>
 <div class="controles" id="controles">
 <button id="teclado" class="red" type="button" aria-label="Escribir la pregunta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
@@ -152,13 +156,14 @@ body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:ce
 <div class="panel" role="dialog" aria-label="Ajustes">
 <h2>Ajustes</h2>
 <div class="fila" id="fila-modo" hidden><span>Modo de la estatua</span><div class="segs" id="seg-modo"><button type="button" data-v="0">Conversación</button><button type="button" data-v="1">Monólogo</button></div></div>
+<div class="fila" id="fila-mono" hidden><span>Monólogo</span><div class="segs" id="seg-mono"></div></div>
 <div class="fila" id="fila-piensa" hidden><span>Quién piensa</span><div class="segs" id="seg-piensa"></div></div>
 <div class="fila" id="fila-guia" hidden><span>Quién guía (preguntas sugeridas)</span><div class="segs" id="seg-guia"></div></div>
 <div class="fila"><span>Texto en pantalla</span><div class="segs" id="seg-txt"><button type="button" data-v="0">No</button><button type="button" data-v="1">Subtítulos</button><button type="button" data-v="2">Párrafo tenue</button><button type="button" data-v="3">Párrafo que aparece</button></div></div>
 <div class="fila"><span>Color de la luz</span><div class="segs" id="luces"></div></div>
-<div class="fila"><span>Orbe</span><div class="segs" id="seg-orbe"><button type="button" data-v="1">Orbe</button><button type="button" data-v="0">Sin orbe</button></div></div>
 <div class="fila"><span>Color del orbe</span><div class="segs" id="seg-color-orbe"><button type="button" data-v="0">Dos tonos</button><button type="button" data-v="1">Como la luz</button><button type="button" data-v="2">Complementario</button></div></div>
 <div class="fila" id="fila-parejas"><span>Pareja de tonos</span><div class="segs" id="parejas"></div></div>
+<div class="fila"><span>Botón del micro</span><div class="segs" id="seg-micro"><button type="button" data-v="0">Contorno</button><button type="button" data-v="1">Color del orbe</button></div></div>
 <div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
 <div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
 <div class="fila" id="fila-grabar" hidden><span>Guardar la voz (para dejarla grabada)</span><div class="segs" id="grabar"></div></div>
@@ -254,7 +259,7 @@ const colorLuz = new THREE.Color(LUCES[0][1]);
 const botonesLuz = [];
 
 function aplicaLuz(){
-  colorLuz.set(LUCES[luzElegida][1]);
+  colorLuz.set(LUCES[luzElegida][1]); pintaMicro();
   luzContra.color.copy(colorLuz);
   document.documentElement.style.setProperty('--luz', '#' + colorLuz.getHexString());
   botonesLuz.forEach((b, k) => b.setAttribute('aria-pressed', String(k === luzElegida)));
@@ -525,8 +530,25 @@ function setOrbe(visible){
   orbeMesh.visible = !!visible; $('cuenco').hidden = !visible;
   marcaSegmento('#seg-orbe', visible ? 1 : 0);
 }
-function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); $('fila-parejas').hidden = m !== 0; }
-function setPareja(k){ parejaOrbe = k; $$('#parejas button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); }
+function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); $('fila-parejas').hidden = m !== 0; pintaMicro(); }
+function setPareja(k){ parejaOrbe = k; $$('#parejas button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); pintaMicro(); }
+
+/** Botón del micro: 0 = contorno, 1 = relleno con el tono principal del orbe. */
+let microColor = 0;
+function setMicro(v, alCargar){
+  microColor = v; marcaSegmento('#seg-micro', v); document.body.classList.toggle('micro-color', v === 1);
+  if(!alCargar){ try{ localStorage.setItem('visor.micro', String(v)); }catch(e){} }
+  pintaMicro();
+}
+function pintaMicro(){
+  if(!colorLuz) return;
+  const par = colorOrbeModo === 0 && PAREJAS[parejaOrbe] ? PAREJAS[parejaOrbe][1] : null;
+  const c = par ? new THREE.Color(par[0]) : colorLuz.clone(), hsl = {};
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  const tono = (sat, luz) => '#' + new THREE.Color().setHSL(hsl.h, sat, luz, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace);
+  document.documentElement.style.setProperty('--micro', tono(Math.min(hsl.s, .3), .4));       // apagado, para que el icono claro se lea
+  document.documentElement.style.setProperty('--micro-on', tono(Math.min(hsl.s * 1.6 + .1, .6), .44));   // vivo, al escuchar
+}
 
 /* =====================================================================
    6. Modelo 3D: carga, orientación, encuadre, material y color
@@ -721,15 +743,18 @@ function cabeEnPantalla(d0, mira, lado = 0){
 /* =====================================================================
    8. Estado de la conversación
    ===================================================================== */
-const ETIQUETAS = {reposo: 'Mantén pulsado para preguntar', escucha: 'Te escucho… suelta al terminar', piensa: 'Pensando…', habla: 'Toca la escultura para pausar'};
+const ETIQUETAS = {reposo: 'Mantén pulsado para preguntar', escucha: 'Te escucho… suelta al terminar', piensa: 'Pensando…', habla: ''};
 let pausado = false;
 let yaHaPreguntado = false;   // tras la primera pregunta, en reposo ya no se repite «Mantén pulsado…»
 
+/** Las preguntas aparecen debajo del texto: se desliza hasta ellas. */
+function bajaAPreguntas(){ if($('sugs').children.length) requestAnimationFrame(() => $('texto').scrollTo({top: $('texto').scrollHeight, behavior: 'smooth'})); }
 function setEstado(s){
   estado = s;
   pesosObjetivo = ['reposo', 'escucha', 'piensa', 'habla'].map(x => x === s ? 1 : 0);
   $('estado').textContent = (s === 'reposo' && yaHaPreguntado) ? '' : ETIQUETAS[s];
   document.body.classList.toggle('puede', s === 'reposo' && !pausado);
+  if(s === 'reposo' && !pausado) bajaAPreguntas(); else if(s === 'piensa') $('texto').scrollTop = 0;
   const ptt = $('ptt');
   ptt.classList.toggle('on', s === 'escucha'); ptt.classList.toggle('piensa', s === 'piensa'); ptt.classList.toggle('habla', s === 'habla');
   $('ptt-t').textContent = s === 'escucha' ? 'Suelta para enviar' : s === 'piensa' ? 'Pensando…' : 'Mantén pulsado para preguntar';
@@ -765,7 +790,7 @@ function resaltaPalabra(j){
   if(j <= ultimaPalabra || !palabras[j]) return;
   for(let i = Math.max(0, ultimaPalabra); i <= j; i++) palabras[i].el.className = i === j ? 'ahora' : 'dicho';
   ultimaPalabra = j;
-  parrafo.scrollTop = palabras[j].el.offsetTop - parrafo.clientHeight / 2;
+  $('texto').scrollTop = palabras[j].el.offsetTop - $('texto').clientHeight / 2;
 }
 
 function palabraEnPosicion(pos){ let j = -1; for(let i = 0; i < palabras.length; i++){ if(palabras[i].s <= pos) j = i; else break; } return j; }
@@ -1082,16 +1107,28 @@ async function cargaMonologos(urls, encuadres){
     }catch(e){}
   }
   $('fila-modo').hidden = !MONOLOGOS.length;
+  $('seg-mono').replaceChildren(...MONOLOGOS.map(m => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = m.titulo; b.textContent = m.titulo; return b; }));
+  const guardado = localStorage.getItem('visor.mono');
+  setMono(MONOLOGOS.some(m => m.titulo === guardado) ? guardado : MONOLOGOS[0] ? MONOLOGOS[0].titulo : '', true);
   setModoPieza(MONOLOGOS.length ? +(localStorage.getItem('visor.modo') || 0) : 0, true);
 }
+/** El monólogo se elige en Ajustes (no en la pantalla). Si ya se está dentro, al elegirlo empieza a sonar. */
+let monoElegido = '';
+function setMono(t, alCargar){
+  monoElegido = t;
+  document.querySelectorAll('#seg-mono button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === t)));
+  if(alCargar) return;
+  try{ localStorage.setItem('visor.mono', t); }catch(e){}
+  if(modoPieza === 1 && $('inicio').hidden) recitaMonologo(t);
+}
 function setModoPieza(v, alCargar){
-  modoPieza = v; marcaSegmento('#seg-modo', v); document.body.classList.toggle('monologo', v === 1);
+  modoPieza = v; $('fila-mono').hidden = v !== 1 || !MONOLOGOS.length; marcaSegmento('#seg-modo', v); document.body.classList.toggle('monologo', v === 1);
   if(!alCargar){ try{ localStorage.setItem('visor.modo', String(v)); }catch(e){} }
   if(!alCargar && $('inicio').hidden){ if(IA.ctl) IA.ctl.abort(); IA.pensando = false; calla(); clearTimeout(temporizadorPensar); setEstado('reposo'); }
   pintaSugerencias(v === 1 ? null : IA.preguntas.length ? IA.preguntas : null);
 }
 function recitaMonologo(titulo){
-  const m = MONOLOGOS.find(x => x.titulo === titulo) || MONOLOGOS.find(x => !oidos.has(x.titulo)) || MONOLOGOS[0]; if(!m) return;
+  const m = MONOLOGOS.find(x => x.titulo === (titulo || monoElegido)) || MONOLOGOS[0]; if(!m) return;
   oidos.add(m.titulo); if(oidos.size >= MONOLOGOS.length) { oidos.clear(); oidos.add(m.titulo); }
   if(IA.ctl) IA.ctl.abort(); IA.pensando = false;
   calla(); clearTimeout(temporizadorPensar); yaHaPreguntado = true; pintaSugerencias(null);
@@ -1170,10 +1207,11 @@ async function descargaGrabacion(titulo){
 
 const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
 function pintaSugerencias(lista){
-  if(modoPieza === 1) lista = MONOLOGOS.map(m => m.titulo).filter(t => !oidos.has(t));
+  if(modoPieza === 1) lista = null;   // el monólogo se elige en Ajustes
   if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(lista.length < 2){ const ultima = [...preguntadas].pop(); preguntadas.clear(); if(ultima) preguntadas.add(ultima); lista = GUION.preguntas.map(p => p.q).filter(q => q !== ultima); } }
   // Como mucho 3, envueltas (sin deslizar); solo se ven en reposo y aparecen con un fundido al acabar de hablar
   $('sugs').replaceChildren(...(lista || []).slice(0, 3).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
+  if(document.body.classList.contains('puede')) bajaAPreguntas();
 }
 
 /** Le hace una pregunta a la unidad (abre = la entrada, que no cuenta como pregunta del visitante). */
@@ -1323,12 +1361,13 @@ function creaBotonesLuz(){
 
 function conectaInterfaz(){
   alPulsarSegmento('#seg-txt', setModoTexto);
-  alPulsarSegmento('#seg-orbe', setOrbe);
   alPulsarSegmento('#seg-color-orbe', setColorOrbe);
   alPulsarSegmento('#seg-mov', setMovimiento);
+  alPulsarSegmento('#seg-micro', v => setMicro(v));
   alPulsarSegmento('#seg-estilo', setEstilo);
   alPulsarSegmento('#seg-tema', setTema);
   alPulsarSegmento('#seg-modo', v => setModoPieza(v));
+  $('seg-mono').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setMono(b.dataset.v); });
 
   $('file').addEventListener('change', e => { const f = e.target.files[0]; if(f) cargaArchivo(f); });
 
@@ -1381,8 +1420,8 @@ try{
   iniciaEscena();
   creaBotonesLuz();
   conectaInterfaz();
-  setModoTexto(2); setMovimiento(1);   // texto: párrafo tenue (se cambia en Ajustes)
-  setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz();
+  setModoTexto(3); setMovimiento(1);   // texto: párrafo que aparece (se cambia en Ajustes)
+  setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz(); setMicro(+(localStorage.getItem('visor.micro') || 0), true);
   aplicaLuz(); setOrbe(1); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
   $('go').disabled = true;   // hasta saber si la pieza tiene IA (sin lista, en cuanto se sepa)
