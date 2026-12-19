@@ -16,6 +16,6 @@ El primero de la lista se carga al abrir. «Otro modelo desde el móvil» sigue 
 
 ## Ajustes
 
-Texto en pantalla, color de la luz (el primero es el tono de la estatua, calculado del modelo), orbe y su color (dos tonos, como la luz o complementario), estilo, tema (automático: fondo oscuro si la estatua es clara), material y movimiento. Son de prueba: la versión para visitantes llevará menos.
+Texto en pantalla, color de la luz (el primero es el tono de la estatua, calculado del modelo), orbe y su color (dos tonos, como la luz o complementario), estilo (Revista con EB Garamond; Neutro con Instrument Serif e Inter, mismos colores), tema (automático: fondo oscuro si la estatua es clara) y movimiento. La escultura se ve siempre con su material original. Son de prueba: la versión para visitantes llevará menos.
 
 El orbe está adaptado del componente Orb de [ElevenLabs UI](https://github.com/elevenlabs/ui) (licencia MIT).

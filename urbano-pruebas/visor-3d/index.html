@@ -4,17 +4,16 @@
 <meta charset="UTF-8">
 <meta name="theme-color" content="#f7f4ee" id="tc">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&family=Jost:wght@400&family=Inter:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&family=Instrument+Serif:ital@0;1&family=Jost:wght@400&family=Inter:wght@400&display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Maman te habla · prueba 3D</title>
-<meta name="claude:search" content="Prototipo de escultura que habla: se carga un modelo 3D (GLB, OBJ o STL) que gira sobre un orbe de color animado, mientras una voz sintetizada lee un texto que se resalta palabra a palabra. Botón de mantener pulsado para preguntar, preguntas sugeridas, teclado y hoja de ajustes de texto, luz, orbe, tema y material.">
+<meta name="claude:search" content="Prototipo de escultura que habla: se carga un modelo 3D (GLB, OBJ o STL) que gira sobre un orbe de color animado, mientras una voz sintetizada lee un texto que se resalta palabra a palabra. Botón de mantener pulsado para preguntar, preguntas sugeridas, teclado y hoja de ajustes de texto, luz, orbe y tema.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{--luz:#c98b6b;--papel:#f7f4ee;--tinta:#2d2a27;--avena:#e8dfd3;--salvia:#b8bfae;--linea:rgba(45,42,39,.28);--serif:"EB Garamond",Garamond,"Cormorant Garamond",Georgia,serif;--sans:"Jost","Helvetica Neue",Helvetica,Arial,sans-serif}
 :root.oscuro{--papel:#1a1612;--tinta:#efe8dc;--linea:rgba(239,232,220,.3);color-scheme:dark}
 :root.oscuro #cuenco{box-shadow:inset 0 0 14px rgba(0,0,0,.25),0 0 0 1px var(--linea),0 0 0 7px rgba(239,232,220,.05)}
-:root.neutro{--papel:#f5f5f2;--tinta:#1c1c1c;--linea:rgba(28,28,28,.22);--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}
-:root.neutro.oscuro{--papel:#111111;--tinta:#ececea;--linea:rgba(236,236,234,.26)}
+:root.neutro{--serif:"Instrument Serif","EB Garamond",Georgia,serif;--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}
 :root.neutro .cap,:root.neutro #estado,:root.neutro .fila>span,:root.neutro .b,:root.neutro #titulo b,:root.neutro #titulo span{text-transform:none;letter-spacing:.01em;font-size:.82rem}
 :root.neutro #estado,:root.neutro .fila>span{opacity:.65}
 *{box-sizing:border-box}
@@ -85,7 +84,6 @@ body.puede #sugs{display:flex}
 #luces button{border:1px solid var(--linea);border-radius:50%;min-height:3rem;flex:none;width:3rem}
 #luces button:first-child{border-style:dashed;border-color:var(--tinta)}
 #luces button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--papel),0 0 0 3px var(--tinta)}
-#orient{min-height:3rem;border-radius:1.5rem;border:1px solid var(--linea);background:transparent;padding:0 1rem;font-family:var(--sans);font-size:.85rem}
 
 .controles{display:flex;align-items:center;justify-content:center;gap:2rem}
 .red{width:3.5rem;height:3.5rem;flex:none;border-radius:50%;border:1px solid var(--linea);background:transparent;display:flex;align-items:center;justify-content:center}
@@ -151,9 +149,7 @@ body.puede #sugs{display:flex}
 <div class="fila"><span>Color del orbe</span><div class="segs" id="seg-color-orbe"><button type="button" data-v="0">Dos tonos</button><button type="button" data-v="1">Como la luz</button><button type="button" data-v="2">Complementario</button></div></div>
 <div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
 <div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
-<div class="fila"><span>Material de la escultura</span><div class="segs" id="seg-mat"><button type="button" data-v="0">Original</button><button type="button" data-v="1">Bronce</button><button type="button" data-v="2">Arcilla</button></div></div>
 <div class="fila"><span>Movimiento automático</span><div class="segs" id="seg-mov"><button type="button" data-v="1">Suave</button><button type="button" data-v="0">Quieto</button></div></div>
-<div class="fila" id="fila-or" hidden><span>Modelo 3D</span><button id="orient" type="button">Girar modelo</button></div>
 <button class="b" id="cerrar" type="button">Listo</button>
 </div>
 </div>
@@ -525,7 +521,7 @@ function encuadra(){
 
 /** 0 = original del archivo, 1 = bronce, 2 = arcilla */
 function setMaterial(k){
-  materialActual = k; marcaSegmento('#seg-mat', k);
+  materialActual = k;
   if(!modelo) return;
   modelo.traverse(m => { if(m.isMesh) m.material = k === 0 ? (m.userData.orig || materialBronce) : k === 1 ? materialBronce : materialArcilla; });
   autoColor();
@@ -574,7 +570,7 @@ function usaModelo(obj, esSTL){
   modelo = envoltorio; pivote.add(modelo);
   setMaterial(materialActual);
   orientacion = esSTL ? 1 : 0; aplicaOrientacion();
-  $('fila-or').hidden = false; $('info').textContent = 'Modelo cargado.';
+  $('info').textContent = 'Modelo cargado.';
 }
 
 /** Carga un modelo desde una dirección (archivo del móvil o de la carpeta modelos/). El formato sale del nombre. */
@@ -1102,7 +1098,7 @@ function setTema(v){
   const oscuro = v === 1 || (v === 2 && luminosidadEstatua > .55);
   document.documentElement.classList.toggle('oscuro', oscuro);
   orbeMat.uniforms.uInverted.value = oscuro ? 1 : 0;   // en oscuro el orbe se invierte, como hace ElevenLabs
-  $('tc').content = oscuro ? (estiloActual ? '#111111' : '#1a1612') : (estiloActual ? '#f5f5f2' : '#f7f4ee');
+  $('tc').content = oscuro ? '#1a1612' : '#f7f4ee';
   materialBronce.color.set(oscuro ? 0x7a6650 : 0x2a241f);
   marcaSegmento('#seg-tema', v);
 }
@@ -1121,12 +1117,10 @@ function conectaInterfaz(){
   alPulsarSegmento('#seg-txt', setModoTexto);
   alPulsarSegmento('#seg-orbe', setOrbe);
   alPulsarSegmento('#seg-color-orbe', setColorOrbe);
-  alPulsarSegmento('#seg-mat', setMaterial);
   alPulsarSegmento('#seg-mov', setMovimiento);
   alPulsarSegmento('#seg-estilo', setEstilo);
   alPulsarSegmento('#seg-tema', setTema);
 
-  $('orient').addEventListener('click', () => { orientacion = (orientacion + 1) % ORIENTACIONES.length; aplicaOrientacion(); });
   $('file').addEventListener('change', e => { const f = e.target.files[0]; if(f) cargaArchivo(f); });
 
   $('go').addEventListener('click', () => {
