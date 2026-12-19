@@ -49,11 +49,14 @@ body:not(.modo-p) #parrafo{display:none}
 body.modo-a #parrafo span:not(.dicho):not(.ahora){opacity:0}
 #parrafo .dicho{opacity:1}
 #parrafo .ahora{opacity:1;background:color-mix(in srgb,var(--luz) 26%,transparent);border-radius:.2rem;padding:0 .15rem;margin:0 -.15rem}
-#sugs{display:none;gap:.5rem;overflow-x:auto;width:100%;scrollbar-width:none;padding:.1rem 0}
+#sugs{display:none;flex-wrap:wrap;justify-content:center;gap:.45rem;width:100%;padding:.1rem 0}
 body.puede #sugs{display:flex}
 #pie:has(#escribir:not([hidden])) #sugs{display:none!important}
-#sugs::-webkit-scrollbar{display:none}
-#sugs button{flex:none;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.55rem 1rem;white-space:nowrap}
+#sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;line-height:1.25;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.5rem 1rem;animation:sugAparece .7s ease both}
+#sugs button:nth-child(2){animation-delay:.12s}
+#sugs button:nth-child(3){animation-delay:.24s}
+@keyframes sugAparece{from{opacity:0;transform:translateY(.35rem)}}
+@media (prefers-reduced-motion:reduce){#sugs button{animation-duration:.01s}}
 #sugs button:active{background:color-mix(in srgb,var(--tinta) 8%,transparent)}
 #pie{flex:none;padding:.5rem 1.5rem max(1.1rem,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.6rem;align-items:center}
 #estado{font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.68rem;opacity:.6;min-height:1.1rem;text-align:center}
@@ -80,10 +83,11 @@ body.puede #sugs{display:flex}
 .segs{display:flex;gap:.5rem}
 .segs button{flex:1;min-height:3rem;border-radius:1.5rem;border:1px solid var(--linea);background:transparent;font-family:var(--sans);font-size:.85rem}
 .segs button[aria-pressed="true"]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
-#luces{justify-content:space-between}
-#luces button{border:1px solid var(--linea);border-radius:50%;min-height:3rem;flex:none;width:3rem}
+#luces,#parejas{justify-content:space-between}
+#luces button,#parejas button{border:1px solid var(--linea);border-radius:50%;min-height:3rem;flex:none;width:3rem;padding:0}
 #luces button:first-child{border-style:dashed;border-color:var(--tinta)}
-#luces button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--papel),0 0 0 3px var(--tinta)}
+#parejas button:first-child{border-style:dashed;border-color:var(--tinta)}
+#luces button[aria-pressed="true"],#parejas button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--papel),0 0 0 3px var(--tinta)}
 
 .controles{display:flex;align-items:center;justify-content:center;gap:2rem}
 .red{width:3.5rem;height:3.5rem;flex:none;border-radius:50%;border:1px solid var(--linea);background:transparent;display:flex;align-items:center;justify-content:center}
@@ -96,7 +100,8 @@ body.puede #sugs{display:flex}
 #salida p{margin:0;font-size:1.2rem;line-height:1.45;opacity:.8}
 .dos{display:flex;gap:.75rem}.dos .b{flex:1}
 #inicio{position:fixed;inset:0;z-index:8;background:color-mix(in srgb,var(--papel) 97%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;text-align:center;padding:1.5rem}
-#inicio h1{margin:0;font-weight:400;font-size:2.6rem;font-style:italic;letter-spacing:-.01em}
+#inicio h1{margin:0;font-family:"Instrument Serif",var(--serif);font-weight:400;font-size:clamp(3rem,14vw,4.6rem);line-height:.95;letter-spacing:-.015em;text-wrap:balance}
+#inicio h1 em{font-style:italic}
 #inicio p{margin:0;max-width:22rem;font-size:1.15rem;line-height:1.45;opacity:.8}
 .b{min-height:3.5rem;padding:.6rem 2rem;border:0;border-radius:2rem;background:var(--tinta);color:var(--papel);font-family:var(--sans);text-transform:uppercase;letter-spacing:.16em;font-size:.82rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .b.s{background:transparent;color:var(--tinta);border:1px solid var(--linea)}
@@ -147,6 +152,7 @@ body.puede #sugs{display:flex}
 <div class="fila"><span>Color de la luz</span><div class="segs" id="luces"></div></div>
 <div class="fila"><span>Orbe</span><div class="segs" id="seg-orbe"><button type="button" data-v="1">Orbe</button><button type="button" data-v="0">Sin orbe</button></div></div>
 <div class="fila"><span>Color del orbe</span><div class="segs" id="seg-color-orbe"><button type="button" data-v="0">Dos tonos</button><button type="button" data-v="1">Como la luz</button><button type="button" data-v="2">Complementario</button></div></div>
+<div class="fila" id="fila-parejas"><span>Pareja de tonos</span><div class="segs" id="parejas"></div></div>
 <div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
 <div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
 <div class="fila"><span>Movimiento automático</span><div class="segs" id="seg-mov"><button type="button" data-v="1">Suave</button><button type="button" data-v="0">Quieto</button></div></div>
@@ -244,6 +250,9 @@ function aplicaLuz(){
   luzContra.color.copy(colorLuz);
   document.documentElement.style.setProperty('--luz', '#' + colorLuz.getHexString());
   botonesLuz.forEach((b, k) => b.setAttribute('aria-pressed', String(k === luzElegida)));
+  // La muestra de la pareja automática enseña los dos tonos reales: luz + acento de la paleta
+  const auto = $('parejas') && $('parejas').firstElementChild;
+  if(auto) auto.style.background = 'linear-gradient(135deg, #' + colorLuz.getHexString() + ' 50%, #' + acentoPaleta().getHexString() + ' 50%)';
 }
 
 /** Color en el lado opuesto del círculo cromático, con la saturación y luminosidad indicadas (null = las del original). */
@@ -255,6 +264,10 @@ function opuesto(color, sat, lum){
 /** Acento del orbe «Dos tonos»: de la paleta de la página, el que más se aleja del tono de la luz.
     Terracota (cálido) para estatuas verdes o frías; salvia (frío) para bronces, piedra y mármol. */
 const ACENTOS = [0xc98b6b, 0xb8bfae];
+/** Parejas editoriales para «Dos tonos» (la primera, automática: luz de la estatua + acento de la paleta). */
+const PAREJAS = [['Automática', null], ['Arcilla y pizarra', [0xc98b6b, 0x7d8a93]], ['Ocre y tinta', [0xc9a15a, 0x4a5868]],
+  ['Salvia y rosa polvo', [0xb8bfae, 0xd9b4ab]], ['Siena y avena', [0xa8644a, 0xe0cfc2]], ['Burdeos y arena', [0x86474b, 0xd8c3a5]]];
+let parejaOrbe = 0;
 function acentoPaleta(){
   const h0 = colorLuz.getHSL({}, THREE.SRGBColorSpace).h;
   const distancia = hex => { const d = Math.abs(new THREE.Color(hex).getHSL({}, THREE.SRGBColorSpace).h - h0); return Math.min(d, 1 - d); };
@@ -279,6 +292,8 @@ function coloresOrbe(){
     // Terracota (o salvia) polvorienta: apagada y algo aclarada; al hablar se aviva solo un poco
     const suave = c => aviva(c.lerp(BLANCO, escucha * .7).convertLinearToSRGB(), habla * .5);
     const polvo = c => { const hsl = {}; c.getHSL(hsl, THREE.SRGBColorSpace); return c.setHSL(hsl.h, hsl.s * .55, Math.min(.82, hsl.l + .06), THREE.SRGBColorSpace); };
+    const par = PAREJAS[parejaOrbe][1];
+    if(par) return par.map(hex => suave(new THREE.Color(hex)));
     return [suave(colorLuz.clone()), suave(polvo(acentoPaleta()))];
   }
   const base = colorOrbeModo === 2 ? opuesto(new THREE.Color(LUCES[0][1]), Math.max(.4, new THREE.Color(LUCES[0][1]).getHSL({}).s)) : colorLuz.clone();
@@ -498,7 +513,8 @@ function setOrbe(visible){
   orbeMesh.visible = !!visible; $('cuenco').hidden = !visible;
   marcaSegmento('#seg-orbe', visible ? 1 : 0);
 }
-function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); }
+function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); $('fila-parejas').hidden = m !== 0; }
+function setPareja(k){ parejaOrbe = k; $$('#parejas button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); }
 
 /* =====================================================================
    6. Modelo 3D: carga, orientación, encuadre, material y color
@@ -857,7 +873,7 @@ let temporizadorPensar;
 
 /** Pasa a «pensando» y, al poco, contesta con la respuesta del guion a esa pregunta (o la de pregunta libre). */
 function piensaYResponde(texto){
-  yaHaPreguntado = true;
+  yaHaPreguntado = true; preguntadas.add(texto); pintaSugerencias(null);
   setEstado('piensa');
   const p = GUION.preguntas.find(x => x.q === texto), r = p ? p.r : GUION.libre;
   temporizadorPensar = setTimeout(() => habla([r], null, [CUE_R[0]]), 1400);
@@ -974,8 +990,11 @@ function pintaSelectores(){
 }
 
 /** Botones de preguntas sugeridas: las de la IA o, sin IA, las del guion de prueba. */
+const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
 function pintaSugerencias(lista){
-  $('sugs').replaceChildren(...(lista || (IA.u ? [] : GUION.preguntas.map(p => p.q))).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
+  if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(!lista.length){ preguntadas.clear(); lista = GUION.preguntas.map(p => p.q); } }
+  // Como mucho 3, envueltas (sin deslizar); solo se ven en reposo y aparecen con un fundido al acabar de hablar
+  $('sugs').replaceChildren(...(lista || []).slice(0, 3).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
 }
 
 /** Le hace una pregunta a la unidad (abre = la entrada, que no cuenta como pregunta del visitante). */
@@ -1054,7 +1073,7 @@ async function pideGuia(u, n){
 function nuevaConversacion(){
   if(IA.ctl) IA.ctl.abort(); IA.ctl = null;
   Object.assign(IA, {chat: [], notas: [], pend: '', preguntas: [], nResp: 0, pensando: false, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now())});
-  pintaSugerencias(null);
+  preguntadas.clear(); pintaSugerencias(null);
 }
 
 /* =====================================================================
@@ -1101,6 +1120,16 @@ function setTema(v){
   $('tc').content = oscuro ? '#1a1612' : '#f7f4ee';
   materialBronce.color.set(oscuro ? 0x7a6650 : 0x2a241f);
   marcaSegmento('#seg-tema', v);
+}
+
+function creaBotonesParejas(){
+  PAREJAS.forEach(([nombre, par], k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Pareja ' + nombre); b.title = nombre;
+    const hx = h => '#' + new THREE.Color(h).getHexString();
+    if(par) b.style.background = 'linear-gradient(135deg, ' + hx(par[0]) + ' 50%, ' + hx(par[1]) + ' 50%)';
+    b.addEventListener('click', () => setPareja(k));
+    $('parejas').appendChild(b);
+  });
 }
 
 function creaBotonesLuz(){
@@ -1171,7 +1200,7 @@ try{
   creaBotonesLuz();
   conectaInterfaz();
   setModoTexto(2); setMovimiento(1);   // texto: párrafo tenue (se cambia en Ajustes)
-  setMaterial(0); setColorOrbe(0);
+  setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz();
   aplicaLuz(); setOrbe(1); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
   $('go').disabled = true;   // hasta saber si la pieza tiene IA (sin lista, en cuanto se sepa)
