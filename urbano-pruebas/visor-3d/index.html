@@ -624,7 +624,7 @@ async function cargaLista(){
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
     nuevaConversacion(); cargaUnidad(new URLSearchParams(location.search).get('unidad') || m.unidad);
-    cargaMonologos(m.monologos ? new URL(m.monologos, base).href : null);
+    cargaMonologos([].concat(m.monologos || []).map(u => new URL(u, base).href));
   };
   sel.addEventListener('change', () => elige(sel.value));
   $('fila-lista').hidden = false; $('file-t').textContent = 'Otro modelo desde el móvil';
@@ -1043,15 +1043,17 @@ function pintaSelectores(){
 /* ---- Modo monólogo: la estatua dice uno de sus monólogos (biblioteca/<personaje>/monologos.md, «## Título» + párrafos) ---- */
 let modoPieza = 0, MONOLOGOS = [];   // 0 = conversación, 1 = monólogo
 const oidos = new Set();
-async function cargaMonologos(url){
+/** urls: uno o varios .md. Tras el título puede ir «audio: archivo.mp3» (grabación hecha, p. ej. en ElevenLabs): se oye esa en vez de generar la voz. */
+async function cargaMonologos(urls){
   MONOLOGOS = []; oidos.clear();
-  if(url){
+  for(const url of urls){
     try{
-      const r = await fetch(url, {cache: 'no-cache'});
-      if(r.ok) MONOLOGOS = (await r.text()).split(/^##\s+/m).slice(1).map(b => {
-        const [titulo, ...resto] = b.split('\n');
-        return {titulo: titulo.trim(), partes: resto.join('\n').split(/\n\s*\n/).map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean)};
-      }).filter(m => m.titulo && m.partes.length);
+      const r = await fetch(url, {cache: 'no-cache'}); if(!r.ok) continue;
+      MONOLOGOS.push(...(await r.text()).split(/^##\s+/m).slice(1).map(b => {
+        const [titulo, ...resto] = b.split('\n'); let audio = null;
+        const cuerpo = resto.join('\n').replace(/^\s*audio:\s*(\S+)\s*$/m, (_, a) => { audio = new URL(a, url).href; return ''; });
+        return {titulo: titulo.trim(), audio, partes: cuerpo.split(/\n\s*\n/).map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean)};
+      }).filter(m => m.titulo && m.partes.length));
     }catch(e){}
   }
   $('fila-modo').hidden = !MONOLOGOS.length;
@@ -1069,7 +1071,8 @@ function recitaMonologo(titulo){
   if(IA.ctl) IA.ctl.abort(); IA.pensando = false;
   calla(); clearTimeout(temporizadorPensar); yaHaPreguntado = true; pintaSugerencias(null);
   setEstado('piensa');
-  diLaRespuesta(m.partes, m.partes.join('\n'), null);
+  if(m.audio && !silenciado) hablaConAudio(m.partes, null, new Audio(m.audio));
+  else diLaRespuesta(m.partes, m.partes.join('\n'), null);
 }
 
 const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
