@@ -20,6 +20,7 @@ Banco de pruebas para encontrar el prompt maestro de las piezas urbanas: una sol
 | `llamada/` | La app de llamada, aparte de la de pantalla: la pieza llama y se habla con ella con un agente de ElevenLabs (`llamada/?unidad=<id>`). Misma unidad, otra experiencia. Ver su `README.md`. |
 | `grupos/`, `grupos.json` | Los grupos del panel libre (rutas o conjuntos de piezas con un tema), y su lista con sus piezas. |
 | `clientes/`, `clientes.json` | Los clientes: nombre, logo (en `img/clientes/`) y presentación, y su lista. |
+| `visor-3d/` | Prototipo de estatua que habla con su modelo 3D y un orbe animado; los modelos se eligen de `visor-3d/modelos/`. Ver su `README.md`. |
 
 ## El panel libre
 

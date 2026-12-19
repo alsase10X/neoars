@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#f7f4ee" id="tc">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&family=Jost:wght@400&family=Inter:wght@400&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Maman te habla · prueba 3D</title>
+<meta name="claude:search" content="Prototipo de escultura que habla: se carga un modelo 3D (GLB, OBJ o STL) que gira sobre un orbe de color animado, mientras una voz sintetizada lee un texto que se resalta palabra a palabra. Botón de mantener pulsado para preguntar, preguntas sugeridas, teclado y hoja de ajustes de texto, luz, orbe, tema y material.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+:root{--luz:#c98b6b;--papel:#f7f4ee;--tinta:#2d2a27;--avena:#e8dfd3;--salvia:#b8bfae;--linea:rgba(45,42,39,.28);--serif:"EB Garamond",Garamond,"Cormorant Garamond",Georgia,serif;--sans:"Jost","Helvetica Neue",Helvetica,Arial,sans-serif}
+:root.oscuro{--papel:#1a1612;--tinta:#efe8dc;--linea:rgba(239,232,220,.3);color-scheme:dark}
+:root.oscuro #cuenco{box-shadow:inset 0 0 14px rgba(0,0,0,.25),0 0 0 1px var(--linea),0 0 0 7px rgba(239,232,220,.05)}
+:root.neutro{--papel:#f5f5f2;--tinta:#1c1c1c;--linea:rgba(28,28,28,.22);--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}
+:root.neutro.oscuro{--papel:#111111;--tinta:#ececea;--linea:rgba(236,236,234,.26)}
+:root.neutro .cap,:root.neutro #estado,:root.neutro .fila>span,:root.neutro .b,:root.neutro #titulo b,:root.neutro #titulo span{text-transform:none;letter-spacing:.01em;font-size:.82rem}
+:root.neutro #estado,:root.neutro .fila>span{opacity:.65}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--papel);color:var(--tinta);font-family:var(--serif);overflow:hidden;touch-action:none}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.cap{font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.72rem}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#barra{position:relative;z-index:3;pointer-events:none;flex:none;display:flex;align-items:center;justify-content:space-between;padding:max(.5rem,env(safe-area-inset-top)) 1rem .25rem 1rem;min-height:3.5rem}
+#titulo{display:flex;flex-direction:column;gap:.15rem}
+#titulo b{font-family:var(--sans);font-weight:400;text-transform:uppercase;letter-spacing:.38em;font-size:1rem}
+#titulo span{font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.6}
+#hoja h2,#salida h2{margin:0}
+.acc{display:flex;gap:.5rem}
+#ajustes,#salir{width:3rem;height:3rem;border-radius:50%;border:1px solid var(--linea);background:transparent;display:flex;align-items:center;justify-content:center}
+#ajustes svg,#salir svg{width:1.3rem;height:1.3rem;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round}
+#barra button{pointer-events:auto}
+#escena{position:relative;flex:0 0 auto;height:calc(50dvh - 3.5rem)}
+/* El lienzo sube por detrás de la barra superior (JS ajusta top) para que el zoom no corte la estatua */
+#lienzo{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden}
+body.sin-texto #escena{flex:1 1 auto;height:auto;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+#cuenco{position:absolute;z-index:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px rgba(45,42,39,.10),0 0 0 1px var(--linea),0 0 0 7px rgba(45,42,39,.04)}
+#texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding-top:.75rem}
+body.sin-texto #texto{display:none}
+#sub{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(1.55rem,6.6vw,1.85rem);font-style:italic;line-height:1.35;text-wrap:balance}
+.sin-subs #sub{display:none}
+#parrafo{height:100%;overflow-y:auto;font-size:clamp(1.5rem,6.6vw,1.7rem);line-height:1.5;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);padding:.4rem 0}
+#parrafo::-webkit-scrollbar{display:none}
+body:not(.modo-p) #parrafo{display:none}
+#parrafo:empty{visibility:hidden}
+#parrafo span{opacity:.26;transition:opacity .6s ease}
+body.modo-a #parrafo span:not(.dicho):not(.ahora){opacity:0}
+#parrafo .dicho{opacity:1}
+#parrafo .ahora{opacity:1;background:color-mix(in srgb,var(--luz) 26%,transparent);border-radius:.2rem;padding:0 .15rem;margin:0 -.15rem}
+#sugs{display:none;gap:.5rem;overflow-x:auto;width:100%;scrollbar-width:none;padding:.1rem 0}
+body.puede #sugs{display:flex}
+#pie:has(#escribir:not([hidden])) #sugs{display:none!important}
+#sugs::-webkit-scrollbar{display:none}
+#sugs button{flex:none;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.55rem 1rem;white-space:nowrap}
+#sugs button:active{background:color-mix(in srgb,var(--tinta) 8%,transparent)}
+#pie{flex:none;padding:.5rem 1.5rem max(1.1rem,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.6rem;align-items:center}
+#estado{font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.68rem;opacity:.6;min-height:1.1rem;text-align:center}
+#ptt{position:relative;width:5.5rem;height:5.5rem;flex:none;border:1px solid var(--tinta);border-radius:50%;background:transparent;color:var(--tinta);display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .2s,color .2s,transform .2s}
+#ptt::after{content:"";position:absolute;inset:-.5rem;border-radius:50%;border:1px solid var(--tinta);opacity:0;pointer-events:none}
+#ptt.on{background:var(--tinta);color:var(--papel);transform:scale(.96)}
+#ptt.on::after{animation:onda 1.4s ease-out infinite}
+#ptt.piensa{border-style:dashed;animation:giro 6s linear infinite}
+#ptt.habla{animation:resp 2.4s ease-in-out infinite}
+@keyframes onda{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes giro{to{transform:rotate(360deg)}}
+@keyframes resp{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){#ptt.on::after,#ptt.piensa,#ptt.habla{animation:none}}
+#ptt-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#ptt svg{width:2rem;height:2rem;stroke:currentColor;fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+#hoja,#salida{position:fixed;inset:0;z-index:7;display:flex;align-items:flex-end}
+#hoja .fondo,#salida .fondo{position:absolute;inset:0;background:rgba(45,42,39,.35)}
+#hoja .panel,#salida .panel{position:relative;width:100%;max-height:85dvh;overflow-y:auto;background:var(--papel);border-radius:1.5rem 1.5rem 0 0;padding:1.5rem 1.5rem max(1.5rem,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:1.1rem;touch-action:pan-y}
+/* Así estaba en el original: la cursiva se aplica a toda la hoja de Ajustes (botones incluidos). Se conserva para no cambiar el aspecto. */
+#hoja{font-weight:400;font-style:italic;font-size:1.5rem}
+#salida h2{font-weight:400;font-style:italic;font-size:1.5rem}
+.fila{display:flex;flex-direction:column;gap:.45rem}
+.fila>span{font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.65rem;opacity:.6}
+.segs{display:flex;gap:.5rem}
+.segs button{flex:1;min-height:3rem;border-radius:1.5rem;border:1px solid var(--linea);background:transparent;font-family:var(--sans);font-size:.85rem}
+.segs button[aria-pressed="true"]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+#luces{justify-content:space-between}
+#luces button{border:1px solid var(--linea);border-radius:50%;min-height:3rem;flex:none;width:3rem}
+#luces button:first-child{border-style:dashed;border-color:var(--tinta)}
+#luces button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--papel),0 0 0 3px var(--tinta)}
+#orient{min-height:3rem;border-radius:1.5rem;border:1px solid var(--linea);background:transparent;padding:0 1rem;font-family:var(--sans);font-size:.85rem}
+
+.controles{display:flex;align-items:center;justify-content:center;gap:2rem}
+.red{width:3.5rem;height:3.5rem;flex:none;border-radius:50%;border:1px solid var(--linea);background:transparent;display:flex;align-items:center;justify-content:center}
+.red svg{width:1.4rem;height:1.4rem;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#mudo .off{display:none}#mudo[aria-pressed="true"] .off{display:inline}#mudo[aria-pressed="true"] .on{display:none}#mudo[aria-pressed="true"]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+#escribir{display:flex;align-items:center;gap:.6rem;width:100%;max-width:30rem}
+#q{flex:1;min-width:0;min-height:3.5rem;border:1px solid var(--linea);border-radius:1.75rem;background:transparent;padding:0 1.2rem;font:inherit;font-size:1.2rem;color:var(--tinta)}
+#q:focus{outline:none;border-color:var(--tinta)}
+#enviar{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+#salida p{margin:0;font-size:1.2rem;line-height:1.45;opacity:.8}
+.dos{display:flex;gap:.75rem}.dos .b{flex:1}
+#inicio{position:fixed;inset:0;z-index:8;background:color-mix(in srgb,var(--papel) 97%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;text-align:center;padding:1.5rem}
+#inicio h1{margin:0;font-weight:400;font-size:2.6rem;font-style:italic;letter-spacing:-.01em}
+#inicio p{margin:0;max-width:22rem;font-size:1.15rem;line-height:1.45;opacity:.8}
+.b{min-height:3.5rem;padding:.6rem 2rem;border:0;border-radius:2rem;background:var(--tinta);color:var(--papel);font-family:var(--sans);text-transform:uppercase;letter-spacing:.16em;font-size:.82rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.b.s{background:transparent;color:var(--tinta);border:1px solid var(--linea)}
+.opc{display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:2.75rem;font-family:var(--sans);font-size:.85rem}
+.opc select{min-height:2.75rem;font:inherit;background:transparent;color:var(--tinta);border:1px solid var(--linea);border-radius:1rem;padding:0 .75rem}
+#err{position:fixed;left:1rem;right:1rem;top:1rem;color:#a33;font-size:.8rem;white-space:pre-wrap;z-index:9}
+</style>
+</head>
+<body>
+<pre id="err" hidden></pre>
+<div id="app">
+<header id="barra">
+<button id="ajustes" type="button" aria-label="Ajustes" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<button id="salir" type="button" aria-label="Terminar la conversación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</header>
+<main id="escena">
+<div id="lienzo">
+<canvas id="c" aria-label="Escultura iluminada"></canvas>
+<div id="cuenco"></div>
+</div>
+</main>
+<section id="texto" aria-label="Texto de la voz">
+<div id="sub" aria-live="off"></div>
+<div id="parrafo" aria-live="off"></div>
+</section>
+<footer id="pie">
+<div id="sugs" aria-label="Preguntas sugeridas"><button type="button">¿Por qué eres una araña?</button><button type="button">¿Qué significa tu nombre, Maman?</button><button type="button">¿De qué estás hecha y cuánto mides?</button></div>
+<div id="estado" role="status" aria-live="polite"></div>
+<div class="controles" id="controles">
+<button id="teclado" class="red" type="button" aria-label="Escribir la pregunta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
+<button id="ptt" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="ptt-t">Mantén pulsado para preguntar</span></button>
+<button id="mudo" class="red" type="button" aria-pressed="false" aria-label="Silenciar la voz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10H4z"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+</div>
+<form id="escribir" hidden autocomplete="off">
+<button id="voz" class="red" type="button" aria-label="Volver a hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<input id="q" type="text" enterkeyhint="send" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta">
+<button id="enviar" class="red" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
+</form>
+</footer>
+</div>
+<div id="hoja" hidden>
+<div class="fondo" id="cierra"></div>
+<div class="panel" role="dialog" aria-label="Ajustes">
+<h2>Ajustes</h2>
+<div class="fila"><span>Texto en pantalla</span><div class="segs" id="seg-txt"><button type="button" data-v="0">No</button><button type="button" data-v="1">Subtítulos</button><button type="button" data-v="2">Párrafo tenue</button><button type="button" data-v="3">Párrafo que aparece</button></div></div>
+<div class="fila"><span>Color de la luz</span><div class="segs" id="luces"></div></div>
+<div class="fila"><span>Orbe</span><div class="segs" id="seg-orbe"><button type="button" data-v="1">Orbe</button><button type="button" data-v="0">Sin orbe</button></div></div>
+<div class="fila"><span>Color del orbe</span><div class="segs" id="seg-color-orbe"><button type="button" data-v="0">Dos tonos</button><button type="button" data-v="1">Como la luz</button><button type="button" data-v="2">Complementario</button></div></div>
+<div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
+<div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
+<div class="fila"><span>Material de la escultura</span><div class="segs" id="seg-mat"><button type="button" data-v="0">Original</button><button type="button" data-v="1">Bronce</button><button type="button" data-v="2">Arcilla</button></div></div>
+<div class="fila"><span>Movimiento automático</span><div class="segs" id="seg-mov"><button type="button" data-v="1">Suave</button><button type="button" data-v="0">Quieto</button></div></div>
+<div class="fila" id="fila-or" hidden><span>Modelo 3D</span><button id="orient" type="button">Girar modelo</button></div>
+<button class="b" id="cerrar" type="button">Listo</button>
+</div>
+</div>
+<div id="salida" hidden>
+<div class="fondo" id="cierra2"></div>
+<div class="panel" role="dialog" aria-label="Terminar">
+<h2>¿Terminar la conversación?</h2>
+<p>Se detendrá la voz y se borrará el texto de la pantalla.</p>
+<div class="dos"><button class="b s" id="sigo" type="button">Seguir</button><button class="b" id="termino" type="button">Terminar</button></div>
+</div>
+</div>
+<div id="inicio">
+<h1><em>Maman</em> te habla</h1>
+<p>Voz imaginada de la escultura, hecha con IA. Prueba de visor 3D.</p>
+<label class="opc" id="fila-lista" hidden>Escultura: <select id="lista-modelos"></select></label>
+<label class="b s" for="file" id="file-t">Elegir modelo 3D (GLB, OBJ o STL)</label>
+<input id="file" type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary" hidden>
+<p id="info" role="status"></p>
+<label class="opc">Texto en pantalla: <select id="subs-ini"><option value="0">No</option><option value="1">Subtítulos</option><option value="2" selected>Párrafo</option></select></label>
+<button id="go" class="b" type="button">Escúchame</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+/* =====================================================================
+   1. Utilidades
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
+const limita01 = x => Math.min(1, Math.max(0, x));
+const BLANCO = new THREE.Color(1, 1, 1);
+
+function muestraError(e){ $('err').hidden = false; $('err').textContent = 'Error:\n' + (e && e.message || e); }
+addEventListener('error', e => muestraError(e.message));
+
+/** Marca como pulsado el botón de un grupo de Ajustes cuyo data-v coincide. */
+function marcaSegmento(sel, valor){ $$(sel + ' button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === valor))); }
+/** Engancha un grupo de botones de Ajustes a su función. */
+function alPulsarSegmento(sel, fn){ $$(sel + ' button').forEach(b => b.addEventListener('click', () => fn(+b.dataset.v))); }
+
+/** Generador pseudoaleatorio con semilla (mismo resultado en cada carga). */
+function aleatorioConSemilla(a){
+  return () => { a |= 0; a = (a + 0x9e3779b9) | 0; let t = a ^ (a >>> 16); t = Math.imul(t, 0x21f0aaad); t ^= t >>> 15; t = Math.imul(t, 0x735a2d97); return ((t ^ (t >>> 15)) >>> 0) / 4294967296; };
+}
+
+const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hayVoz = 'speechSynthesis' in window;
+
+/* =====================================================================
+   2. Estado
+   ===================================================================== */
+// Tamaño del área de escena (para colocar el aro CSS sobre el orbe)
+let anchoEscena = 1, altoEscena = 1, altoLienzo = 1;
+// Three.js
+let renderer, scene, camera, pivote, materialBronce, luzContra, orbeMat, orbeMesh;
+let modelo = null, sueloY = -.8;
+// Conversación: 'reposo' | 'escucha' | 'piensa' | 'habla'
+let estado = 'reposo';
+// Pesos suavizados de cada estado [reposo, escucha, piensa, habla]
+const pesos = [1, 0, 0, 0]; let pesosObjetivo = [1, 0, 0, 0];
+// "Volumen" simulado de la voz y del micro
+let amplitud = 0, pulso = 0;
+// Paralaje (ratón o giroscopio)
+const paralaje = [0, 0]; let paralajeObjetivo = [0, 0];
+// Movimientos de cámara (cues) por frase: y = giro, p = cabeceo, z = zoom, h = altura
+const SIN_CUE = {y: 0, p: 0, z: 1, h: 0};
+let cue = {...SIN_CUE}, cueObjetivo = {...SIN_CUE};
+// Gestos del visitante
+let giro = 0, cabeceo = 0, inerciaGiro = 0, zoom = 1, factorReposo = 1, movimientoAuto = true;
+let ultimaInteraccion = -1e9;
+// Opciones
+let modoTexto = 0, silenciado = false, materialActual = 0, temaActual = 2, estiloActual = 0, colorOrbeModo = 0;
+// Luminosidad media de la estatua (0 = negra, 1 = blanca); decide el fondo en tema Automático
+let luminosidadEstatua = 0;
+
+/* =====================================================================
+   3. Colores de luz
+   ===================================================================== */
+// La primera entrada se recalcula con el color medio del modelo cargado (autoColor).
+const LUCES = [['Escultura', 0xc98b6b], ['Terracota', 0xc98b6b], ['Avena', 0xe0cfc2], ['Salvia', 0xb8bfae], ['Rosa polvo', 0xd9b4ab], ['Piedra', 0xb5aea3]];
+let luzElegida = 0;
+const colorLuz = new THREE.Color(LUCES[0][1]);
+const botonesLuz = [];
+
+function aplicaLuz(){
+  colorLuz.set(LUCES[luzElegida][1]);
+  luzContra.color.copy(colorLuz);
+  document.documentElement.style.setProperty('--luz', '#' + colorLuz.getHexString());
+  botonesLuz.forEach((b, k) => b.setAttribute('aria-pressed', String(k === luzElegida)));
+}
+
+/** Color en el lado opuesto del círculo cromático, con la saturación y luminosidad indicadas (null = las del original). */
+function opuesto(color, sat, lum){
+  const hsl = {}; color.getHSL(hsl, THREE.SRGBColorSpace);
+  return new THREE.Color().setHSL((hsl.h + .5) % 1, sat ?? hsl.s, lum ?? hsl.l, THREE.SRGBColorSpace);
+}
+
+/** Acento del orbe «Dos tonos»: de la paleta de la página, el que más se aleja del tono de la luz.
+    Terracota (cálido) para estatuas verdes o frías; salvia (frío) para bronces, piedra y mármol. */
+const ACENTOS = [0xc98b6b, 0xb8bfae];
+function acentoPaleta(){
+  const h0 = colorLuz.getHSL({}, THREE.SRGBColorSpace).h;
+  const distancia = hex => { const d = Math.abs(new THREE.Color(hex).getHSL({}, THREE.SRGBColorSpace).h - h0); return Math.min(d, 1 - d); };
+  return new THREE.Color(ACENTOS.reduce((a, b) => distancia(b) > distancia(a) ? b : a));
+}
+
+/** Aviva un color (más saturado y algo más oscuro) en proporción a «cuanto» (0..1). Trabaja en sRGB. */
+function aviva(c, cuanto){
+  const hsl = {}; c.getHSL(hsl, THREE.LinearSRGBColorSpace);
+  return c.setHSL(hsl.h, Math.min(1, hsl.s * (1 + .45 * cuanto) + .08 * cuanto), Math.max(0, hsl.l - .06 * cuanto), THREE.LinearSRGBColorSpace);
+}
+
+/** Los dos colores del orbe (valores sRGB para el shader), según Ajustes y estado:
+    0 Dos tonos: color de la luz (por defecto, el de la estatua) + acento suave en el tono opuesto.
+    1 Como la luz: dos matices del color de la luz.
+    2 Complementario: dos matices del color opuesto al de la estatua, más intenso.
+    Al escuchar se aclaran hacia blanco; al hablar se avivan. */
+function coloresOrbe(){
+  const escucha = pesos[1], habla = pesos[3];
+  const prepara = c => aviva(c.lerp(BLANCO, escucha * .7).convertLinearToSRGB(), habla);
+  if(colorOrbeModo === 0){
+    return [prepara(colorLuz.clone()), prepara(acentoPaleta().lerp(BLANCO, .2))];
+  }
+  const base = colorOrbeModo === 2 ? opuesto(new THREE.Color(LUCES[0][1]), Math.max(.4, new THREE.Color(LUCES[0][1]).getHSL({}).s)) : colorLuz.clone();
+  const c2 = prepara(base);
+  return [c2.clone().lerp(BLANCO, .45 - .2 * habla), c2];
+}
+
+/* =====================================================================
+   4. Escena 3D
+   ===================================================================== */
+function iniciaEscena(){
+  renderer = new THREE.WebGLRenderer({canvas: $('c'), alpha: true, antialias: true, powerPreference: 'low-power'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+
+  scene.add(new THREE.AmbientLight(0xffffff, .30));
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .9; pm.dispose();
+
+  const principal = new THREE.DirectionalLight(0xffffff, .9); principal.position.set(2, 3, 4); scene.add(principal);
+  luzContra = new THREE.DirectionalLight(0xe8c27a, 1.5); luzContra.position.set(-3, 2, -3); scene.add(luzContra);
+  const contra2 = new THREE.DirectionalLight(0xffffff, .7); contra2.position.set(3, 1, -2); scene.add(contra2);
+
+  pivote = new THREE.Group(); scene.add(pivote);
+  materialBronce = new THREE.MeshStandardMaterial({color: 0x2a241f, metalness: .65, roughness: .42});
+
+  creaOrbe();
+}
+
+/* =====================================================================
+   5. Orbe (shader de anillos y óvalos animados)
+   Adaptado del componente Orb de ElevenLabs UI (github.com/elevenlabs/ui),
+   licencia MIT, Copyright (c) 2025 Eleven Labs Inc.
+   ===================================================================== */
+/** Textura de ruido Perlin generada en local (256×256, repetible en los bordes).
+    Sustituye a la imagen que antes se descargaba del CDN de ElevenLabs. */
+function texturaRuido(){
+  const N = 256, rnd = aleatorioConSemilla(1000), suave = x => x * x * x * (x * (x * 6 - 15) + 10), v = new Float32Array(N * N);
+  for(let o = 0, P = 12, peso = 1; o < 3; o++, P *= 2, peso *= .5){
+    const ang = Array.from({length: P * P}, () => rnd() * Math.PI * 2), gx = ang.map(Math.cos), gy = ang.map(Math.sin);
+    const grad = (i, j, dx, dy) => { const k = (j % P) * P + (i % P); return gx[k] * dx + gy[k] * dy; };
+    for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+      const fx = x / N * P, fy = y / N * P, i = Math.floor(fx), j = Math.floor(fy), dx = fx - i, dy = fy - j, u = suave(dx), w = suave(dy);
+      const a = grad(i, j, dx, dy) * (1 - u) + grad(i + 1, j, dx - 1, dy) * u;
+      const b = grad(i, j + 1, dx, dy - 1) * (1 - u) + grad(i + 1, j + 1, dx - 1, dy - 1) * u;
+      v[y * N + x] += peso * (a * (1 - w) + b * w);
+    }
+  }
+  // Normaliza a media .5 y desviación ≈ .10, como la imagen original
+  let media = 0, desv = 0; for(const x of v) media += x; media /= v.length; for(const x of v) desv += (x - media) ** 2; desv = Math.sqrt(desv / v.length);
+  const datos = new Uint8Array(N * N * 4);
+  for(let i = 0; i < v.length; i++){ const g = limita01(.5 + (v[i] - media) / desv * .104) * 255; datos[i * 4] = datos[i * 4 + 1] = datos[i * 4 + 2] = g; datos[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(datos, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+
+const ORBE_VERTEX = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
+const ORBE_FRAGMENT = `
+uniform float uTime;
+uniform float uAnimation;
+uniform float uInverted;
+uniform float uOffsets[7];
+uniform vec3 uColor1;
+uniform vec3 uColor2;
+uniform float uInputVolume;
+uniform float uOutputVolume;
+uniform float uOpacity;
+uniform sampler2D uPerlinTexture;
+varying vec2 vUv;
+const float PI = 3.14159265358979323846;
+bool drawOval(vec2 polarUv, vec2 polarCenter, float a, float b, bool reverseGradient, float softness, out vec4 color) {
+    vec2 p = polarUv - polarCenter;
+    float oval = (p.x * p.x) / (a * a) + (p.y * p.y) / (b * b);
+    float edge = smoothstep(1.0, 1.0 - softness, oval);
+    if (edge > 0.0) {
+        float gradient = reverseGradient ? (1.0 - (p.x / a + 1.0) / 2.0) : ((p.x / a + 1.0) / 2.0);
+        gradient = mix(0.5, gradient, 0.1);
+        color = vec4(vec3(gradient), 0.85 * edge);
+        return true;
+    }
+    return false;
+}
+vec3 colorRamp(float grayscale, vec3 color1, vec3 color2, vec3 color3, vec3 color4) {
+    if (grayscale < 0.33) { return mix(color1, color2, grayscale * 3.0); }
+    else if (grayscale < 0.66) { return mix(color2, color3, (grayscale - 0.33) * 3.0); }
+    else { return mix(color3, color4, (grayscale - 0.66) * 3.0); }
+}
+vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+float noise2D(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float n = mix(
+        mix(dot(hash2(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0)), dot(hash2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
+        mix(dot(hash2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(hash2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x),
+        u.y);
+    return 0.5 + 0.5 * n;
+}
+float sharpRing(vec3 decomposed, float time) {
+    float ringStart = 1.0; float ringWidth = 0.3; float noiseScale = 5.0;
+    float noise = mix(noise2D(vec2(decomposed.x, time) * noiseScale), noise2D(vec2(decomposed.y, time) * noiseScale), decomposed.z);
+    noise = (noise - 0.5) * 2.5;
+    return ringStart + noise * ringWidth * 1.5;
+}
+float smoothRing(vec3 decomposed, float time) {
+    float ringStart = 0.9; float ringWidth = 0.2; float noiseScale = 6.0;
+    float noise = mix(noise2D(vec2(decomposed.x, time) * noiseScale), noise2D(vec2(decomposed.y, time) * noiseScale), decomposed.z);
+    noise = (noise - 0.5) * 5.0;
+    return ringStart + noise * ringWidth;
+}
+float flow(vec3 decomposed, float time) {
+    return mix(texture(uPerlinTexture, vec2(time, decomposed.x / 2.0)).r, texture(uPerlinTexture, vec2(time, decomposed.y / 2.0)).r, decomposed.z);
+}
+void main() {
+    vec2 uv = vUv * 2.0 - 1.0;
+    float radius = length(uv);
+    float theta = atan(uv.y, uv.x);
+    if (theta < 0.0) theta += 2.0 * PI;
+    vec3 decomposed = vec3(theta / (2.0 * PI), mod(theta / (2.0 * PI) + 0.5, 1.0) + 1.0, abs(theta / PI - 1.0));
+    float noise = flow(decomposed, radius * 0.03 - uAnimation * 0.2) - 0.5;
+    theta += noise * mix(0.08, 0.25, uOutputVolume);
+    vec4 color = vec4(1.0, 1.0, 1.0, 1.0);
+    float originalCenters[7] = float[7](0.0, 0.5 * PI, 1.0 * PI, 1.5 * PI, 2.0 * PI, 2.5 * PI, 3.0 * PI);
+    float centers[7];
+    for (int i = 0; i < 7; i++) { centers[i] = originalCenters[i] + 0.5 * sin(uTime / 20.0 + uOffsets[i]); }
+    float a, b; vec4 ovalColor;
+    for (int i = 0; i < 7; i++) {
+        float noise = texture(uPerlinTexture, vec2(mod(centers[i] + uTime * 0.05, 1.0), 0.5)).r;
+        a = 0.5 + noise * 0.3;
+        b = noise * mix(3.5, 2.5, uInputVolume);
+        bool reverseGradient = (i % 2 == 1);
+        float distTheta = min(abs(theta - centers[i]), min(abs(theta + 2.0 * PI - centers[i]), abs(theta - 2.0 * PI - centers[i])));
+        float distRadius = radius;
+        float softness = 0.6;
+        if (drawOval(vec2(distTheta, distRadius), vec2(0.0, 0.0), a, b, reverseGradient, softness, ovalColor)) {
+            color.rgb = mix(color.rgb, ovalColor.rgb, ovalColor.a);
+            color.a = max(color.a, ovalColor.a);
+        }
+    }
+    float ringRadius1 = sharpRing(decomposed, uTime * 0.1);
+    float ringRadius2 = smoothRing(decomposed, uTime * 0.1);
+    float inputRadius1 = radius + uInputVolume * 0.2;
+    float inputRadius2 = radius + uInputVolume * 0.15;
+    float opacity1 = mix(0.2, 0.6, uInputVolume);
+    float opacity2 = mix(0.15, 0.45, uInputVolume);
+    float ringAlpha1 = (inputRadius2 >= ringRadius1) ? opacity1 : 0.0;
+    float ringAlpha2 = smoothstep(ringRadius2 - 0.05, ringRadius2 + 0.05, inputRadius1) * opacity2;
+    float totalRingAlpha = max(ringAlpha1, ringAlpha2);
+    vec3 ringColor = vec3(1.0);
+    color.rgb = 1.0 - (1.0 - color.rgb) * (1.0 - ringColor * totalRingAlpha);
+    color.rgb = colorRamp(mix(color.r, 1.0 - color.r, uInverted), vec3(0.0), uColor1, uColor2, vec3(1.0));
+    color.a *= uOpacity;
+    gl_FragColor = color;
+}
+`;
+
+function creaOrbe(){
+  const rnd = aleatorioConSemilla(1000);
+  orbeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {
+      uColor1: {value: new THREE.Color()}, uColor2: {value: new THREE.Color()},
+      uOffsets: {value: new Float32Array(Array.from({length: 7}, () => rnd() * Math.PI * 2))},
+      uPerlinTexture: {value: texturaRuido()},
+      uTime: {value: 0}, uAnimation: {value: .1}, uInverted: {value: 0},
+      uInputVolume: {value: 0}, uOutputVolume: {value: 0}, uOpacity: {value: 0}
+    },
+    vertexShader: ORBE_VERTEX, fragmentShader: ORBE_FRAGMENT
+  });
+  orbeMesh = new THREE.Mesh(new THREE.CircleGeometry(3.5, 64), orbeMat);
+  orbeMesh.frustumCulled = false; orbeMesh.renderOrder = -1;
+  scene.add(orbeMesh);
+}
+
+// Valores suavizados que alimentan el shader
+let orbeEntrada = 0, orbeSalida = 0, orbeVelocidad = .1;
+
+/** Anima el orbe según el estado y lo coloca detrás del modelo, con el aro CSS encima. */
+function actualizaOrbe(dt, distancia){
+  if(!orbeMesh.visible) return;
+  const u = orbeMat.uniforms;
+  u.uTime.value += dt * .5;
+  if(u.uOpacity.value < 1) u.uOpacity.value = Math.min(1, u.uOpacity.value + dt * 2);
+
+  // Volumen de entrada (micro) y de salida (voz) simulados según el estado
+  const t = u.uTime.value * 2; let entrada = 0, salida = .3;
+  if(estado === 'escucha'){ entrada = limita01(.55 + Math.sin(t * 3.2) * .35); salida = .45; }
+  else if(estado === 'habla'){ entrada = limita01(.65 + Math.sin(t * 4.8) * .22); salida = limita01(.6 + Math.sin(t * 3.6) * .15 + .3 * amplitud); }
+  else if(estado === 'piensa'){ const base = .38 + .07 * Math.sin(t * .7), w = .05 * Math.sin(t * 2.1) * Math.sin(t * .37 + 1.2); entrada = limita01(base + w); salida = limita01(.48 + .12 * Math.sin(t * 1.05 + .6)); }
+  orbeEntrada += (entrada - orbeEntrada) * .2; orbeSalida += (salida - orbeSalida) * .2;
+  orbeVelocidad += ((.1 + (1 - Math.pow(orbeSalida - 1, 2)) * .9) - orbeVelocidad) * .12;
+  u.uAnimation.value += dt * orbeVelocidad; u.uInputVolume.value = orbeEntrada; u.uOutputVolume.value = orbeSalida;
+
+  const [c1, c2] = coloresOrbe();
+  u.uColor1.value.lerp(c1, .08); u.uColor2.value.lerp(c2, .08);
+
+  // Tamaño y posición: siempre de cara a la cámara, 4 unidades por detrás del centro
+  const prof = distancia + 4, altoVista = 2 * prof * Math.tan(camera.fov * Math.PI / 360), anchoVista = altoVista * camera.aspect;
+  const diam = Math.min(anchoVista * .92, altoVista * .7);
+  orbeMesh.scale.setScalar(diam / 7);
+  const cp = camera.position, dir = new THREE.Vector3().sub(cp), L = dir.length(); dir.normalize();
+  orbeMesh.position.copy(cp).addScaledVector(dir, L + 4); orbeMesh.lookAt(cp);
+
+  // Aro CSS (#cuenco) encima del orbe
+  camera.updateMatrixWorld();
+  const v = orbeMesh.position.clone().project(camera), px = diam * 1.05 / altoVista * altoEscena, aro = $('cuenco');
+  aro.style.width = aro.style.height = px + 'px';
+  aro.style.left = ((v.x * .5 + .5) * anchoEscena - px / 2) + 'px';
+  aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
+}
+
+function setOrbe(visible){
+  orbeMesh.visible = !!visible; $('cuenco').hidden = !visible;
+  marcaSegmento('#seg-orbe', visible ? 1 : 0);
+}
+function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); }
+
+/* =====================================================================
+   6. Modelo 3D: carga, orientación, encuadre, material y color
+   ===================================================================== */
+const ORIENTACIONES = [[0, 0], [-Math.PI / 2, 0], [Math.PI / 2, 0], [Math.PI, 0]];
+let orientacion = 0;
+const materialArcilla = new THREE.MeshStandardMaterial({color: 0xd9cdbd, roughness: .85, metalness: 0});
+
+function aplicaOrientacion(){ if(!modelo) return; modelo.rotation.set(ORIENTACIONES[orientacion][0], ORIENTACIONES[orientacion][1], 0); encuadra(); }
+
+/** Escala el modelo a 2,6 unidades, lo centra y calcula dónde está el suelo. */
+function encuadra(){
+  modelo.position.set(0, 0, 0); modelo.scale.setScalar(1); modelo.updateMatrixWorld(true);
+  const tam = new THREE.Vector3(); new THREE.Box3().setFromObject(modelo).getSize(tam);
+  modelo.scale.setScalar(2.6 / Math.max(tam.x, tam.y, tam.z)); modelo.updateMatrixWorld(true);
+  const caja = new THREE.Box3().setFromObject(modelo), centro = new THREE.Vector3(); caja.getCenter(centro);
+  modelo.position.sub(centro);
+  sueloY = caja.min.y - centro.y - .02;
+}
+
+/** 0 = original del archivo, 1 = bronce, 2 = arcilla */
+function setMaterial(k){
+  materialActual = k; marcaSegmento('#seg-mat', k);
+  if(!modelo) return;
+  modelo.traverse(m => { if(m.isMesh) m.material = k === 0 ? (m.userData.orig || materialBronce) : k === 1 ? materialBronce : materialArcilla; });
+  autoColor();
+}
+
+/** Color medio de una textura (reducida a 16×16). */
+function colorMedioTextura(tex){
+  try{
+    const im = tex.image; if(!im) return null;
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0, n = 0;
+    for(let i = 0; i < d.length; i += 4){ if(d[i + 3] < 10) continue; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    return n ? [r / n / 255, g / n / 255, b / n / 255] : null;
+  }catch(e){ return null; }
+}
+
+/** Calcula el tono de la estatua (media de sus materiales) y lo pone en la luz «Escultura». */
+function autoColor(){
+  if(!modelo) return;
+  const suma = new THREE.Color(0, 0, 0); let n = 0;
+  modelo.traverse(m => {
+    if(!m.isMesh) return;
+    for(const mt of [].concat(m.material)){
+      const c = mt.color ? mt.color.clone() : new THREE.Color(.5, .5, .5);
+      if(mt.map){ const a = colorMedioTextura(mt.map); if(a) c.multiply(new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace)); }
+      suma.add(c); n++;
+    }
+  });
+  if(!n) return;
+  suma.multiplyScalar(1 / n);
+  const hsl = {}; suma.getHSL(hsl, THREE.SRGBColorSpace);
+  luminosidadEstatua = hsl.l;
+  let h = hsl.h, s = hsl.s; if(s < .08){ h = .06; s = .3; } s = Math.min(.55, Math.max(.25, s));
+  const tono = new THREE.Color().setHSL(h, s, .64, THREE.SRGBColorSpace);
+  LUCES[0][1] = tono.getHex();
+  if(botonesLuz[0]) botonesLuz[0].style.background = '#' + tono.getHexString();
+  if(luzElegida === 0) aplicaLuz();
+  if(temaActual === 2) setTema(2);
+}
+
+function usaModelo(obj, esSTL){
+  if(modelo) pivote.remove(modelo);
+  const envoltorio = new THREE.Group(); envoltorio.add(obj);
+  obj.traverse(m => { if(m.isMesh){ m.userData.orig = m.material; m.material = materialBronce; if(m.geometry && !m.geometry.attributes.normal) m.geometry.computeVertexNormals(); } });
+  modelo = envoltorio; pivote.add(modelo);
+  setMaterial(materialActual);
+  orientacion = esSTL ? 1 : 0; aplicaOrientacion();
+  $('fila-or').hidden = false; $('info').textContent = 'Modelo cargado.';
+}
+
+/** Carga un modelo desde una dirección (archivo del móvil o de la carpeta modelos/). El formato sale del nombre. */
+function cargaModelo(url, nombre){
+  const ext = nombre.split('.').pop().toLowerCase();
+  $('info').textContent = 'Cargando…';
+  const falla = er => { muestraError(er); $('info').textContent = 'No he podido leer ese archivo.'; };
+  const progreso = x => { if(x.total) $('info').textContent = 'Cargando… ' + Math.round(x.loaded / x.total * 100) + ' %'; };
+  try{
+    if(ext === 'glb' || ext === 'gltf') new GLTFLoader().load(url, g => usaModelo(g.scene, false), progreso, falla);
+    else if(ext === 'obj') new OBJLoader().load(url, o => usaModelo(o, false), progreso, falla);
+    else if(ext === 'stl') new STLLoader().load(url, geo => { geo.computeVertexNormals(); usaModelo(new THREE.Mesh(geo, materialBronce), true); }, progreso, falla);
+    else $('info').textContent = 'Formato no admitido: usa GLB, OBJ o STL.';
+  }catch(er){ falla(er); }
+}
+function cargaArchivo(f){ cargaModelo(URL.createObjectURL(f), f.name); }
+
+/** Lista de modelos subidos (modelos/modelos.json: [{id, nombre, archivo}]). Si no existe (p. ej. en el
+    artefacto), no se enseña y queda solo «Elegir modelo 3D». ?modelo=<id> elige uno al abrir. */
+async function cargaLista(){
+  let lista;
+  try{ const r = await fetch('modelos/modelos.json', {cache: 'no-cache'}); if(!r.ok) return; lista = await r.json(); }catch(e){ return; }
+  if(!Array.isArray(lista) || !lista.length) return;
+  const sel = $('lista-modelos'), base = new URL('modelos/', location.href);
+  lista.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.nombre; sel.appendChild(o); });
+  const elige = id => { const m = lista.find(x => x.id === id) || lista[0]; sel.value = m.id; cargaModelo(new URL(m.archivo, base).href, m.archivo); };
+  sel.addEventListener('change', () => elige(sel.value));
+  $('fila-lista').hidden = false; $('file-t').textContent = 'Otro modelo desde el móvil';
+  elige(new URLSearchParams(location.search).get('modelo'));
+}
+
+/* =====================================================================
+   7. Bucle de animación
+   ===================================================================== */
+const t0 = performance.now(); let ultimoFrame = 0, anchoPrevio = 0, altoPrevio = 0;
+
+function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden) return;
+  // El encuadre se calcula para la zona de escena (h), pero se dibuja también por detrás de la barra (arriba)
+  const lienzo = $('lienzo'), arriba = $('barra').offsetHeight;
+  lienzo.style.top = -arriba + 'px';
+  const w = lienzo.clientWidth, hTotal = lienzo.clientHeight, h = hTotal - arriba;
+  anchoEscena = w; altoEscena = h; altoLienzo = hTotal; if(!w || h <= 0) return;
+  if(w !== anchoPrevio || hTotal !== altoPrevio){
+    anchoPrevio = w; altoPrevio = hTotal; renderer.setSize(w, hTotal, false);
+    camera.aspect = w / h; camera.setViewOffset(w, h, 0, -arriba, w, hTotal); camera.updateProjectionMatrix();
+  }
+  const t = (now - t0) / 1000, dt = Math.min(.05, (now - (ultimoFrame || now)) / 1000); ultimoFrame = now;
+
+  for(let i = 0; i < 4; i++) pesos[i] += (pesosObjetivo[i] - pesos[i]) * .08;
+
+  // Amplitud simulada: sílabas al hablar (más un pulso por palabra), temblor al escuchar
+  pulso *= .9;
+  const ampObjetivo = estado === 'habla' ? Math.min(1, .28 + .22 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.9)) + .5 * pulso)
+                    : estado === 'escucha' ? .35 + .25 * Math.abs(Math.sin(t * 11) * Math.sin(t * 3.7)) : 0;
+  amplitud += (ampObjetivo - amplitud) * .2;
+  paralaje[0] += (paralajeObjetivo[0] - paralaje[0]) * .06; paralaje[1] += (paralajeObjetivo[1] - paralaje[1]) * .06;
+
+
+  // Giro: inercia del dedo + balanceo y cues de cámara cuando nadie toca (4 s)
+  if(punteros.size === 0){ giro += inerciaGiro; inerciaGiro *= .94; }
+  const quieto = (now - ultimaInteraccion > 4000) ? 1 : 0;
+  factorReposo += (quieto - factorReposo) * .03;
+  const auto = (reducirMovimiento || !movimientoAuto) ? 0 : factorReposo, conParalaje = movimientoAuto ? 1 : 0;
+  for(const k of ['y', 'p', 'z', 'h']) cue[k] += (cueObjetivo[k] - cue[k]) * .03;
+
+  pivote.rotation.y = giro + cue.y * auto + Math.sin(t * .12) * .25 * auto + paralaje[0] * .5 * conParalaje;
+  pivote.rotation.x = .05 + cabeceo + cue.p * auto + paralaje[1] * .15 * conParalaje;
+
+  const distBase = Math.max(3.8, 1.45 / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.2)));
+  const distancia = distBase / (zoom * (1 + (cue.z - 1) * auto));
+  camera.position.set(0, sueloY + .35 + cue.h * auto, distancia);
+  camera.lookAt(0, sueloY * .2 + .2 + cue.h * auto, 0);
+
+  actualizaOrbe(dt, distancia);
+  renderer.render(scene, camera);
+}
+
+/* =====================================================================
+   8. Estado de la conversación
+   ===================================================================== */
+const ETIQUETAS = {reposo: 'Mantén pulsado para preguntar', escucha: 'Te escucho… suelta al terminar', piensa: 'Pensando…', habla: 'Toca la escultura para pausar'};
+let pausado = false;
+let yaHaPreguntado = false;   // tras la primera pregunta, en reposo ya no se repite «Mantén pulsado…»
+
+function setEstado(s){
+  estado = s;
+  pesosObjetivo = ['reposo', 'escucha', 'piensa', 'habla'].map(x => x === s ? 1 : 0);
+  $('estado').textContent = (s === 'reposo' && yaHaPreguntado) ? '' : ETIQUETAS[s];
+  document.body.classList.toggle('puede', s === 'reposo' && !pausado);
+  const ptt = $('ptt');
+  ptt.classList.toggle('on', s === 'escucha'); ptt.classList.toggle('piensa', s === 'piensa'); ptt.classList.toggle('habla', s === 'habla');
+  $('ptt-t').textContent = s === 'escucha' ? 'Suelta para enviar' : s === 'piensa' ? 'Pensando…' : 'Mantén pulsado para preguntar';
+}
+
+/* =====================================================================
+   9. Texto en pantalla (subtítulos o párrafo palabra a palabra)
+   ===================================================================== */
+const subtitulo = $('sub'), parrafo = $('parrafo');
+let palabras = [], ultimaPalabra = -1;   // palabras: [{s: posición en el texto, el: <span>}]
+
+/** 0 = sin texto, 1 = subtítulos, 2 = párrafo tenue, 3 = párrafo que aparece */
+function setModoTexto(m){
+  modoTexto = m; marcaSegmento('#seg-txt', m);
+  const cl = document.body.classList;
+  cl.toggle('sin-texto', m === 0); cl.toggle('sin-subs', m !== 1); cl.toggle('modo-p', m >= 2); cl.toggle('modo-a', m === 3);
+}
+
+function muestraSubtitulo(t){ subtitulo.textContent = t; }
+
+function armaParrafo(frases){
+  parrafo.innerHTML = ''; palabras = []; ultimaPalabra = -1;
+  const todo = frases.join(' '), re = /\S+/g; let m;
+  while((m = re.exec(todo))){
+    const el = document.createElement('span'); el.textContent = m[0];
+    parrafo.appendChild(el); parrafo.appendChild(document.createTextNode(' '));
+    palabras.push({s: m.index, el});
+  }
+}
+function limpiaParrafo(){ parrafo.innerHTML = ''; palabras = []; ultimaPalabra = -1; }
+
+function resaltaPalabra(j){
+  if(j <= ultimaPalabra || !palabras[j]) return;
+  for(let i = Math.max(0, ultimaPalabra); i <= j; i++) palabras[i].el.className = i === j ? 'ahora' : 'dicho';
+  ultimaPalabra = j;
+  parrafo.scrollTop = palabras[j].el.offsetTop - parrafo.clientHeight / 2;
+}
+
+function palabraEnPosicion(pos){ let j = -1; for(let i = 0; i < palabras.length; i++){ if(palabras[i].s <= pos) j = i; else break; } return j; }
+
+/** Parte una frase en trozos de ~38 caracteres para los subtítulos. i = posición de inicio. */
+function trozosSubtitulo(f){
+  const o = []; let c = '', i = 0, pos = 0;
+  f.split(' ').forEach(w => {
+    if(c && (c + ' ' + w).length > 38){ o.push({t: c, i}); c = w; i = pos; }
+    else { if(!c) i = pos; c = c ? c + ' ' + w : w; }
+    pos += w.length + 1;
+  });
+  if(c) o.push({t: c, i});
+  return o;
+}
+
+/* =====================================================================
+   10. Voz (síntesis del navegador; sin IA ni voz real todavía)
+   ===================================================================== */
+let turno = 0;                 // se incrementa para invalidar una locución en curso
+let temporizador, temporizadores = [];
+let frasesActuales = [], cuesActuales = [], fraseActual = 0, frasesPendientes = [], cuesPendientes = [];
+
+function limpiaTemporizadores(){ clearTimeout(temporizador); temporizadores.forEach(clearTimeout); temporizadores = []; }
+
+/** Dice las frases una a una, moviendo la cámara con su cue y marcando el texto. */
+function habla(frases, alTerminar, cues){
+  const miTurno = ++turno;
+  frasesActuales = frases; cuesActuales = cues || []; fraseActual = 0; pausado = false;
+  setEstado('habla');
+  if(modoTexto >= 2) armaParrafo(frases);
+  let k = 0, inicioFrase = 0;
+
+  const siguiente = () => {
+    if(estado !== 'habla' || miTurno !== turno) return;
+    if(k >= frases.length){
+      cueObjetivo = {...SIN_CUE}; setEstado('reposo'); muestraSubtitulo('');
+      palabras.forEach(w => { w.el.className = 'dicho'; });
+      alTerminar && alTerminar(); return;
+    }
+    const f = frases[k++], base = inicioFrase; fraseActual = k;
+    const c = cuesActuales[k - 1]; if(c) cueObjetivo = {y: c.y || 0, p: c.p || 0, z: c.z || 1, h: c.h || 0};
+    inicioFrase += f.length + 1;
+
+    // Programación estimada del texto, por si el navegador no avisa de cada palabra
+    const trozos = trozosSubtitulo(f), duracion = f.length * 65 / .95; let hayAvisos = false;
+    if(modoTexto === 1){
+      muestraSubtitulo(trozos[0].t);
+      trozos.forEach((c, j) => { if(j > 0) temporizadores.push(setTimeout(() => { if(!hayAvisos && estado === 'habla') muestraSubtitulo(c.t); }, duracion * c.i / f.length)); });
+    }
+    if(modoTexto >= 2) palabras.forEach((w, j) => {
+      if(w.s >= base && w.s < base + f.length) temporizadores.push(setTimeout(() => { if(!hayAvisos && estado === 'habla') resaltaPalabra(j); }, duracion * (w.s - base) / f.length));
+    });
+
+    if(!hayVoz || silenciado){ temporizador = setTimeout(siguiente, 1500 + f.length * 60); return; }
+    const u = new SpeechSynthesisUtterance(f); u.lang = 'es-ES'; u.rate = .95;
+    const voz = speechSynthesis.getVoices().find(x => x.lang && x.lang.startsWith('es')); if(voz) u.voice = voz;
+    u.onboundary = e => {
+      pulso = 1; hayAvisos = true;
+      if(modoTexto === 1){ const c = trozos.slice().reverse().find(x => x.i <= e.charIndex); if(c) muestraSubtitulo(c.t); }
+      else if(modoTexto >= 2){ const j = palabraEnPosicion(base + e.charIndex); if(j >= 0) resaltaPalabra(j); }
+    };
+    u.onend = () => { temporizador = setTimeout(siguiente, 250); }; u.onerror = u.onend;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  };
+  siguiente();
+}
+
+/** Para la voz y borra el texto. */
+function calla(){
+  cueObjetivo = {...SIN_CUE}; turno++; pausado = false;
+  limpiaTemporizadores(); muestraSubtitulo(''); limpiaParrafo();
+  if(hayVoz) speechSynthesis.cancel();
+}
+
+function pausa(){
+  if(estado !== 'habla') return;
+  frasesPendientes = frasesActuales.slice(Math.max(0, fraseActual - 1));
+  cuesPendientes = cuesActuales.slice(Math.max(0, fraseActual - 1));
+  cueObjetivo = {...SIN_CUE}; turno++; limpiaTemporizadores();
+  if(hayVoz) speechSynthesis.cancel();
+  pausado = true; setEstado('reposo');
+  $('estado').textContent = 'En pausa · toca la escultura para seguir';
+}
+function reanuda(){
+  if(!pausado) return;
+  const r = frasesPendientes; pausado = false;
+  habla(r.length ? r : frasesActuales, null, r.length ? cuesPendientes : cuesActuales);
+}
+function alternaPausa(){ if(!$('inicio').hidden) return; if(pausado) reanuda(); else pausa(); }
+
+/* =====================================================================
+   11. Guion de prueba (sustituir por la IA)
+   ===================================================================== */
+const MONOLOGO = ["Estás a mi lado.", "Levanta la mirada: mis patas son largas y finas.", "Camina a mi alrededor. Cuando quieras, mantén pulsado el botón y pregúntame."];
+const CUE_M = [{}, {z: 1.35, p: -.12, h: .25}, {y: .9, z: 1}];
+const CUE_R = [{z: 1.3, y: -.5, p: .06}, {}];
+const RESPUESTAS = ["Soy enorme, oscura y estoy alzada sobre ti. Por eso el asombro y el miedo pueden sentirse juntos.", "Este texto es un ejemplo del prototipo. Aquí respondería la IA."];
+let respuestaSiguiente = 0, temporizadorPensar;
+
+/** Pasa a «pensando» y, al poco, contesta con la siguiente respuesta de prueba. */
+function piensaYResponde(){
+  yaHaPreguntado = true;
+  setEstado('piensa');
+  temporizadorPensar = setTimeout(() => { const i = respuestaSiguiente++ % RESPUESTAS.length; habla([RESPUESTAS[i]], null, [CUE_R[i]]); }, 1400);
+}
+/** Pregunta escrita o sugerida. */
+function pregunta(){ calla(); clearTimeout(temporizadorPensar); piensaYResponde(); }
+
+/* =====================================================================
+   12. Botón «mantén pulsado para preguntar»
+   ===================================================================== */
+let pulsando = false, inicioPulsacion = 0;
+
+function empiezaEscucha(){
+  if(pulsando || !$('inicio').hidden) return;
+  pulsando = true; inicioPulsacion = Date.now();
+  calla(); clearTimeout(temporizadorPensar); setEstado('escucha');
+  if(navigator.vibrate) navigator.vibrate(15);
+}
+function terminaEscucha(cancelado){
+  if(!pulsando) return; pulsando = false;
+  if(cancelado || Date.now() - inicioPulsacion < 600){
+    setEstado('reposo'); $('estado').textContent = 'Mantén pulsado mientras hablas';
+    temporizadorPensar = setTimeout(() => setEstado('reposo'), 1800); return;
+  }
+  piensaYResponde();
+}
+
+const ptt = $('ptt');
+ptt.addEventListener('pointerdown', e => { e.preventDefault(); try{ ptt.setPointerCapture(e.pointerId); }catch(_){} empiezaEscucha(); });
+ptt.addEventListener('pointerup', () => terminaEscucha(false));
+ptt.addEventListener('pointercancel', () => terminaEscucha(true));
+ptt.addEventListener('contextmenu', e => e.preventDefault());
+
+/* =====================================================================
+   13. Gestos sobre la escultura: girar, pellizcar, tocar (pausa) y doble toque (reencuadre)
+   ===================================================================== */
+const punteros = new Map(), lienzo = $('c');
+let distPellizco0 = 0, zoom0 = 1, ultimoToque = 0, recorrido = 0, temporizadorToque;
+
+lienzo.addEventListener('pointerdown', e => {
+  try{ lienzo.setPointerCapture(e.pointerId); }catch(_){}
+  punteros.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  recorrido = 0; inerciaGiro = 0; ultimaInteraccion = performance.now();
+  if(punteros.size === 2){ const [a, b] = [...punteros.values()]; distPellizco0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; }
+});
+lienzo.addEventListener('pointermove', e => {
+  const p = punteros.get(e.pointerId);
+  if(!p){ if(e.pointerType === 'mouse') paralajeObjetivo = [(e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2]; return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; ultimaInteraccion = performance.now();
+  if(punteros.size === 1){ recorrido += Math.abs(dx) + Math.abs(dy); giro += dx * .009; inerciaGiro = dx * .009; cabeceo = Math.max(-.4, Math.min(.4, cabeceo + dy * .004)); }
+  else if(punteros.size === 2){ const [a, b] = [...punteros.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if(distPellizco0 > 0) zoom = Math.max(.7, Math.min(1.8, zoom0 * d / distPellizco0)); }
+});
+function finPuntero(e){
+  punteros.delete(e.pointerId);
+  if(e.type !== 'pointerup' || punteros.size !== 0 || recorrido >= 8) return;
+  const ahora = performance.now();
+  if(ahora - ultimoToque < 320){ clearTimeout(temporizadorToque); giro = 0; cabeceo = 0; zoom = 1; inerciaGiro = 0; ultimoToque = 0; }
+  else { ultimoToque = ahora; temporizadorToque = setTimeout(alternaPausa, 330); }
+}
+lienzo.addEventListener('pointerup', finPuntero);
+lienzo.addEventListener('pointercancel', finPuntero);
+addEventListener('deviceorientation', e => { if(e.gamma == null) return; paralajeObjetivo = [Math.max(-1, Math.min(1, e.gamma / 25)), Math.max(-1, Math.min(1, (e.beta - 50) / 25))]; });
+
+/* =====================================================================
+   14. Ajustes, teclado, salida y pantalla de inicio
+   ===================================================================== */
+function setMovimiento(v){ movimientoAuto = !!v; marcaSegmento('#seg-mov', v); }
+function setEstilo(v){ estiloActual = v; document.documentElement.classList.toggle('neutro', v === 1); marcaSegmento('#seg-estilo', v); setTema(temaActual); }
+/** 0 = claro, 1 = oscuro, 2 = automático (fondo oscuro si la estatua es clara, y al revés). */
+function setTema(v){
+  temaActual = v;
+  const oscuro = v === 1 || (v === 2 && luminosidadEstatua > .55);
+  document.documentElement.classList.toggle('oscuro', oscuro);
+  orbeMat.uniforms.uInverted.value = oscuro ? 1 : 0;   // en oscuro el orbe se invierte, como hace ElevenLabs
+  $('tc').content = oscuro ? (estiloActual ? '#111111' : '#1a1612') : (estiloActual ? '#f5f5f2' : '#f7f4ee');
+  materialBronce.color.set(oscuro ? 0x7a6650 : 0x2a241f);
+  marcaSegmento('#seg-tema', v);
+}
+
+function creaBotonesLuz(){
+  LUCES.forEach(([nombre, hex], k) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-label', 'Luz ' + nombre + (k ? '' : ' (color de la estatua)'));
+    b.style.background = '#' + new THREE.Color(hex).getHexString();
+    b.addEventListener('click', () => { luzElegida = k; aplicaLuz(); });
+    $('luces').appendChild(b); botonesLuz[k] = b;
+  });
+}
+
+function conectaInterfaz(){
+  alPulsarSegmento('#seg-txt', setModoTexto);
+  alPulsarSegmento('#seg-orbe', setOrbe);
+  alPulsarSegmento('#seg-color-orbe', setColorOrbe);
+  alPulsarSegmento('#seg-mat', setMaterial);
+  alPulsarSegmento('#seg-mov', setMovimiento);
+  alPulsarSegmento('#seg-estilo', setEstilo);
+  alPulsarSegmento('#seg-tema', setTema);
+
+  $('orient').addEventListener('click', () => { orientacion = (orientacion + 1) % ORIENTACIONES.length; aplicaOrientacion(); });
+  $('file').addEventListener('change', e => { const f = e.target.files[0]; if(f) cargaArchivo(f); });
+
+  $('go').addEventListener('click', () => { setModoTexto(+$('subs-ini').value); $('inicio').hidden = true; habla(MONOLOGO, null, CUE_M); });
+
+  // Escribir en vez de hablar
+  $('teclado').addEventListener('click', () => { $('controles').hidden = true; $('escribir').hidden = false; $('q').focus(); });
+  $('voz').addEventListener('click', () => { $('escribir').hidden = true; $('controles').hidden = false; });
+  $('escribir').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q || estado === 'piensa') return; $('q').value = ''; pregunta(); });
+  $$('#sugs button').forEach(b => b.addEventListener('click', () => { if(estado === 'piensa' || estado === 'escucha') return; pregunta(); }));
+
+  $('mudo').addEventListener('click', () => {
+    silenciado = !silenciado;
+    $('mudo').setAttribute('aria-pressed', String(silenciado));
+    $('mudo').setAttribute('aria-label', silenciado ? 'Activar la voz' : 'Silenciar la voz');
+    if(silenciado && hayVoz) speechSynthesis.cancel();
+  });
+
+  // Terminar la conversación
+  const salida = v => { $('salida').hidden = !v; };
+  $('salir').addEventListener('click', () => salida(true));
+  $('cierra2').addEventListener('click', () => salida(false));
+  $('sigo').addEventListener('click', () => salida(false));
+  $('termino').addEventListener('click', () => {
+    salida(false); calla(); clearTimeout(temporizadorPensar); pulsando = false; setEstado('reposo');
+    $('escribir').hidden = true; $('controles').hidden = false;
+    $('info').textContent = 'Gracias por escuchar.'; $('inicio').hidden = false;
+  });
+
+  // Hoja de Ajustes
+  const hoja = v => { $('hoja').hidden = !v; $('ajustes').setAttribute('aria-expanded', String(v)); };
+  $('ajustes').addEventListener('click', () => hoja(true));
+  $('cierra').addEventListener('click', () => hoja(false));
+  $('cerrar').addEventListener('click', () => hoja(false));
+}
+
+/* =====================================================================
+   15. Arranque
+   ===================================================================== */
+try{
+  iniciaEscena();
+  creaBotonesLuz();
+  conectaInterfaz();
+  setModoTexto(0); setMovimiento(1); setMaterial(0); setColorOrbe(0);
+  aplicaLuz(); setOrbe(1); setEstilo(0); setEstado('reposo');
+  requestAnimationFrame(frame);
+  cargaLista();
+}catch(e){ muestraError(e); }
+</script>
+</body>
+</html>
