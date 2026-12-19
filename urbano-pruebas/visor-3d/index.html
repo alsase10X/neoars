@@ -161,6 +161,7 @@ body.monologo #sugs::before{content:"Escucha otro";flex-basis:100%;text-align:ce
 <div class="fila" id="fila-parejas"><span>Pareja de tonos</span><div class="segs" id="parejas"></div></div>
 <div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
 <div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
+<div class="fila" id="fila-grabar" hidden><span>Guardar la voz (para dejarla grabada)</span><div class="segs" id="grabar"></div></div>
 <div class="fila"><span>Movimiento automático</span><div class="segs" id="seg-mov"><button type="button" data-v="1">Suave</button><button type="button" data-v="0">Quieto</button></div></div>
 <button class="b" id="cerrar" type="button">Listo</button>
 </div>
@@ -1111,9 +1112,12 @@ function recitaPorTrozos(m){
   const pide = gi => (!v || silenciado) ? Promise.resolve(null) :
     fetch(API + '/voz', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto: grupos[gi].map(k => m.partes[k]).join('\n'), voz: v.voz, estilo: v.estilo, modelo: v.modelo})})
       .then(r => r.ok ? r.blob() : null).catch(() => null);
+  const trozos = [];   // los audios de cada trozo, para poder descargarlos juntos
   const toca = async (gi, promesa) => {
     setEstado('piensa');
     const blob = await promesa;
+    trozos[gi] = blob;
+    if(blob && trozos.filter(Boolean).length === grupos.length) ofreceGrabacion(m.titulo, trozos);
     if(yo !== recitado || modoPieza !== 1 || estado !== 'piensa') return;   // se ha pulsado otra cosa
     const siguiente = gi + 1 < grupos.length ? pide(gi + 1) : null;
     const frases = grupos[gi].map(k => m.partes[k]), fin = inicio[gi] + frases.join(' ').length + 1;
@@ -1125,6 +1129,43 @@ function recitaPorTrozos(m){
     else habla(frases, despues, [CUE_R[0]]);
   };
   toca(0, pide(0));
+}
+
+/** Une los WAV de los trozos (24 kHz, mono, 16 bits, lo que da el Worker) en un solo archivo y ofrece descargarlo. */
+const grabaciones = {};
+function ofreceGrabacion(titulo, blobs){
+  grabaciones[titulo] = blobs.slice();
+  $('fila-grabar').hidden = false;
+  $('grabar').replaceChildren(...Object.keys(grabaciones).map(t => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Descargar «' + t + '»';
+    b.addEventListener('click', () => descargaGrabacion(t));
+    return b;
+  }));
+}
+async function descargaGrabacion(titulo){
+  const pcm = [], formato = {canales: 1, muestreo: 24000, bits: 16};
+  for(const blob of grabaciones[titulo]){
+    const v = new DataView(await blob.arrayBuffer());
+    const txt = o => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+    if(txt(0) !== 'RIFF'){ pcm.push(new Uint8Array(v.buffer)); continue; }
+    for(let o = 12; o + 8 <= v.byteLength;){
+      const id = txt(o), n = v.getUint32(o + 4, true);
+      if(id === 'fmt '){ formato.canales = v.getUint16(o + 10, true); formato.muestreo = v.getUint32(o + 12, true); formato.bits = v.getUint16(o + 22, true); }
+      if(id === 'data'){ pcm.push(new Uint8Array(v.buffer, o + 8, Math.min(n, v.byteLength - o - 8))); break; }
+      o += 8 + n + (n & 1);
+    }
+  }
+  const total = pcm.reduce((a, x) => a + x.length, 0), cab = new DataView(new ArrayBuffer(44));
+  const pon = (o, t) => [...t].forEach((c, k) => cab.setUint8(o + k, c.charCodeAt(0)));
+  const porMuestra = formato.canales * formato.bits / 8;
+  pon(0, 'RIFF'); cab.setUint32(4, 36 + total, true); pon(8, 'WAVE'); pon(12, 'fmt ');
+  cab.setUint32(16, 16, true); cab.setUint16(20, 1, true); cab.setUint16(22, formato.canales, true);
+  cab.setUint32(24, formato.muestreo, true); cab.setUint32(28, formato.muestreo * porMuestra, true);
+  cab.setUint16(32, porMuestra, true); cab.setUint16(34, formato.bits, true); pon(36, 'data'); cab.setUint32(40, total, true);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([cab, ...pcm], {type: 'audio/wav'}));
+  a.download = (new URLSearchParams(location.search).get('modelo') || 'estatua') + '-' + titulo.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '') + '.wav';
+  document.body.append(a); a.click(); a.remove();
 }
 
 const preguntadas = new Set();   // sin IA: las del guion ya hechas no se vuelven a ofrecer (hasta agotarlas)
