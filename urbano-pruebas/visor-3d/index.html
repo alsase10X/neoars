@@ -39,22 +39,23 @@ body.sin-texto #escena{flex:1 1 auto;height:auto;min-height:0}
 body.modo-s #escena{height:calc(62dvh - 3.5rem)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
 #cuenco{position:absolute;z-index:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px rgba(45,42,39,.10),0 0 0 1px var(--linea),0 0 0 7px rgba(45,42,39,.04)}
-#texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding-top:.75rem}
-body.sin-texto #texto{display:none}
-#sub{height:100%;display:flex;align-items:flex-start;justify-content:center;padding-top:.35rem;box-sizing:border-box;text-align:center;font-size:clamp(1.7rem,7.6vw,2.1rem);font-style:italic;line-height:1.25;text-wrap:balance}
+/* Texto y, al acabar, las preguntas debajo: todo en una columna que se desliza */
+#texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding:.75rem 0 .8rem;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);}
+body.sin-texto #texto{flex:none;height:auto;border:0;padding:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+#sub{min-height:100%;display:flex;align-items:flex-start;justify-content:center;padding-top:.35rem;box-sizing:border-box;text-align:center;font-size:clamp(1.7rem,7.6vw,2.1rem);font-style:italic;line-height:1.25;text-wrap:balance}
 .sin-subs #sub{display:none}
-#parrafo{height:100%;overflow-y:auto;font-size:clamp(1.5rem,6.6vw,1.7rem);line-height:1.5;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .6rem,#000 calc(100% - .8rem),transparent 100%);padding:.4rem 0}
-#parrafo::-webkit-scrollbar{display:none}
+#parrafo{font-size:clamp(1.5rem,6.6vw,1.7rem);line-height:1.5;padding:.4rem 0}
+#texto::-webkit-scrollbar{display:none}
 body:not(.modo-p) #parrafo{display:none}
 #parrafo:empty{visibility:hidden}
 #parrafo span{opacity:.26;transition:opacity .6s ease}
 body.modo-a #parrafo span:not(.dicho):not(.ahora){opacity:0}
 #parrafo .dicho{opacity:1}
 #parrafo .ahora{opacity:1;background:color-mix(in srgb,var(--luz) 26%,transparent);border-radius:.2rem;padding:0 .15rem;margin:0 -.15rem}
-#sugs{display:none;flex-wrap:wrap;justify-content:center;gap:.45rem;width:100%;padding:.1rem 0}
+#sugs{display:none;flex-wrap:wrap;justify-content:center;gap:.55rem;width:100%;padding:.9rem 0 .2rem}
 body.puede #sugs{display:flex}
-#pie:has(#escribir:not([hidden])) #sugs{display:none!important}
-#sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:.95rem;line-height:1.25;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.5rem 1rem;animation:sugAparece .7s ease both}
+body:has(#escribir:not([hidden])) #sugs{display:none!important}
+#sugs button{flex:none;max-width:100%;font-family:var(--serif,inherit);font-style:italic;font-size:1.15rem;line-height:1.3;text-align:center;color:var(--tinta);background:transparent;border:1px solid var(--linea);border-radius:999px;padding:.65rem 1.2rem;animation:sugAparece .7s ease both}
 #sugs:has(button:only-child)::before{content:"Puedes preguntarme";flex-basis:100%;text-align:center;font-family:var(--sans);text-transform:uppercase;letter-spacing:.18em;font-size:.62rem;opacity:.55;animation:sugAparece .7s ease both}
 body.monologo #ptt,body.monologo #teclado{display:none}
 #sugs button:nth-child(2){animation-delay:.12s}
@@ -131,9 +132,9 @@ body.monologo #ptt,body.monologo #teclado{display:none}
 <section id="texto" aria-label="Texto de la voz">
 <div id="sub" aria-live="off"></div>
 <div id="parrafo" aria-live="off"></div>
+<div id="sugs" aria-label="Preguntas sugeridas"><button type="button">¿Por qué eres una araña?</button><button type="button">¿Qué significa tu nombre, Maman?</button><button type="button">¿De qué estás hecha y cuánto mides?</button></div>
 </section>
 <footer id="pie">
-<div id="sugs" aria-label="Preguntas sugeridas"><button type="button">¿Por qué eres una araña?</button><button type="button">¿Qué significa tu nombre, Maman?</button><button type="button">¿De qué estás hecha y cuánto mides?</button></div>
 <div id="estado" role="status" aria-live="polite"></div>
 <div class="controles" id="controles">
 <button id="teclado" class="red" type="button" aria-label="Escribir la pregunta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
@@ -726,11 +727,14 @@ const ETIQUETAS = {reposo: 'Mantén pulsado para preguntar', escucha: 'Te escuch
 let pausado = false;
 let yaHaPreguntado = false;   // tras la primera pregunta, en reposo ya no se repite «Mantén pulsado…»
 
+/** Las preguntas aparecen debajo del texto: se desliza hasta ellas. */
+function bajaAPreguntas(){ if($('sugs').children.length) requestAnimationFrame(() => $('texto').scrollTo({top: $('texto').scrollHeight, behavior: 'smooth'})); }
 function setEstado(s){
   estado = s;
   pesosObjetivo = ['reposo', 'escucha', 'piensa', 'habla'].map(x => x === s ? 1 : 0);
   $('estado').textContent = (s === 'reposo' && yaHaPreguntado) ? '' : ETIQUETAS[s];
   document.body.classList.toggle('puede', s === 'reposo' && !pausado);
+  if(s === 'reposo' && !pausado) bajaAPreguntas(); else if(s === 'piensa') $('texto').scrollTop = 0;
   const ptt = $('ptt');
   ptt.classList.toggle('on', s === 'escucha'); ptt.classList.toggle('piensa', s === 'piensa'); ptt.classList.toggle('habla', s === 'habla');
   $('ptt-t').textContent = s === 'escucha' ? 'Suelta para enviar' : s === 'piensa' ? 'Pensando…' : 'Mantén pulsado para preguntar';
@@ -766,7 +770,7 @@ function resaltaPalabra(j){
   if(j <= ultimaPalabra || !palabras[j]) return;
   for(let i = Math.max(0, ultimaPalabra); i <= j; i++) palabras[i].el.className = i === j ? 'ahora' : 'dicho';
   ultimaPalabra = j;
-  parrafo.scrollTop = palabras[j].el.offsetTop - parrafo.clientHeight / 2;
+  $('texto').scrollTop = palabras[j].el.offsetTop - $('texto').clientHeight / 2;
 }
 
 function palabraEnPosicion(pos){ let j = -1; for(let i = 0; i < palabras.length; i++){ if(palabras[i].s <= pos) j = i; else break; } return j; }
@@ -1187,6 +1191,7 @@ function pintaSugerencias(lista){
   if(!lista && !IA.u){ lista = GUION.preguntas.map(p => p.q).filter(q => !preguntadas.has(q)); if(lista.length < 2){ const ultima = [...preguntadas].pop(); preguntadas.clear(); if(ultima) preguntadas.add(ultima); lista = GUION.preguntas.map(p => p.q).filter(q => q !== ultima); } }
   // Como mucho 3, envueltas (sin deslizar); solo se ven en reposo y aparecen con un fundido al acabar de hablar
   $('sugs').replaceChildren(...(lista || []).slice(0, 3).map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; return b; }));
+  if(document.body.classList.contains('puede')) bajaAPreguntas();
 }
 
 /** Le hace una pregunta a la unidad (abre = la entrada, que no cuenta como pregunta del visitante). */
