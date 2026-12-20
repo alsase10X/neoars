@@ -38,6 +38,8 @@ body.sin-texto #escena{flex:1 1 auto;height:auto;min-height:0}
 /* Con subtítulos (una o dos líneas) la escultura se queda con más alto: ~62 % de la pantalla en vez del 50 % */
 body.modo-s #escena{height:calc(62dvh - 3.5rem)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+/* Halo: degradado tonal circular detrás de la pieza (alternativa al orbe) */
+#halo{position:absolute;z-index:0;border-radius:50%;pointer-events:none;will-change:transform,background}
 #cuenco{position:absolute;z-index:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px rgba(45,42,39,.10),0 0 0 1px var(--linea),0 0 0 7px rgba(45,42,39,.04)}
 /* Texto y, al acabar, las preguntas debajo: todo en una columna que se desliza */
 #texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding:.75rem 0 .8rem;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);}
@@ -129,6 +131,7 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 <main id="escena">
 <div id="lienzo">
 <canvas id="c" aria-label="Escultura iluminada"></canvas>
+<div id="halo" hidden></div>
 <div id="cuenco"></div>
 </div>
 </main>
@@ -163,6 +166,7 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 <div class="fila"><span>Color de la luz</span><div class="segs" id="luces"></div></div>
 <div class="fila"><span>Color del orbe</span><div class="segs" id="seg-color-orbe"><button type="button" data-v="0">Dos tonos</button><button type="button" data-v="1">Como la luz</button><button type="button" data-v="2">Complementario</button></div></div>
 <div class="fila" id="fila-parejas"><span>Pareja de tonos</span><div class="segs" id="parejas"></div></div>
+<div class="fila"><span>Detrás de la pieza</span><div class="segs" id="seg-fondo"><button type="button" data-v="0">Orbe</button><button type="button" data-v="1">Halo</button></div></div>
 <div class="fila"><span>Botón del micro</span><div class="segs" id="seg-micro"><button type="button" data-v="0">Contorno</button><button type="button" data-v="1">Color del orbe</button></div></div>
 <div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
 <div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
@@ -495,7 +499,7 @@ function actualizaOrbe(dt, distancia){
   // Algo transparente en reposo y al escuchar; un poco más presente al hablar
   // El orbe no se desvanece en los acercamientos de un monólogo (se pedía no perderlo)
   const plano = 0;
-  const opacidad = .72 + .2 * pesos[3];
+  const opacidad = conHalo ? 0 : .72 + .2 * pesos[3];
   u.uOpacity.value += Math.max(-dt, Math.min(dt * 2, opacidad - u.uOpacity.value));
 
   // Volumen de entrada (micro) y de salida (voz) simulados según el estado
@@ -527,6 +531,7 @@ function actualizaOrbe(dt, distancia){
   aro.style.left = ((v.x * .5 + .5) * anchoEscena - px / 2) + 'px';
   aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
   aro.style.opacity = String(1 - plano);
+  if(conHalo) pintaHalo(u);
   // Escenario: la pieza vive en un círculo algo mayor que el orbe; solo puede asomar un poco por arriba
   escenario.x = (v.x * .5 + .5) * anchoEscena; escenario.y = (-v.y * .5 + .5) * altoLienzo;
   const R = escenario.r * ESCENARIO, k = Math.round;
@@ -535,6 +540,27 @@ function actualizaOrbe(dt, distancia){
   if(lienzoC.dataset.m !== m){ lienzoC.dataset.m = m; lienzoC.style.webkitMaskImage = lienzoC.style.maskImage = m; }
 }
 const escenario = {x: 0, y: 0, r: 100};
+
+/** Orbe (0) o halo (1) detrás de la pieza. */
+let conHalo = false;
+function setFondo(v, alCargar){
+  conHalo = v === 1; marcaSegmento('#seg-fondo', v);
+  $('halo').hidden = !conHalo; $('cuenco').hidden = conHalo;
+  $('seg-micro').querySelector('[data-v="1"]').textContent = conHalo ? 'Color del halo' : 'Color del orbe';
+  if(!alCargar){ try{ localStorage.setItem('visor.fondo', String(v)); }catch(e){} }
+}
+/** El halo usa los mismos colores que el orbe (ya aclarados al escuchar y avivados al hablar):
+    al hablar respira con la voz, al escuchar se aclara y se abre un poco, al pensar late despacio. */
+function pintaHalo(u){
+  const h = $('halo'), t = u.uTime.value * 2;
+  const c1 = '#' + u.uColor1.value.getHexString(), c2 = '#' + u.uColor2.value.getHexString();
+  const escala = 1 + .06 * amplitud * pesos[3] + .05 * pesos[1] + .03 * pesos[2] * Math.sin(t * 1.6);
+  const d = escenario.r * 2 * 1.5 * escala;
+  h.style.width = h.style.height = d + 'px';
+  h.style.left = (escenario.x - d / 2) + 'px'; h.style.top = (escenario.y - d / 2) + 'px';
+  const fuerza = Math.round(78 + 18 * pesos[3] + 10 * pesos[1]);
+  h.style.background = `radial-gradient(circle closest-side, color-mix(in srgb, ${c2} ${fuerza}%, transparent) 0%, color-mix(in srgb, ${c1} ${Math.round(fuerza * .75)}%, transparent) 42%, color-mix(in srgb, ${c1} 22%, transparent) 72%, transparent 100%)`;
+}
 const ESCENARIO = 1.16;   // radio del círculo de la pieza, en radios del orbe
 
 function setOrbe(visible){
@@ -1415,6 +1441,7 @@ function conectaInterfaz(){
   alPulsarSegmento('#seg-color-orbe', setColorOrbe);
   alPulsarSegmento('#seg-mov', setMovimiento);
   alPulsarSegmento('#seg-micro', v => setMicro(v));
+  alPulsarSegmento('#seg-fondo', v => setFondo(v));
   alPulsarSegmento('#seg-estilo', setEstilo);
   alPulsarSegmento('#seg-tema', setTema);
   alPulsarSegmento('#seg-modo', v => setModoPieza(v));
@@ -1472,7 +1499,7 @@ try{
   conectaInterfaz();
   setModoTexto(3); setMovimiento(1);   // texto: párrafo que aparece (se cambia en Ajustes)
   setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz(); setMicro(+(localStorage.getItem('visor.micro') || 0), true);
-  aplicaLuz(); setOrbe(1); setEstilo(0); setEstado('reposo');
+  aplicaLuz(); setOrbe(1); setFondo(+(localStorage.getItem('visor.fondo') || 0), true); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
   $('go').disabled = true;   // hasta saber si la pieza tiene IA (sin lista, en cuanto se sepa)
   cargaLista().then(hay => { if(!hay) $('go').disabled = false; });
