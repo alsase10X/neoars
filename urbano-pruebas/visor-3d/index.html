@@ -40,6 +40,7 @@ body.modo-s #escena{height:calc(62dvh - 3.5rem)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
 /* Halo: degradado tonal circular detrás de la pieza (alternativa al orbe) */
 #halo{position:absolute;z-index:0;border-radius:50%;pointer-events:none;will-change:transform,background}
+#cuenco.linea{box-shadow:none;border:1px solid color-mix(in srgb,var(--tinta) 28%,transparent)}
 #cuenco{position:absolute;z-index:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px rgba(45,42,39,.10),0 0 0 1px var(--linea),0 0 0 7px rgba(45,42,39,.04)}
 /* Texto y, al acabar, las preguntas debajo: todo en una columna que se desliza */
 #texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding:.75rem 0 .8rem;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);}
@@ -518,7 +519,7 @@ function actualizaOrbe(dt, distancia){
   // Va por detrás de la pieza (4 unidades más lejos que ella) y de cara a la cámara.
   camera.updateMatrixWorld();
   const prof = distancia + 4, altoVista = 2 * prof * Math.tan(camera.fov * Math.PI / 360), anchoVista = altoVista * camera.aspect;
-  const diam = Math.min(anchoVista * .76, altoVista * .62);
+  const diam = conHalo ? Math.min(anchoVista * .8, altoVista * .7) : Math.min(anchoVista * .76, altoVista * .62);   // con halo, la pieza más grande
   orbeMesh.scale.setScalar(diam / 7);
   const cp = camera.position, dir = new THREE.Vector3(0, 0, .5).unproject(camera).sub(cp).normalize();
   orbeMesh.position.copy(cp).addScaledVector(dir, prof); orbeMesh.quaternion.copy(camera.quaternion);
@@ -526,7 +527,7 @@ function actualizaOrbe(dt, distancia){
 
   // Aro CSS (#cuenco) encima del orbe
   camera.updateMatrixWorld();
-  const v = orbeMesh.position.clone().project(camera), px = diam * 1.05 / altoVista * altoEscena, aro = $('cuenco');
+  const v = orbeMesh.position.clone().project(camera), px = diam * (conHalo ? ESCENARIO : 1.05) / altoVista * altoEscena, aro = $('cuenco');   // con halo, el aro es la línea que contiene la pieza
   aro.style.width = aro.style.height = px + 'px';
   aro.style.left = ((v.x * .5 + .5) * anchoEscena - px / 2) + 'px';
   aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
@@ -535,8 +536,8 @@ function actualizaOrbe(dt, distancia){
   // Escenario: la pieza vive en un círculo algo mayor que el orbe; solo puede asomar un poco por arriba
   escenario.x = (v.x * .5 + .5) * anchoEscena; escenario.y = (-v.y * .5 + .5) * altoLienzo;
   const R = escenario.r * ESCENARIO, k = Math.round;
-  const lienzoC = $('c'), m = `radial-gradient(circle ${k(R)}px at ${k(escenario.x)}px ${k(escenario.y)}px, #000 calc(100% - 14px), transparent),` +
-    ` radial-gradient(ellipse ${k(R * .9)}px ${k(R * 1.22)}px at ${k(escenario.x)}px ${k(escenario.y - R * .2)}px, #000 calc(100% - 14px), transparent)`;
+  const lienzoC = $('c'), m = `radial-gradient(circle ${k(R)}px at ${k(escenario.x)}px ${k(escenario.y)}px, #000 calc(100% - ${conHalo ? 4 : 14}px), transparent)` + (conHalo ? '' : ',' +
+    ` radial-gradient(ellipse ${k(R * .9)}px ${k(R * 1.22)}px at ${k(escenario.x)}px ${k(escenario.y - R * .2)}px, #000 calc(100% - 14px), transparent)`);
   if(lienzoC.dataset.m !== m){ lienzoC.dataset.m = m; lienzoC.style.webkitMaskImage = lienzoC.style.maskImage = m; }
 }
 const escenario = {x: 0, y: 0, r: 100};
@@ -545,7 +546,7 @@ const escenario = {x: 0, y: 0, r: 100};
 let conHalo = false;
 function setFondo(v, alCargar){
   conHalo = v === 1; marcaSegmento('#seg-fondo', v);
-  $('halo').hidden = !conHalo; $('cuenco').hidden = conHalo;
+  $('halo').hidden = !conHalo; $('cuenco').classList.toggle('linea', conHalo);
   $('seg-micro').querySelector('[data-v="1"]').textContent = conHalo ? 'Color del halo' : 'Color del orbe';
   if(!alCargar){ try{ localStorage.setItem('visor.fondo', String(v)); }catch(e){} }
 }
@@ -555,11 +556,12 @@ function pintaHalo(u){
   const h = $('halo'), t = u.uTime.value * 2;
   const c1 = '#' + u.uColor1.value.getHexString(), c2 = '#' + u.uColor2.value.getHexString();
   const escala = 1 + .06 * amplitud * pesos[3] + .05 * pesos[1] + .03 * pesos[2] * Math.sin(t * 1.6);
-  const d = escenario.r * 2 * 1.5 * escala;
+  const d = escenario.r * 2 * 1.3 * escala;
   h.style.width = h.style.height = d + 'px';
   h.style.left = (escenario.x - d / 2) + 'px'; h.style.top = (escenario.y - d / 2) + 'px';
-  const fuerza = Math.round(78 + 18 * pesos[3] + 10 * pesos[1]);
-  h.style.background = `radial-gradient(circle closest-side, color-mix(in srgb, ${c2} ${fuerza}%, transparent) 0%, color-mix(in srgb, ${c1} ${Math.round(fuerza * .75)}%, transparent) 42%, color-mix(in srgb, ${c1} 22%, transparent) 72%, transparent 100%)`;
+  const fuerza = Math.round(100 - 8 * pesos[1]);   // más presente en reposo; al escuchar se aclara
+  const aviva = c => '#' + c.clone().lerp(new THREE.Color(0, 0, 0), .06 - .06 * pesos[1]).getHexString();
+  h.style.background = `radial-gradient(circle closest-side, color-mix(in srgb, ${aviva(u.uColor2.value)} ${fuerza}%, transparent) 0%, color-mix(in srgb, ${aviva(u.uColor1.value)} ${Math.round(fuerza * .9)}%, transparent) 45%, color-mix(in srgb, ${c1} 40%, transparent) 72%, transparent 100%)`;
 }
 const ESCENARIO = 1.16;   // radio del círculo de la pieza, en radios del orbe
 
@@ -799,10 +801,10 @@ function cabeEnPantalla(d0, mira, lado = 0){
       if(camera.position.z - esquina.z < .2) return true;
       esquina.project(camera);
       const px = (esquina.x * .5 + .5) * anchoEscena - escenario.x, py = (-esquina.y * .5 + .5) * altoLienzo - escenario.y;
-      const R = escenario.r * ESCENARIO * 1.1;   // las esquinas de la caja quedan algo fuera de la silueta: se tolera un poco
+      const R = escenario.r * ESCENARIO * (conHalo ? 1.22 : 1.1);   // las esquinas de la caja quedan algo fuera de la silueta: se tolera un poco
       // Por debajo del centro, dentro del círculo; por arriba vale el óvalo que deja asomar la cabeza
       const enCirculo = px * px + py * py <= R * R, enOvalo = (px / (R * .9)) ** 2 + ((py + R * .2) / (R * 1.22)) ** 2 <= 1;
-      if(!(enCirculo || (py < 0 && enOvalo))) return true;
+      if(!(enCirculo || (!conHalo && py < 0 && enOvalo))) return true;   // con halo, la pieza dentro del círculo de línea
     }
     return false;
   };
@@ -1499,7 +1501,7 @@ try{
   conectaInterfaz();
   setModoTexto(3); setMovimiento(1);   // texto: párrafo que aparece (se cambia en Ajustes)
   setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz(); setMicro(+(localStorage.getItem('visor.micro') || 0), true);
-  aplicaLuz(); setOrbe(1); setFondo(+(localStorage.getItem('visor.fondo') || 0), true); setEstilo(0); setEstado('reposo');
+  aplicaLuz(); setOrbe(1); setFondo(+(localStorage.getItem('visor.fondo') ?? 1), true); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
   $('go').disabled = true;   // hasta saber si la pieza tiene IA (sin lista, en cuanto se sepa)
   cargaLista().then(hay => { if(!hay) $('go').disabled = false; });
