@@ -69,6 +69,7 @@
     "id": "maman",
     "nombre": "Maman",
     "archivo": "maman/maman.png",
+    "profundidad": "maman/maman-profundidad.png",
     "unidad": "maman",
     "monologos": [
       "maman/monologos.md"
