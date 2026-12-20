@@ -510,12 +510,15 @@ function actualizaOrbe(dt, distancia){
   const [c1, c2] = coloresOrbe();
   u.uColor1.value.lerp(c1, .08); u.uColor2.value.lerp(c2, .08);
 
-  // Tamaño y posición: siempre de cara a la cámara, 4 unidades por detrás del centro
+  // Orbe FIJO: el centro de la vista, siempre del mismo tamaño en pantalla. La cámara se mueve; el orbe no.
+  // Va por detrás de la pieza (4 unidades más lejos que ella) y de cara a la cámara.
+  camera.updateMatrixWorld();
   const prof = distancia + 4, altoVista = 2 * prof * Math.tan(camera.fov * Math.PI / 360), anchoVista = altoVista * camera.aspect;
-  const diam = Math.min(anchoVista * .92, altoVista * .7);
+  const diam = Math.min(anchoVista * .76, altoVista * .62);
   orbeMesh.scale.setScalar(diam / 7);
-  const cp = camera.position, dir = new THREE.Vector3().sub(cp), L = dir.length(); dir.normalize();
-  orbeMesh.position.copy(cp).addScaledVector(dir, L + 4); orbeMesh.lookAt(cp);
+  const cp = camera.position, dir = new THREE.Vector3(0, 0, .5).unproject(camera).sub(cp).normalize();
+  orbeMesh.position.copy(cp).addScaledVector(dir, prof); orbeMesh.quaternion.copy(camera.quaternion);
+  escenario.r = diam / 2 / altoVista * altoEscena;
 
   // Aro CSS (#cuenco) encima del orbe
   camera.updateMatrixWorld();
@@ -524,7 +527,15 @@ function actualizaOrbe(dt, distancia){
   aro.style.left = ((v.x * .5 + .5) * anchoEscena - px / 2) + 'px';
   aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
   aro.style.opacity = String(1 - plano);
+  // Escenario: la pieza vive en un círculo algo mayor que el orbe; solo puede asomar un poco por arriba
+  escenario.x = (v.x * .5 + .5) * anchoEscena; escenario.y = (-v.y * .5 + .5) * altoLienzo;
+  const R = escenario.r * ESCENARIO, k = Math.round;
+  const lienzoC = $('c'), m = `radial-gradient(circle ${k(R)}px at ${k(escenario.x)}px ${k(escenario.y)}px, #000 calc(100% - 14px), transparent),` +
+    ` radial-gradient(ellipse ${k(R * .9)}px ${k(R * 1.22)}px at ${k(escenario.x)}px ${k(escenario.y - R * .2)}px, #000 calc(100% - 14px), transparent)`;
+  if(lienzoC.dataset.m !== m){ lienzoC.dataset.m = m; lienzoC.style.webkitMaskImage = lienzoC.style.maskImage = m; }
 }
+const escenario = {x: 0, y: 0, r: 100};
+const ESCENARIO = 1.16;   // radio del círculo de la pieza, en radios del orbe
 
 function setOrbe(visible){
   orbeMesh.visible = !!visible; $('cuenco').hidden = !visible;
@@ -614,11 +625,32 @@ function autoColor(){
 }
 
 /** Una imagen recortada (PNG con transparencia) puesta como un cartel plano, para piezas sin 3D. */
-function planoDeImagen(tex){
+function planoDeImagen(tex, prof){
   tex.colorSpace = THREE.SRGBColorSpace;
   const a = tex.image.width / tex.image.height;
   const mat = new THREE.MeshBasicMaterial({map: tex, transparent: true, alphaTest: .04, side: THREE.DoubleSide, depthWrite: false});
-  return new THREE.Mesh(new THREE.PlaneGeometry(a, 1), mat);
+  // Con mapa de profundidad (gris: blanco = cerca) la imagen se abomba: al moverse la cámara hay relieve (paralaje)
+  const n = prof ? 160 : 1, geo = new THREE.PlaneGeometry(a, 1, n, n);
+  if(prof){
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    for(let i = 0; i < pos.count; i++){
+      const x = Math.min(prof.w - 1, Math.round(uv.getX(i) * (prof.w - 1))), y = Math.min(prof.h - 1, Math.round((1 - uv.getY(i)) * (prof.h - 1)));
+      pos.setZ(i, prof.datos[(y * prof.w + x) * 4] / 255 * RELIEVE);
+    }
+    pos.needsUpdate = true;
+  }
+  return new THREE.Mesh(geo, mat);
+}
+const RELIEVE = .32;   // cuánto sobresale lo más cercano, en alturas de la imagen
+let profundidadPieza = null;
+/** Lee el mapa de profundidad (PNG en gris) a píxeles. */
+function cargaProfundidad(url){
+  if(!url) return Promise.resolve(null);
+  return new Promise(ok => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); ok({w: im.width, h: im.height, datos: x.getImageData(0, 0, im.width, im.height).data}); };
+    im.onerror = () => ok(null); im.src = url;
+  });
 }
 let esPlano = false;   // con una imagen plana no se gira (se vería de canto)
 function usaModelo(obj, esSTL, plano = false){
@@ -642,7 +674,7 @@ function cargaModelo(url, nombre){
     if(ext === 'glb' || ext === 'gltf') new GLTFLoader().load(url, g => usaModelo(g.scene, false), progreso, falla);
     else if(ext === 'obj') new OBJLoader().load(url, o => usaModelo(o, false), progreso, falla);
     else if(ext === 'stl') new STLLoader().load(url, geo => { geo.computeVertexNormals(); usaModelo(new THREE.Mesh(geo, materialBronce), true); }, progreso, falla);
-    else if(['png', 'webp', 'jpg', 'jpeg'].includes(ext)) new THREE.TextureLoader().load(url, tex => usaModelo(planoDeImagen(tex), false, true), undefined, falla);
+    else if(['png', 'webp', 'jpg', 'jpeg'].includes(ext)) new THREE.TextureLoader().load(url, async tex => usaModelo(planoDeImagen(tex, await cargaProfundidad(profundidadPieza)), false, true), undefined, falla);
     else $('info').textContent = 'Formato no admitido: usa GLB, OBJ, STL o una imagen recortada (PNG).';
   }catch(er){ falla(er); }
 }
@@ -658,6 +690,7 @@ async function cargaLista(){
   lista.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.nombre; sel.appendChild(o); });
   const elige = id => {
     const m = lista.find(x => x.id === id) || lista[0]; sel.value = m.id;
+    profundidadPieza = m.profundidad ? new URL(m.profundidad, base).href : null;
     cargaModelo(new URL(m.archivo, base).href, m.archivo);
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
@@ -710,8 +743,8 @@ function frame(now){
   const auto = (reducirMovimiento || !movimientoAuto) ? 0 : factorReposo, conParalaje = movimientoAuto ? 1 : 0;
   for(const k of ['y', 'p', 'z', 'h', 'x', 'libre']) cue[k] += ((cueObjetivo[k] ?? SIN_CUE[k]) - cue[k]) * .03;
 
-  pivote.rotation.y = esPlano ? paralaje[0] * .06 * conParalaje : giro + cue.y * auto + Math.sin(t * .12) * .25 * auto + paralaje[0] * .5 * conParalaje;
-  pivote.rotation.x = esPlano ? paralaje[1] * .03 * conParalaje : .05 + cabeceo + cue.p * auto + paralaje[1] * .15 * conParalaje;
+  pivote.rotation.y = esPlano ? (profundidadPieza ? Math.max(-.35, Math.min(.35, giro * .5)) + cue.y * .4 * auto + Math.sin(t * .12) * .12 * auto + paralaje[0] * .3 * conParalaje : paralaje[0] * .06 * conParalaje) : giro + cue.y * auto + Math.sin(t * .12) * .25 * auto + paralaje[0] * .5 * conParalaje;
+  pivote.rotation.x = esPlano ? paralaje[1] * (profundidadPieza ? .15 : .03) * conParalaje : .05 + cabeceo + cue.p * auto + paralaje[1] * .15 * conParalaje;
 
   const distBase = Math.max(3.8, 1.45 / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.2)));
   const distancia = distBase / (zoom * (1 + (cue.z - 1) * auto));
@@ -739,7 +772,11 @@ function cabeEnPantalla(d0, mira, lado = 0){
       esquina.set(k & 1 ? cajaModelo.max.x : cajaModelo.min.x, k & 2 ? cajaModelo.max.y : cajaModelo.min.y, k & 4 ? cajaModelo.max.z : cajaModelo.min.z);
       if(camera.position.z - esquina.z < .2) return true;
       esquina.project(camera);
-      if(Math.abs(esquina.x) > .96 || esquina.y < -.97) return true;
+      const px = (esquina.x * .5 + .5) * anchoEscena - escenario.x, py = (-esquina.y * .5 + .5) * altoLienzo - escenario.y;
+      const R = escenario.r * ESCENARIO * 1.1;   // las esquinas de la caja quedan algo fuera de la silueta: se tolera un poco
+      // Por debajo del centro, dentro del círculo; por arriba vale el óvalo que deja asomar la cabeza
+      const enCirculo = px * px + py * py <= R * R, enOvalo = (px / (R * .9)) ** 2 + ((py + R * .2) / (R * 1.22)) ** 2 <= 1;
+      if(!(enCirculo || (py < 0 && enOvalo))) return true;
     }
     return false;
   };
