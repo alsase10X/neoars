@@ -536,7 +536,8 @@ function actualizaOrbe(dt, distancia){
   // Escenario: la pieza vive en un círculo algo mayor que el orbe; solo puede asomar un poco por arriba
   escenario.x = (v.x * .5 + .5) * anchoEscena; escenario.y = (-v.y * .5 + .5) * altoLienzo;
   const R = escenario.r * ESCENARIO, k = Math.round;
-  const lienzoC = $('c'), m = `radial-gradient(circle ${k(R)}px at ${k(escenario.x)}px ${k(escenario.y)}px, #000 calc(100% - ${conHalo ? 4 : 14}px), transparent)` + (conHalo ? '' : ',' +
+  const lienzoC = $('c'), m = `radial-gradient(circle ${k(R)}px at ${k(escenario.x)}px ${k(escenario.y)}px, #000 calc(100% - ${conHalo ? 4 : 14}px), transparent)` + (conHalo ?
+    `, radial-gradient(ellipse ${k(R * .62)}px ${k(R * .4)}px at ${k(escenario.x)}px ${k(escenario.y + R * .9)}px, #000 calc(100% - 6px), transparent)` : ',' +
     ` radial-gradient(ellipse ${k(R * .9)}px ${k(R * 1.22)}px at ${k(escenario.x)}px ${k(escenario.y - R * .2)}px, #000 calc(100% - 14px), transparent)`);
   if(lienzoC.dataset.m !== m){ lienzoC.dataset.m = m; lienzoC.style.webkitMaskImage = lienzoC.style.maskImage = m; }
 }
@@ -776,17 +777,35 @@ function frame(now){
 
   const distBase = Math.max(3.8, 1.45 / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.2)));
   const distancia = distBase / (zoom * (1 + (cue.z - 1) * auto));
-  const lado = cue.x * auto;
-  camera.position.set(lado, sueloY + .35 + cue.h * auto, distancia);
-  const mira = sueloY * .2 + .2 + cue.h * auto;
+  // Con halo la pieza está anclada: no se desplaza ni sube o baja; su base se queda pisando el aro
+  const lado = conHalo ? 0 : cue.x * auto;
+  camera.position.set(lado, sueloY + .35 + (conHalo ? 0 : cue.h * auto), distancia);
+  const mira = sueloY * .2 + .2 + (conHalo ? ajusteMira : cue.h * auto);
   camera.lookAt(lado, mira, 0);
   // Con «libre» (primer plano de un monólogo) se deja de alejar la cámara para que quepa entera
   const distFinal = distancia * (1 + (cabeEnPantalla(distancia, mira, lado) - 1) * (1 - cue.libre * auto));
   camera.position.z = distFinal; camera.lookAt(lado, mira, 0);
+  if(conHalo) anclaBase(distFinal);
 
   actualizaOrbe(dt, distFinal);
   renderer.render(scene, camera);
 }
+
+/** Ancla la base de la pieza (el centro de su suelo) justo sobre el aro: corrige poco a poco hacia dónde mira la cámara
+    para que la base caiga en el mismo punto de la pantalla, haga lo que haga el visitante (girar, inclinar, zoom). */
+let ajusteMira = 0;
+const puntoBase = new THREE.Vector3();
+function anclaBase(d){
+  if(!modelo) return;
+  pivote.updateMatrixWorld(true); cajaModelo.setFromObject(modelo);
+  puntoBase.set((cajaModelo.min.x + cajaModelo.max.x) / 2, cajaModelo.min.y, (cajaModelo.min.z + cajaModelo.max.z) / 2);
+  camera.updateMatrixWorld();
+  const yPx = (-puntoBase.clone().project(camera).y * .5 + .5) * altoLienzo;
+  const objetivo = escenario.y + escenario.r * ESCENARIO * BASE_EN_ARO;
+  const porPx = 2 * (d - puntoBase.z) * Math.tan(camera.fov * Math.PI / 360) / altoEscena;   // metros por píxel a esa distancia
+  ajusteMira = Math.max(-3, Math.min(3, ajusteMira - (yPx - objetivo) * porPx * .35));
+}
+const BASE_EN_ARO = .9;   // dónde cae la base: 0 = centro del aro, 1 = la línea (la parte delantera del pedestal la pisa)
 
 /** Con zoom (gesto o movimiento de cámara) la escultura no puede salirse por los lados ni pisar la línea:
     si alguna esquina de su caja se sale del lienzo, la cámara se aleja lo justo. Devuelve el factor aplicado. */
@@ -804,6 +823,7 @@ function cabeEnPantalla(d0, mira, lado = 0){
       const R = escenario.r * ESCENARIO * (conHalo ? 1.22 : 1.1);   // las esquinas de la caja quedan algo fuera de la silueta: se tolera un poco
       // Por debajo del centro, dentro del círculo; por arriba vale el óvalo que deja asomar la cabeza
       const enCirculo = px * px + py * py <= R * R, enOvalo = (px / (R * .9)) ** 2 + ((py + R * .2) / (R * 1.22)) ** 2 <= 1;
+      if(conHalo && !(k & 2)){ if(Math.abs(px) > R * .7) return true; continue; }   // la base: solo que no se salga por los lados
       if(!(enCirculo || (!conHalo && py < 0 && enOvalo))) return true;   // con halo, la pieza dentro del círculo de línea
     }
     return false;
@@ -1388,7 +1408,7 @@ lienzo.addEventListener('pointermove', e => {
   const p = punteros.get(e.pointerId);
   if(!p){ if(e.pointerType === 'mouse') paralajeObjetivo = [(e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2]; return; }
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; ultimaInteraccion = performance.now();
-  if(punteros.size === 1){ recorrido += Math.abs(dx) + Math.abs(dy); giro += dx * .009; inerciaGiro = dx * .009; cabeceo = Math.max(-.4, Math.min(.4, cabeceo + dy * .004)); }
+  if(punteros.size === 1){ recorrido += Math.abs(dx) + Math.abs(dy); giro += dx * .009; inerciaGiro = dx * .009; const tope = conHalo ? .15 : .4; cabeceo = Math.max(-tope, Math.min(tope, cabeceo + dy * .004)); }
   else if(punteros.size === 2){ const [a, b] = [...punteros.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if(distPellizco0 > 0) zoom = Math.max(.7, Math.min(1.8, zoom0 * d / distPellizco0)); }
 });
 function finPuntero(e){
