@@ -93,18 +93,30 @@ const MODELOS_VOZ_ELEVEN = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3', 'eleven
 const CACHE_UNIDAD = new Map();
 const ID_UNIDAD = /^[a-z0-9][\w-]{0,80}$/;
 const rutaUnidad = (id, previa) => `urbano-pruebas/${previa ? 'unidades' : 'publicadas'}/${id}.json`;
+// El texto de un archivo del repositorio; null si no existe. Con el token, por la API. Si falta o ha caducado (401), por la
+// dirección pública (el repositorio es público), que puede tardar unos 5 minutos en enseñar un cambio: las piezas siguen hablando
+async function leerArchivo(env, ruta){
+  if (env.GITHUB_TOKEN) {
+    const g = await fetch(`https://api.github.com/repos/${env.REPO || REPO}/contents/${ruta}?ref=${env.RAMA || RAMA}`, {
+      headers: {'Authorization': 'Bearer ' + env.GITHUB_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'artmedium-panel'}
+    });
+    if (g.status === 404) return null;
+    if (g.ok) return new TextDecoder().decode(Uint8Array.from(atob((await g.json()).content.replace(/\n/g, '')), c => c.charCodeAt(0)));
+    if (g.status !== 401) throw new Error('GitHub no ha respondido (' + g.status + ')');
+    console.warn('GITHUB_TOKEN no vale (401): se lee por la dirección pública');
+  }
+  const p = await fetch(`https://raw.githubusercontent.com/${env.REPO || REPO}/${env.RAMA || RAMA}/${ruta}`);
+  if (p.status === 404) return null;
+  if (!p.ok) throw new Error('GitHub no ha respondido (' + p.status + ')');
+  return p.text();
+}
 // Un JSON del repositorio, con esa memoria; null si no existe
 async function leerRepo(env, ruta, ttl){
   const c = CACHE_UNIDAD.get(ruta);
   if (c && Date.now() - c.t < ttl) return c.u;
-  if (!env.GITHUB_TOKEN) throw new Error('Falta GITHUB_TOKEN en Cloudflare');
-  const g = await fetch(`https://api.github.com/repos/${env.REPO || REPO}/contents/${ruta}?ref=${env.RAMA || RAMA}`, {
-    headers: {'Authorization': 'Bearer ' + env.GITHUB_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'artmedium-panel'}
-  });
-  if (g.status === 404) return null;
-  if (!g.ok) throw new Error('GitHub no ha respondido (' + g.status + ')');
-  const j = await g.json();
-  const u = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0))));
+  const t = await leerArchivo(env, ruta);
+  if (t === null) return null;
+  const u = JSON.parse(t);
   CACHE_UNIDAD.set(ruta, {t: Date.now(), u});
   return u;
 }
@@ -117,14 +129,8 @@ const BIBLIOTECA = /\{\{biblioteca:([a-z0-9][\w/-]{0,120})\}\}/g;
 async function leerTexto(env, ruta, ttl){
   const clave = 'texto:' + ruta, c = CACHE_UNIDAD.get(clave);
   if (c && Date.now() - c.t < ttl) return c.u;
-  if (!env.GITHUB_TOKEN) throw new Error('Falta GITHUB_TOKEN en Cloudflare');
-  const g = await fetch(`https://api.github.com/repos/${env.REPO || REPO}/contents/${ruta}?ref=${env.RAMA || RAMA}`, {
-    headers: {'Authorization': 'Bearer ' + env.GITHUB_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'artmedium-panel'}
-  });
-  if (g.status === 404) return null;
-  if (!g.ok) throw new Error('GitHub no ha respondido (' + g.status + ')');
-  const j = await g.json();
-  const u = new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)));
+  const u = await leerArchivo(env, ruta);
+  if (u === null) return null;
   CACHE_UNIDAD.set(clave, {t: Date.now(), u});
   return u;
 }
