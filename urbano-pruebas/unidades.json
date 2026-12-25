@@ -302,6 +302,26 @@
    "cliente": "",
    "guardada": "2026-12-13T19:00:00Z",
    "publicada": "2026-12-13T19:00:00Z"
+  },
+  {
+   "id": "andersen-objetivo",
+   "nombre": "Hans Christian Andersen · prompt con objetivo (comparación)",
+   "avatar": "img/unidades/andersen-original/central-park.jpg",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-25T21:00:00Z",
+   "publicada": "2026-12-25T21:00:00Z"
+  },
+  {
+   "id": "andersen-askmona",
+   "nombre": "Hans Christian Andersen · estructura de Ask Mona (comparación)",
+   "avatar": "img/unidades/andersen-original/central-park.jpg",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-25T21:00:00Z",
+   "publicada": "2026-12-25T21:00:00Z"
   }
  ]
 }
