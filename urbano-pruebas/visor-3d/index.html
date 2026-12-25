@@ -723,8 +723,9 @@ async function cargaLista(){
     cargaModelo(new URL(m.archivo, base).href, m.archivo);
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
-    vozPieza = m.voz || null; modoInicial = m.modo;
-    nuevaConversacion(); cargaUnidad(new URLSearchParams(location.search).get('unidad') || m.unidad);
+    const pedida = new URLSearchParams(location.search).get('unidad');
+    vozPieza = m.voz || null; modoInicial = pedida ? 0 : m.modo;   // con ?unidad= se viene a probar su IA: conversación, aunque el móvil recuerde Monólogo
+    nuevaConversacion(); cargaUnidad(pedida || m.unidad);
     cargaMonologos([].concat(m.monologos || []).map(u => new URL(u, base).href), m.encuadres || {});
     // Pareja de tonos del orbe propia de la pieza (p. ej. «Pátina verde» para un bronce verdoso); si no, la automática
     setPareja(Math.max(0, PAREJAS.findIndex(x => x[0] === m.pareja)));
