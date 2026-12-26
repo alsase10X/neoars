@@ -640,12 +640,16 @@ function aplicaOrientacion(){ if(!modelo) return; modelo.rotation.set(ORIENTACIO
 
 /** Escala el modelo a 2,6 unidades, lo centra y calcula dónde está el suelo. */
 function encuadra(){
+  // Se mide con el pivote sin girar: si no, el centro sale en coordenadas giradas y la pieza orbita fuera de su eje
+  const giroPivote = pivote.rotation.clone(); pivote.rotation.set(0, 0, 0); pivote.updateMatrixWorld(true);
   modelo.position.set(0, 0, 0); modelo.scale.setScalar(1); modelo.updateMatrixWorld(true);
   const tam = new THREE.Vector3(); new THREE.Box3().setFromObject(modelo).getSize(tam);
   modelo.scale.setScalar(2.6 / Math.max(tam.x, tam.y, tam.z)); modelo.updateMatrixWorld(true);
   const caja = new THREE.Box3().setFromObject(modelo), centro = new THREE.Vector3(); caja.getCenter(centro);
   modelo.position.sub(centro);
   sueloY = caja.min.y - centro.y - .02;
+  pivote.rotation.copy(giroPivote); pivote.updateMatrixWorld(true);
+  medidaDe = null;   // vuelve a medir alto y anchura para el estilo cartel
 }
 
 /** 0 = original del archivo, 1 = bronce, 2 = arcilla */
