@@ -598,7 +598,7 @@ const CARTEL = PARAMS.get('estilo') === 'cartel';
 const ESTATUA_DUO = CARTEL && PARAMS.get('estatua') === 'duotono';
 const PLANA = CARTEL && PARAMS.get('plana') === '1';   // foto plana: sin relieve ni movimiento; solo late el halo
 const TONOS = ['#2f434d', '#2c3d38', '#3e2c36', '#27292b'];
-let tonoActual = 3, haloBlanco = false;
+let tonoActual = 0, haloBlanco = false;
 function setHaloBlanco(v, alCargar){
   haloBlanco = v === 1; marcaSegmento('#seg-halo-color', v); haloDeLaPieza();
   if(!alCargar){ try{ localStorage.setItem('visor.cartel.haloBlanco', String(v)); }catch(e){} }
@@ -1759,9 +1759,9 @@ try{
     const f = PARAMS.get('f') ?? localStorage.getItem('visor.cartel.f'); if(f) leeAF(f);
     if(PARAMS.get('aro') === '1' && !PARAMS.get('f')) AF.lG = Math.max(AF.lG, 1);
     const t = PARAMS.get('tono'), a = PARAMS.get('aro');
-    setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') ?? 3), t != null);
+    setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') ?? 0), t != null);
     const hb = PARAMS.get('halo'); setHaloBlanco(hb ? (hb === 'blanco' ? 1 : 0) : +(localStorage.getItem('visor.cartel.haloBlanco') || 0), !!hb);
-    if(localStorage.getItem('visor.micro') == null && tonoActual === 3) setMicro(2, true);   // en Neutro, micro blanco por defecto
+    if(localStorage.getItem('visor.micro') == null && (tonoActual === 0 || tonoActual === 3)) setMicro(2, true);   // en Pizarra y Neutro, micro blanco por defecto
     pintaAnillo();   // con &afinar=1 el panel se abre al pulsar «Escúchame», con la estatua ya delante
   }
   aplicaLuz(); setOrbe(1); setFondo(CARTEL ? 1 : +(localStorage.getItem('visor.fondo') ?? 1), true); setEstilo(0); setEstado('reposo');
