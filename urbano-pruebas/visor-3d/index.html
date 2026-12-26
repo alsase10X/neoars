@@ -190,7 +190,7 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 <div class="pre" id="afinar-pre"></div>
 <div id="afinar-barras"></div>
 <textarea id="afinar-txt" rows="2" readonly></textarea>
-<div class="acc2"><button type="button" id="afinar-copia">Copiar enlace</button><button type="button" id="afinar-cierra">Listo</button></div>
+<div class="acc2"><button type="button" id="afinar-habla">Que hable</button><button type="button" id="afinar-copia">Copiar enlace</button><button type="button" id="afinar-cierra">Listo</button></div>
 </div>
 <div id="hoja" hidden>
 <div class="fondo" id="cierra"></div>
@@ -698,6 +698,13 @@ function montaAfinar(){
     $('afinar-barras').appendChild(l);
   });
   $('abre-afinar').onclick = () => { $('hoja').hidden = true; $('ajustes').setAttribute('aria-expanded', 'false'); abreAfinar(); };
+  // Para ver el latido mientras se afina: vuelve a empezar a hablar (monólogo, saludo de la IA o del guion)
+  $('afinar-habla').onclick = () => {
+    if(estado === 'piensa' || estado === 'escucha') return;
+    if(modoPieza === 1) recitaMonologo();
+    else if(IA.u) preguntaIA(AM_UNIDAD.primerMensaje(), true);
+    else habla(GUION.saludo, null, CUE_M);
+  };
   $('afinar-cierra').onclick = () => { $('afinar').hidden = true; document.body.classList.remove('afinando'); };
   $('afinar-copia').onclick = async () => {
     const t = $('afinar-txt').value;
@@ -1695,6 +1702,7 @@ function conectaInterfaz(){
 
   $('go').addEventListener('click', () => {
     $('inicio').hidden = true;
+    if(CARTEL && PARAMS.get('afinar') === '1') abreAfinar();
     if(modoPieza === 1) recitaMonologo();
     else if(IA.u) preguntaIA(AM_UNIDAD.primerMensaje(), true);   // la entrada la escribe la IA: saludo corto y preguntas
     else habla(GUION.saludo, null, CUE_M);
@@ -1751,7 +1759,7 @@ try{
     if(PARAMS.get('aro') === '1' && !PARAMS.get('f')) AF.lG = Math.max(AF.lG, 1);
     const t = PARAMS.get('tono'), a = PARAMS.get('aro');
     setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') ?? 3), t != null);
-    pintaAnillo(); pintaHumo(); if(PARAMS.get('afinar') === '1') abreAfinar();
+    pintaAnillo(); pintaHumo();   // con &afinar=1 el panel se abre al pulsar «Escúchame», con la estatua ya delante
   }
   aplicaLuz(); setOrbe(1); setFondo(CARTEL ? 1 : +(localStorage.getItem('visor.fondo') ?? 1), true); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
