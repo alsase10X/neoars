@@ -198,6 +198,8 @@ body.micro-blanco #ptt::after{border-color:#fff;border-width:2px}
 <div class="fondo" id="cierra"></div>
 <div class="panel" role="dialog" aria-label="Ajustes">
 <h2>Ajustes</h2>
+<div class="fila" id="fila-halo-color" hidden><span>Color del halo</span><div class="segs" id="seg-halo-color"><button type="button" data-v="0">De la pieza</button><button type="button" data-v="1">Blanco</button></div></div>
+<div class="fila" id="fila-plana" hidden><span>Imagen</span><div class="segs" id="seg-plana"><button type="button" data-v="0">Con relieve</button><button type="button" data-v="1">Plana</button></div></div>
 <div class="fila" id="fila-tono" hidden><span>Color de fondo</span><div class="segs" id="seg-tono"><button type="button" data-v="0">Pizarra</button><button type="button" data-v="1">Verde noche</button><button type="button" data-v="2">Ciruela</button><button type="button" data-v="3">Neutro</button></div></div>
 <div class="fila" id="fila-aro" hidden><span>Halo y anillo</span><div class="segs"><button type="button" id="abre-afinar">Afinar con barras</button></div></div>
 <div class="fila" id="fila-modo" hidden><span>Modo de la estatua</span><div class="segs" id="seg-modo"><button type="button" data-v="0">Conversación</button><button type="button" data-v="1">Monólogo</button></div></div>
@@ -594,11 +596,17 @@ let conHalo = false;
 const PARAMS = new URLSearchParams(location.search);
 const CARTEL = PARAMS.get('estilo') === 'cartel';
 const ESTATUA_DUO = CARTEL && PARAMS.get('estatua') === 'duotono';
+const PLANA = CARTEL && PARAMS.get('plana') === '1';   // foto plana: sin relieve ni movimiento; solo late el halo
 const TONOS = ['#2f434d', '#2c3d38', '#3e2c36', '#27292b'];
-let tonoActual = 3;
+let tonoActual = 3, haloBlanco = false;
+function setHaloBlanco(v, alCargar){
+  haloBlanco = v === 1; marcaSegmento('#seg-halo-color', v); haloDeLaPieza();
+  if(!alCargar){ try{ localStorage.setItem('visor.cartel.haloBlanco', String(v)); }catch(e){} }
+}
 /** En «Neutro» el halo es del color de la pieza (pátina, bronce, piedra), aclarado y algo apagado. */
 function haloDeLaPieza(){
   const r = document.documentElement;
+  if(haloBlanco){ r.style.setProperty('--halo', '238,236,230'); pintaAnillo(); return; }
   if(tonoActual !== 3){ r.style.removeProperty('--halo'); pintaAnillo(); return; }
   const c = colorLuz.clone().lerp(new THREE.Color(.75, .75, .75), .25);
   r.style.setProperty('--halo', [c.r, c.g, c.b].map(x => Math.round(x * 255)).join(','));
@@ -864,7 +872,8 @@ async function cargaLista(){
   lista.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.nombre; sel.appendChild(o); });
   const elige = id => {
     const m = lista.find(x => x.id === id) || lista[0]; sel.value = m.id;
-    profundidadPieza = m.profundidad ? new URL(m.profundidad, base).href : null;
+    profundidadPieza = m.profundidad && !PLANA ? new URL(m.profundidad, base).href : null;
+    if(CARTEL) $('fila-plana').hidden = !/\.(png|webp|jpe?g)$/i.test(m.archivo || '');
     cargaModelo(new URL(m.archivo, base).href, m.archivo);
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
     if(CARTEL){ const n = $('nombre-pieza').textContent.trim().split(/\s+/).pop(), h1 = document.querySelector('#inicio h1'); if(!h1.querySelector('.recta')){ h1.innerHTML = '<em>Habla</em> <span class="recta">con <span id="nombre-pieza"></span></span>'; } $('nombre-pieza').textContent = n; document.title = 'Habla con ' + n; }
@@ -922,7 +931,8 @@ function frame(now){
 
   if(CARTEL){
     // Estilo cartel: un giro lento y continuo, sin balanceo ni acercamientos; la cámara se queda a la misma distancia
-    if(esPlano){
+    if(esPlano && PLANA){ pivote.rotation.set(0, 0, 0); }
+    else if(esPlano){
       // Foto recortada: con mapa de profundidad, un vaivén pequeño y el paralaje del móvil; sin él, casi quieta
       const k = profundidadPieza ? 1 : .2;
       pivote.rotation.y = Math.max(-.35, Math.min(.35, giro * .5)) * k + Math.sin(t * VELOCIDAD_GIRO) * .12 * k * auto + paralaje[0] * .3 * k;
@@ -1725,10 +1735,14 @@ try{
     document.documentElement.classList.add('cartel'); document.documentElement.classList.toggle('estatua-duo', ESTATUA_DUO);
     $('fila-tono').hidden = $('fila-aro').hidden = false;
     alPulsarSegmento('#seg-tono', v => setTono(v)); montaAfinar();
+    $('fila-halo-color').hidden = false; alPulsarSegmento('#seg-halo-color', v => setHaloBlanco(v));
+    marcaSegmento('#seg-plana', PLANA ? 1 : 0);
+    alPulsarSegmento('#seg-plana', v => { const u = new URL(location.href); if(v) u.searchParams.set('plana', '1'); else u.searchParams.delete('plana'); location.replace(u); });
     const f = PARAMS.get('f') ?? localStorage.getItem('visor.cartel.f'); if(f) leeAF(f);
     if(PARAMS.get('aro') === '1' && !PARAMS.get('f')) AF.lG = Math.max(AF.lG, 1);
     const t = PARAMS.get('tono'), a = PARAMS.get('aro');
     setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') ?? 3), t != null);
+    const hb = PARAMS.get('halo'); setHaloBlanco(hb ? (hb === 'blanco' ? 1 : 0) : +(localStorage.getItem('visor.cartel.haloBlanco') || 0), !!hb);
     if(localStorage.getItem('visor.micro') == null && tonoActual === 3) setMicro(2, true);   // en Neutro, micro blanco por defecto
     pintaAnillo();   // con &afinar=1 el panel se abre al pulsar «Escúchame», con la estatua ya delante
   }
