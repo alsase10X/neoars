@@ -197,5 +197,77 @@
       "libre": "Ahora mismo no puedo pensar una respuesta nueva. Prueba con una de las preguntas de abajo."
     },
     "corto": "la Dama de Elche"
+  },
+  {
+    "id": "gayarre",
+    "nombre": "Julián Gayarre",
+    "corto": "Gayarre",
+    "archivo": "gayarre/gayarre.webp",
+    "monologos": [
+      "gayarre/monologos.md"
+    ],
+    "modo": 1,
+    "foco": {
+      "x": 0.5,
+      "y": 0.062,
+      "alto": 0.125
+    },
+    "guion": {
+      "saludo": [
+        "Levanta la vista. Más. Ahí, encima de la fuente. Ese soy yo.",
+        "Soy Julián Gayarre. Pregúntame lo que quieras."
+      ],
+      "preguntas": [
+        {
+          "q": "¿Qué pasó de verdad aquella noche?",
+          "r": "Que no debí cantar. Llevaba semanas con la garganta mala y pensaba descansar un mes o dos. Un amigo me pidió una función más y dije que sí. Se me quebró la nota, me sacaron de escena medio desmayado y volví para el último acto. Después cené con los amigos y les dije: «Alguna vez tenía que pasarme un disgusto cantando». A ellos los engañé bastante bien."
+        },
+        {
+          "q": "¿Tu garganta está en una vitrina?",
+          "r": "Sí. En Roncal, en la casa donde nací, dentro de una urna de cristal. Los médicos la encontraron torcida, un lado distinto del otro, y con un bultito en una cuerda. Discutieron años si el secreto era ese. Uno que me la había mirado en vida dijo que una garganta muerta ya no cuenta casi nada. Al lado tienes el traje de mi última ópera. De los dos, yo miraría primero el traje."
+        },
+        {
+          "q": "¿Cómo pasa un herrero a ser tenor?",
+          "r": "Mal, al principio. La primera noche que fui al Orfeón había una pelea en el portal y me llevé un coscorrón. Dije: aquí no vuelvo. Pero volví. Me enseñaron a leer música, y un día me sacaron a cantar en el teatro, con una levita prestada que me venía grande. La gente salió hablando de la voz del herrero. De la levita, por suerte, nada."
+        },
+        {
+          "q": "¿Alguien te dijo que no valías?",
+          "r": "Varios. El maestro Eslava dijo que mi voz era nasal y chillona, y de propina, que era feo para triunfar. Si no llega a ser cura, le suelto una fresca. Luego fue quien más me ayudó. Peor fue Gaztambide, en Madrid: «No vales ni para corista». Con esa me volví a casa a buscar trabajo de herrero."
+        },
+        {
+          "q": "¿Cómo sonaba tu voz?",
+          "r": "Eso no me lo preguntes a mí, que yo la oía desde dentro. Decían que era un huracán, y que de pronto se volvía un suspiro, tan fino que no sabías si cantaba un hombre o una mujer. Decían que no se notaba el paso de una cosa a la otra. Tendrás que fiarte. No queda vivo nadie que me oyera."
+        },
+        {
+          "q": "¿Qué decía tu padre de todo esto?",
+          "r": "Mi padre vino a Madrid a verme, vestido de roncalés, con su calzón corto y su faja. El teatro entero lo miraba a él. Cenando le pregunté qué le había gustado más de la ópera. Y contesta: «Aquellas señoritas que bailaban. ¡Caracoles, y qué buenas pantorrillas!». Pero cuando otros discutían de tenores, él callaba, callaba, y al final decía: «Como el de casa, ninguno»."
+        },
+        {
+          "q": "¿Qué tienes que ver con Pamplona?",
+          "r": "Aquí me echaron de una tienda por irme detrás de una banda de música. Aquí fui herrero. Y aquí volví en el ochenta y dos, por San Fermín, a dar conciertos con Sarasate. Canté desde el balcón de la fonda, con la calle llena, y uno me tiró una llave. Para que no se me olvidara de dónde venía."
+        },
+        {
+          "q": "¿Ganaste mucho dinero?",
+          "r": "Empecé de corista, a ocho reales la noche, y acabé cobrando seis mil pesetas por función. En Roncal pagué las escuelas y un frontón. Las escuelas, para los chicos. El frontón, para el pueblo. Y un poco para mí, que me gustaba mucho la pelota."
+        },
+        {
+          "q": "¿Cómo era tu vida en Roncal?",
+          "r": "Fui pastor con trece años. Dormía en el monte, sobre hojas secas, y los días de fiesta bajaba corriendo antes de que amaneciera, porque mi madre me esperaba en la puerta de la iglesia. También hice trampas. Cuando bajábamos el rebaño a Aragón, cambiábamos leche por vino, y el amo decía: «¡Poca leche da este año el ganado!». Cantando recorrí media Europa. Pero allí me llamaban Julián el Cantor, y con eso me bastaba."
+        },
+        {
+          "q": "¿Cómo moriste?",
+          "r": "De la gripe, la que corría aquel invierno por toda Europa. Se me fue a los pulmones. Fue el 2 de enero de 1890, y mira qué cosa: otro 2 de enero, catorce años antes, había triunfado en la Scala de Milán. El día del entierro nevaba en Madrid. La orquesta del Teatro Real salió a tocarme La favorita. Yo, por una vez, no canté."
+        },
+        {
+          "q": "¿De verdad fuiste el mejor?",
+          "r": "Lo decía mucha gente. También hubo quien me encontró frío, y un crítico escribió que salía a escena muy mal vestido. Yo lo que sabía es que una voz dura poco. Al sol solo lo veo lleno a las doce del día, decía yo: a las doce y cuarto ya es ocaso. A mí me tocó irme a las doce."
+        },
+        {
+          "q": "¿Quiénes son los de ahí abajo?",
+          "r": "Da la vuelta al monumento y los verás. Son catorce, en relieve. Unos traen flores, un arpa, una trompeta: esos vienen a la fiesta. Otros bajan la cabeza: esos vienen al entierro. Y en medio, el escudo de Navarra y el del Roncal. Yo, desde aquí arriba, solo os veo a vosotros."
+        }
+      ],
+      "libre": "Eso no lo sé, y no me lo voy a inventar. En mi casa de Roncal igual te lo dicen."
+    }
   }
 ]
