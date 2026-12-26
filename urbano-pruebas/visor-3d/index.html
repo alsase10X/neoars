@@ -13,17 +13,20 @@
 :root{--luz:#c98b6b;--papel:#f7f4ee;--tinta:#2d2a27;--avena:#e8dfd3;--salvia:#b8bfae;--linea:rgba(45,42,39,.28);--serif:"EB Garamond",Garamond,"Cormorant Garamond",Georgia,serif;--sans:"Jost","Helvetica Neue",Helvetica,Arial,sans-serif}
 :root.oscuro{--papel:#1a1612;--tinta:#efe8dc;--linea:rgba(239,232,220,.3);color-scheme:dark}
 :root.oscuro #cuenco{box-shadow:inset 0 0 14px rgba(0,0,0,.25),0 0 0 1px var(--linea),0 0 0 7px rgba(239,232,220,.05)}
-:root.cartel{--papel:#2f434d;--tinta:#ffffff;--linea:rgba(255,255,255,.32);--serif:"Instrument Serif","EB Garamond",Georgia,serif;--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:dark}
-:root.cartel body{background:radial-gradient(ellipse 120% 85% at 50% 38%,#4b6674 0%,#3a525e 38%,#2b3d47 70%,#1f2e36 100%)}
+:root.cartel{--f1:#4b6674;--f2:#3a525e;--f3:#2b3d47;--f4:#1f2e36;--halo:150,184,198;--papel:#2f434d;--tinta:#ffffff;--linea:rgba(255,255,255,.32);--serif:"Instrument Serif","EB Garamond",Georgia,serif;--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:dark}
+:root.cartel.tono-1{--f1:#4a5f57;--f2:#374a44;--f3:#283833;--f4:#1b2724;--halo:160,190,175;--papel:#2c3d38}
+:root.cartel.tono-2{--f1:#5e4652;--f2:#4a3541;--f3:#382731;--f4:#261a21;--halo:205,170,185;--papel:#3e2c36}
+:root.cartel body{background:radial-gradient(ellipse 120% 85% at 50% 38%,var(--f1) 0%,var(--f2) 38%,var(--f3) 70%,var(--f4) 100%)}
 :root.cartel .cap,:root.cartel #estado,:root.cartel .fila>span,:root.cartel .b,:root.cartel #titulo b,:root.cartel #titulo span{text-transform:none;letter-spacing:.01em;font-size:.82rem}
-:root.cartel #inicio{background:radial-gradient(ellipse 120% 85% at 50% 38%,rgba(75,102,116,.97) 0%,rgba(43,61,71,.97) 70%,rgba(31,46,54,.98) 100%)}
+:root.cartel #inicio{background:radial-gradient(ellipse 120% 85% at 50% 38%,color-mix(in srgb,var(--f1) 97%,transparent) 0%,color-mix(in srgb,var(--f3) 97%,transparent) 70%,color-mix(in srgb,var(--f4) 98%,transparent) 100%)}
 :root.cartel #inicio h1 em{font-style:italic}
 :root.cartel #inicio h1 .recta{font-style:normal}
 :root.cartel #parrafo,:root.cartel #sub{font-family:"Instrument Serif",Georgia,serif}
 :root.cartel #sugs button{font-family:"Instrument Serif",Georgia,serif}
-:root.cartel #hoja .panel,:root.cartel #salida .panel{background:#2a3c45}
+:root.cartel #hoja .panel,:root.cartel #salida .panel{background:var(--f3)}
 :root.cartel #cuenco.linea{border-color:rgba(255,255,255,.38)}
-:root.cartel #ptt.on{background:#fff;color:#2f434d}
+:root.cartel #ptt.on{background:#fff;color:var(--papel)}
+:root.cartel:not(.con-aro) #cuenco{visibility:hidden}
 :root.estatua-duo #c{filter:url(#duotono)}
 :root.neutro{--serif:"Instrument Serif","EB Garamond",Georgia,serif;--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}
 :root.neutro .cap,:root.neutro #estado,:root.neutro .fila>span,:root.neutro .b,:root.neutro #titulo b,:root.neutro #titulo span{text-transform:none;letter-spacing:.01em;font-size:.82rem}
@@ -172,6 +175,8 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 <div class="fondo" id="cierra"></div>
 <div class="panel" role="dialog" aria-label="Ajustes">
 <h2>Ajustes</h2>
+<div class="fila" id="fila-tono" hidden><span>Color de fondo</span><div class="segs" id="seg-tono"><button type="button" data-v="0">Pizarra</button><button type="button" data-v="1">Verde noche</button><button type="button" data-v="2">Ciruela</button></div></div>
+<div class="fila" id="fila-aro" hidden><span>Círculo</span><div class="segs" id="seg-aro"><button type="button" data-v="0">Sin línea</button><button type="button" data-v="1">Con línea</button></div></div>
 <div class="fila" id="fila-modo" hidden><span>Modo de la estatua</span><div class="segs" id="seg-modo"><button type="button" data-v="0">Conversación</button><button type="button" data-v="1">Monólogo</button></div></div>
 <div class="fila" id="fila-mono" hidden><span>Monólogo</span><div class="segs" id="seg-mono"></div></div>
 <div class="fila" id="fila-piensa" hidden><span>Quién piensa</span><div class="segs" id="seg-piensa"></div></div>
@@ -552,6 +557,7 @@ function actualizaOrbe(dt, distancia){
   const lienzoC = $('c'), m = `radial-gradient(circle ${k(R)}px at ${k(escenario.x)}px ${k(escenario.y)}px, #000 calc(100% - ${conHalo ? 4 : 14}px), transparent)` + (conHalo ?
     `, radial-gradient(ellipse ${k(R * .62)}px ${k(R * .4)}px at ${k(escenario.x)}px ${k(escenario.y + R * .9)}px, #000 calc(100% - 6px), transparent)` : ',' +
     ` radial-gradient(ellipse ${k(R * .9)}px ${k(R * 1.22)}px at ${k(escenario.x)}px ${k(escenario.y - R * .2)}px, #000 calc(100% - 14px), transparent)`);
+  if(CARTEL){ if(lienzoC.dataset.m !== 'none'){ lienzoC.dataset.m = 'none'; lienzoC.style.webkitMaskImage = lienzoC.style.maskImage = 'none'; } return; }
   if(lienzoC.dataset.m !== m){ lienzoC.dataset.m = m; lienzoC.style.webkitMaskImage = lienzoC.style.maskImage = m; }
 }
 const escenario = {x: 0, y: 0, r: 100};
@@ -563,6 +569,16 @@ let conHalo = false;
 const PARAMS = new URLSearchParams(location.search);
 const CARTEL = PARAMS.get('estilo') === 'cartel';
 const ESTATUA_DUO = CARTEL && PARAMS.get('estatua') === 'duotono';
+const TONOS = ['#2f434d', '#2c3d38', '#3e2c36'];
+function setTono(v, alCargar){
+  const r = document.documentElement; r.classList.remove('tono-1', 'tono-2'); if(v) r.classList.add('tono-' + v);
+  marcaSegmento('#seg-tono', v); $('tc').content = TONOS[v] || TONOS[0];
+  if(!alCargar){ try{ localStorage.setItem('visor.cartel.tono', String(v)); }catch(e){} }
+}
+function setAro(v, alCargar){
+  document.documentElement.classList.toggle('con-aro', v === 1); marcaSegmento('#seg-aro', v);
+  if(!alCargar){ try{ localStorage.setItem('visor.cartel.aro', String(v)); }catch(e){} }
+}
 function setFondo(v, alCargar){
   conHalo = v === 1; marcaSegmento('#seg-fondo', v);
   $('halo').hidden = !conHalo; $('cuenco').classList.toggle('linea', conHalo);
@@ -582,7 +598,7 @@ function pintaHalo(u){
   const aviva = c => '#' + c.clone().lerp(new THREE.Color(0, 0, 0), .06 - .06 * pesos[1]).getHexString();
   if(CARTEL){
     const a = (.30 + .10 * amplitud * pesos[3] + .06 * pesos[1]).toFixed(3);
-    h.style.background = `radial-gradient(circle closest-side, rgba(150,184,198,${a}) 0%, rgba(110,145,160,${(a * .6).toFixed(3)}) 50%, rgba(80,110,125,0) 100%)`;
+    h.style.background = `radial-gradient(circle closest-side, rgba(var(--halo),${a}) 0%, rgba(var(--halo),${(a * .45).toFixed(3)}) 50%, rgba(var(--halo),0) 100%)`;
     return;
   }
   h.style.background = `radial-gradient(circle closest-side, color-mix(in srgb, ${aviva(u.uColor2.value)} ${fuerza}%, transparent) 0%, color-mix(in srgb, ${aviva(u.uColor1.value)} ${Math.round(fuerza * .9)}%, transparent) 45%, color-mix(in srgb, ${c1} 40%, transparent) 72%, transparent 100%)`;
@@ -795,8 +811,16 @@ function frame(now){
   const quieto = (now - ultimaInteraccion > 4000) ? 1 : 0;
   factorReposo += (quieto - factorReposo) * .03;
   const auto = (reducirMovimiento || !movimientoAuto) ? 0 : factorReposo, conParalaje = movimientoAuto ? 1 : 0;
-  for(const k of ['y', 'p', 'z', 'h', 'x', 'libre']) cue[k] += ((cueObjetivo[k] ?? SIN_CUE[k]) - cue[k]) * .03;
+  for(const k of ['y', 'p', 'z', 'h', 'x', 'libre']) cue[k] += (((CARTEL ? SIN_CUE : cueObjetivo)[k] ?? SIN_CUE[k]) - cue[k]) * .03;
+  if(CARTEL) vuelta += dt * VELOCIDAD_GIRO * auto;
 
+  if(CARTEL && !esPlano){
+    // Estilo cartel: un giro lento y continuo, sin balanceo ni acercamientos; la cámara se queda a la misma distancia
+    pivote.rotation.y = giro + vuelta; pivote.rotation.x = .05 + cabeceo;
+    const d = distanciaCartel() / zoom;
+    camera.position.set(0, sueloY + .35, d); camera.lookAt(0, sueloY * .2 + .2 + ajusteMira, 0);
+    anclaBase(d); actualizaOrbe(dt, d); renderer.render(scene, camera); return;
+  }
   pivote.rotation.y = esPlano ? (profundidadPieza ? Math.max(-.35, Math.min(.35, giro * .5)) + cue.y * .4 * auto + Math.sin(t * .12) * .12 * auto + paralaje[0] * .3 * conParalaje : paralaje[0] * .06 * conParalaje) : giro + cue.y * auto + Math.sin(t * .12) * .25 * auto + paralaje[0] * .5 * conParalaje;
   pivote.rotation.x = esPlano ? paralaje[1] * (profundidadPieza ? .15 : .03) * conParalaje : .05 + cabeceo + cue.p * auto + paralaje[1] * .15 * conParalaje;
 
@@ -819,6 +843,24 @@ function frame(now){
 /** Ancla la base de la pieza (el centro de su suelo) justo sobre el aro: corrige poco a poco hacia dónde mira la cámara
     para que la base caiga en el mismo punto de la pantalla, haga lo que haga el visitante (girar, inclinar, zoom). */
 let ajusteMira = 0;
+// Estilo cartel: la distancia sale del alto de la pieza y de su mayor anchura al girar (medidas una vez por modelo),
+// así no cambia mientras gira y la pieza puede rebasar el círculo por arriba.
+let vuelta = 0, medidaDe = null, altoPieza = 1, radioPieza = .5;
+const VELOCIDAD_GIRO = .1, ALTO_EN_PANTALLA = .85;   // rad/s (una vuelta en ~1 min) y fracción del alto de la escena
+function distanciaCartel(){
+  if(!modelo) return 4;
+  if(medidaDe !== modelo){
+    medidaDe = modelo; const ry = pivote.rotation.y; altoPieza = .01; radioPieza = .01;
+    for(let k = 0; k < 16; k++){
+      pivote.rotation.y = k * Math.PI / 8; pivote.updateMatrixWorld(true); cajaModelo.setFromObject(modelo);
+      altoPieza = Math.max(altoPieza, cajaModelo.max.y - cajaModelo.min.y);
+      radioPieza = Math.max(radioPieza, (cajaModelo.max.x - cajaModelo.min.x) / 2);
+    }
+    pivote.rotation.y = ry; pivote.updateMatrixWorld(true);
+  }
+  const tg = 2 * Math.tan(camera.fov * Math.PI / 360);   // alto visible por unidad de distancia (el alto de la escena)
+  return Math.max(altoPieza / (tg * ALTO_EN_PANTALLA), 2 * radioPieza / (tg * camera.aspect * .96)) + radioPieza * .5;
+}
 const puntoBase = new THREE.Vector3();
 function anclaBase(d){
   if(!modelo) return;
@@ -1458,7 +1500,7 @@ function setTema(v){
   const oscuro = CARTEL || v === 1 || (v === 2 && luminosidadEstatua > .55);
   document.documentElement.classList.toggle('oscuro', oscuro);
   orbeMat.uniforms.uInverted.value = oscuro ? 1 : 0;   // en oscuro el orbe se invierte, como hace ElevenLabs
-  $('tc').content = CARTEL ? '#2f434d' : oscuro ? '#1a1612' : '#f7f4ee';
+  if(!CARTEL) $('tc').content = oscuro ? '#1a1612' : '#f7f4ee';
   materialBronce.color.set(oscuro ? 0x7a6650 : 0x2a241f);
   marcaSegmento('#seg-tema', v);
 }
@@ -1546,7 +1588,14 @@ try{
   conectaInterfaz();
   setModoTexto(3); setMovimiento(1);   // texto: párrafo que aparece (se cambia en Ajustes)
   setMaterial(0); creaBotonesParejas(); setPareja(0); setColorOrbe(0); aplicaLuz(); setMicro(+(localStorage.getItem('visor.micro') || 0), true);
-  if(CARTEL){ document.documentElement.classList.add('cartel'); document.documentElement.classList.toggle('estatua-duo', ESTATUA_DUO); }
+  if(CARTEL){
+    document.documentElement.classList.add('cartel'); document.documentElement.classList.toggle('estatua-duo', ESTATUA_DUO);
+    $('fila-tono').hidden = $('fila-aro').hidden = false;
+    alPulsarSegmento('#seg-tono', v => setTono(v)); alPulsarSegmento('#seg-aro', v => setAro(v));
+    const t = PARAMS.get('tono'), a = PARAMS.get('aro');
+    setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') || 0), t != null);
+    setAro(a != null ? +a : +(localStorage.getItem('visor.cartel.aro') || 0), a != null);
+  }
   aplicaLuz(); setOrbe(1); setFondo(CARTEL ? 1 : +(localStorage.getItem('visor.fondo') ?? 1), true); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
   $('go').disabled = true;   // hasta saber si la pieza tiene IA (sin lista, en cuanto se sepa)
