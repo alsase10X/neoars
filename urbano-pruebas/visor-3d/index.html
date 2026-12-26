@@ -28,6 +28,7 @@
 :root.cartel #cuenco.linea{border-color:rgba(255,255,255,.38)}
 :root.cartel #ptt.on{background:#fff;color:var(--papel)}
 :root.cartel #cuenco,:root.cartel #cuenco.linea{border:0;box-shadow:none;will-change:transform}
+#humo{position:absolute;z-index:0;pointer-events:none}
 #afinar{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:52dvh;overflow-y:auto;background:color-mix(in srgb,var(--f4,#1f2e36) 94%,transparent);color:#fff;border-radius:1.2rem 1.2rem 0 0;padding:.8rem 1rem max(1rem,env(safe-area-inset-bottom));font-family:var(--sans);font-size:.8rem;touch-action:pan-y;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
 #afinar h3{margin:.7rem 0 .2rem;font-weight:400;font-size:.72rem;opacity:.6;letter-spacing:.06em;text-transform:uppercase}
 #afinar label{display:grid;grid-template-columns:7.2rem 1fr 2.6rem;align-items:center;gap:.5rem;min-height:2.3rem}
@@ -162,6 +163,7 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 <div id="lienzo">
 <canvas id="c" aria-label="Escultura iluminada"></canvas>
 <div id="halo" hidden></div>
+<div id="humo" hidden></div>
 <div id="cuenco"></div>
 </div>
 </main>
@@ -572,6 +574,7 @@ function actualizaOrbe(dt, distancia){
   aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
   aro.style.opacity = String(1 - plano);
   if(conHalo) pintaHalo(u);
+  if(CARTEL) colocaHumo();
   // Escenario: la pieza vive en un círculo algo mayor que el orbe; solo puede asomar un poco por arriba
   escenario.x = (v.x * .5 + .5) * anchoEscena; escenario.y = (-v.y * .5 + .5) * altoLienzo;
   const R = escenario.r * ESCENARIO, k = Math.round;
@@ -598,7 +601,7 @@ function haloDeLaPieza(){
   if(tonoActual !== 3){ r.style.removeProperty('--halo'); pintaAnillo(); return; }
   const c = colorLuz.clone().lerp(new THREE.Color(.75, .75, .75), .25);
   r.style.setProperty('--halo', [c.r, c.g, c.b].map(x => Math.round(x * 255)).join(','));
-  pintaAnillo();
+  pintaAnillo(); if(humo) pintaHumo();
 }
 function setTono(v, alCargar){
   const r = document.documentElement; r.classList.remove('tono-1', 'tono-2', 'tono-3'); if(v) r.classList.add('tono-' + v);
@@ -614,16 +617,21 @@ const BARRAS = [
   ['lG', 'Línea', 'Grosor', 0, 8, .25], ['lO', 'Línea', 'Opacidad', 0, 1, .02],
   ['bA', 'Banda degradada', 'Ancho', 0, 120, 1], ['bO', 'Banda degradada', 'Opacidad', 0, 1, .02],
   ['iB', 'Brillo interior', 'Difuminado', 0, 80, 1], ['iO', 'Brillo interior', 'Opacidad', 0, 1, .02],
-  ['sB', 'Sombra exterior', 'Difuminado', 0, 120, 1], ['sO', 'Sombra exterior', 'Opacidad', 0, 1, .02]
+  ['sB', 'Sombra exterior', 'Difuminado', 0, 120, 1], ['sO', 'Sombra exterior', 'Opacidad', 0, 1, .02],
+  ['rO', 'Anillo de humo (Paper Shaders)', 'Opacidad (0 = apagado)', 0, 1, .02], ['rR', 'Anillo de humo (Paper Shaders)', 'Radio', .1, .5, .01],
+  ['rG', 'Anillo de humo (Paper Shaders)', 'Grosor', .01, 1, .01], ['rN', 'Anillo de humo (Paper Shaders)', 'Relleno interior', 0, 2, .02],
+  ['rV', 'Anillo de humo (Paper Shaders)', 'Velocidad', 0, 2, .05]
 ];
-const BASE_AF = {hT: 1.45, hI: .58, hD: .5, hV: 1, aT: 1, aC: 0, aV: 0, lG: 0, lO: .38, bA: 0, bO: 0, iB: 0, iO: 0, sB: 0, sO: 0};
+const BASE_AF = {hT: 1.45, hI: .58, hD: .5, hV: 1, aT: 1, aC: 0, aV: 0, lG: 0, lO: .38, bA: 0, bO: 0, iB: 0, iO: 0, sB: 0, sO: 0, rO: 0, rR: .28, rG: .12, rN: .5, rV: .4};
 const PRESETS = [
   ['Actual', {}],
   ['Línea fina', {lG: 1, lO: .4}],
   ['Aro de luz', {hI: .5, lG: 1.5, lO: .55, aC: .6, iB: 26, iO: .35, aV: .3}],
   ['Sombra', {hI: .62, aT: 1.05, sB: 60, sO: .5}],
   ['Banda', {hI: .45, aT: 1.1, bA: 60, bO: .35, aC: 1, aV: .4}],
-  ['Todo suave', {hT: 1.7, hI: .5, hD: .8, lG: .75, lO: .25, bA: 30, bO: .18, aC: .8, sB: 40, sO: .3, aV: .2}]
+  ['Todo suave', {hT: 1.7, hI: .5, hD: .8, lG: .75, lO: .25, bA: 30, bO: .18, aC: .8, sB: 40, sO: .3, aV: .2}],
+  ['Humo', {hI: .35, rO: .8, rR: .28, rG: .12, rN: .4, rV: .4}],
+  ['Humo y halo', {hI: .55, hD: .7, rO: .5, rR: .3, rG: .2, rN: .7, rV: .3}]
 ];
 let AF = {...BASE_AF};
 function codificaAF(){ return BARRAS.map(([k]) => +AF[k].toFixed(3)).join('_'); }
@@ -641,8 +649,39 @@ function pintaAnillo(){
   a.boxShadow = sombras.join(',') || 'none';
   a.visibility = (AF.lG > 0 || AF.bA > 0 && AF.bO > 0 || AF.iO > 0 || AF.sO > 0) ? 'visible' : 'hidden';
 }
+/* Anillo de humo de Paper Shaders (Apache-2.0, https://github.com/paper-design/shaders): se carga solo si se usa. */
+let humo = null, cargandoHumo = false, humoMod = null, humoRuido = null;
+async function pintaHumo(){
+  const caja = $('humo');
+  if(!CARTEL || AF.rO <= 0){ caja.hidden = true; if(humo) humo.setSpeed(0); return; }
+  caja.hidden = false;
+  if(!humoMod){
+    if(cargandoHumo) return; cargandoHumo = true;
+    try{
+      const M = await import('https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.84/dist/index.js');
+      const ruido = M.getShaderNoiseTexture(); await ruido.decode();   // la textura tiene que estar cargada antes de montar
+      humoRuido = ruido; humoMod = M;
+    }catch(e){ cargandoHumo = false; return; }
+  }
+  const halo = (getComputedStyle(document.documentElement).getPropertyValue('--halo') || '255,255,255').split(',').map(x => +x / 255);
+  const u = {u_colorBack: [0, 0, 0, 0], u_colors: [[...halo, AF.rO], [1, 1, 1, AF.rO * .6]], u_colorsCount: 2, u_noiseScale: 2.5, u_noiseIterations: 5,
+    u_radius: AF.rR, u_thickness: AF.rG, u_innerShape: AF.rN};
+  if(!humo){
+    const M = humoMod;
+    humo = new M.ShaderMount(caja, M.smokeRingFragmentShader, {...u, u_noiseTexture: humoRuido,
+      u_fit: M.ShaderFitOptions.contain, u_scale: 1, u_rotation: 0, u_offsetX: 0, u_offsetY: 0, u_originX: .5, u_originY: .5, u_worldWidth: 0, u_worldHeight: 0},
+      {premultipliedAlpha: true}, AF.rV, 0, 1, 900 * 900);
+  } else humo.setUniforms(u);
+  humo.setSpeed(AF.rV);
+}
+function colocaHumo(){
+  const c = $('humo'); if(c.hidden) return;
+  const d = escenario.r * 2 * ESCENARIO * AF.aT * 1.6;   // caja holgada: el humo no se corta en los bordes
+  c.style.width = c.style.height = d + 'px'; c.style.left = (escenario.x - d / 2) + 'px'; c.style.top = (escenario.y - d / 2) + 'px';
+  c.style.transform = `scale(${(1 + .1 * AF.aV * amplitud * pesos[3]).toFixed(4)})`;
+}
 function aplicaAF(guarda){
-  pintaAnillo();
+  pintaAnillo(); pintaHumo();
   $$('#afinar-barras input').forEach(r => { r.value = AF[r.name]; r.nextElementSibling.value = (+AF[r.name]).toFixed(r.step < 1 ? 2 : 0); });
   const u = new URL(location.href); u.searchParams.set('f', codificaAF()); history.replaceState(null, '', u);
   $('afinar-txt').value = u.href;
@@ -1712,7 +1751,7 @@ try{
     if(PARAMS.get('aro') === '1' && !PARAMS.get('f')) AF.lG = Math.max(AF.lG, 1);
     const t = PARAMS.get('tono'), a = PARAMS.get('aro');
     setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') ?? 3), t != null);
-    pintaAnillo(); if(PARAMS.get('afinar') === '1') abreAfinar();
+    pintaAnillo(); pintaHumo(); if(PARAMS.get('afinar') === '1') abreAfinar();
   }
   aplicaLuz(); setOrbe(1); setFondo(CARTEL ? 1 : +(localStorage.getItem('visor.fondo') ?? 1), true); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
