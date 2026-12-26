@@ -69,6 +69,7 @@ body.modo-s #escena{height:calc(62dvh - 3.5rem)}
 /* Halo: degradado tonal circular detrás de la pieza (alternativa al orbe) */
 #halo{position:absolute;z-index:0;border-radius:50%;pointer-events:none;will-change:transform,background}
 #cuenco.linea{box-shadow:none;border:1px solid color-mix(in srgb,var(--tinta) 28%,transparent)}
+#ver-entero{position:absolute;z-index:3;right:12px;bottom:8px;font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cuenco{position:absolute;z-index:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px rgba(45,42,39,.10),0 0 0 1px var(--linea),0 0 0 7px rgba(45,42,39,.04)}
 /* Texto y, al acabar, las preguntas debajo: todo en una columna que se desliza */
 #texto{flex:1 1 0;height:0;min-height:0;margin:0 1.5rem;position:relative;border-top:1px solid var(--linea);padding:.75rem 0 .8rem;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);mask-image:linear-gradient(transparent 0,#000 .75rem,#000 calc(100% - .8rem),transparent 100%);}
@@ -168,6 +169,7 @@ body.micro-blanco #ptt::after{border-color:#fff;border-width:2px}
 <div id="halo" hidden></div>
 <div id="cuenco"></div>
 </div>
+<button id="ver-entero" type="button" hidden>Ver el monumento entero</button>
 </main>
 <section id="texto" aria-label="Texto de la voz">
 <div id="sub" aria-live="off"></div>
@@ -823,6 +825,10 @@ function planoDeImagen(tex, prof){
   }
   return new THREE.Mesh(geo, mat);
 }
+const tamPlano = new THREE.Vector3();
+/** Ancho y alto de la imagen plana en la escena (sin giro). */
+function cajaPlano(){ if(medidaPlano !== modelo){ medidaPlano = modelo; const r = pivote.rotation.clone(); pivote.rotation.set(0, 0, 0); pivote.updateMatrixWorld(true); new THREE.Box3().setFromObject(modelo).getSize(tamPlano); pivote.rotation.copy(r); pivote.updateMatrixWorld(true); } return tamPlano; }
+let medidaPlano = null;
 const RELIEVE = .32;   // cuánto sobresale lo más cercano, en alturas de la imagen
 let profundidadPieza = null;
 /** Lee el mapa de profundidad (PNG en gris) a píxeles. */
@@ -835,6 +841,15 @@ function cargaProfundidad(url){
   });
 }
 let esPlano = false;   // con una imagen plana no se gira (se vería de canto)
+/* «foco» (modelos.json): la parte de la imagen donde está quien habla, para estatuas en lo alto de un monumento.
+   {x, y: centro, en fracción de la imagen desde arriba a la izquierda; alto: fracción del alto de la imagen que ocupa la pantalla}.
+   Al pulsar «Escúchame» se ve el monumento entero un momento y la cámara sube despacio, una sola vez, hasta la figura. */
+let focoPieza = null, subida = 0, subidaObjetivo = 0, subidaDesde = 0;
+const ESPERA_SUBIDA = 1800, DURACION_SUBIDA = 5200;
+function irAlFoco(v, espera = 0){
+  subidaObjetivo = v; subidaDesde = performance.now() + espera;
+  $('ver-entero').textContent = v ? 'Ver el monumento entero' : 'Volver a la figura';
+}
 function usaModelo(obj, esSTL, plano = false){
   esPlano = plano;
   if(modelo) pivote.remove(modelo);
@@ -880,6 +895,7 @@ async function cargaLista(){
       h1 = document.querySelector('#inicio h1'); if(!h1.querySelector('.recta')){ h1.innerHTML = '<em>Habla</em> <span class="recta">con <span id="nombre-pieza"></span></span>'; } $('nombre-pieza').textContent = n; document.title = 'Habla con ' + n; }
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
     const pedida = new URLSearchParams(location.search).get('unidad');
+    focoPieza = CARTEL && m.foco ? m.foco : null; subida = subidaObjetivo = 0; $('ver-entero').hidden = true;
     vozPieza = m.voz || null; modoInicial = pedida ? 0 : m.modo;   // con ?unidad= se viene a probar su IA: conversación, aunque el móvil recuerde Monólogo
     nuevaConversacion(); cargaUnidad(pedida || m.unidad);
     cargaMonologos([].concat(m.monologos || []).map(u => new URL(u, base).href), m.encuadres || {});
@@ -942,6 +958,20 @@ function frame(now){
       pivote.rotation.x = paralaje[1] * .12 * k;
     } else { pivote.rotation.y = giro + Math.sin(t * VELOCIDAD_GIRO) * .32 * auto; pivote.rotation.x = .05 + cabeceo; }
     const d = distanciaCartel() / zoom;
+    if(focoPieza && modelo){
+      // Subida (o bajada) suave hacia la figura: una sola vez, con curva lenta al principio y al final
+      if(now > subidaDesde && subida !== subidaObjetivo){
+        const paso = dt * 1000 / DURACION_SUBIDA; subida = subidaObjetivo > subida ? Math.min(subidaObjetivo, subida + paso) : Math.max(subidaObjetivo, subida - paso);
+      }
+      const e = reducirMovimiento ? subidaObjetivo : subida * subida * (3 - 2 * subida);
+      const altoImg = cajaPlano().y, anchoImg = cajaPlano().x, tg = 2 * Math.tan(camera.fov * Math.PI / 360);
+      const fx = (focoPieza.x - .5) * anchoImg, fy = (.5 - focoPieza.y) * altoImg, dF = focoPieza.alto * altoImg / (tg * .9) / zoom;
+      if(e < 1) anclaBase(d);
+      const lN = sueloY * .2 + .2 + ajusteMira, dd = d + (dF - d) * e;
+      camera.position.set(fx * e, sueloY + .35 + (fy - sueloY - .35) * e, dd);
+      camera.lookAt(fx * e, lN + (fy - lN) * e, 0);
+      actualizaOrbe(dt, dd); renderer.render(scene, camera); return;
+    }
     camera.position.set(0, sueloY + .35, d); camera.lookAt(0, sueloY * .2 + .2 + ajusteMira, 0);
     anclaBase(d); actualizaOrbe(dt, d); renderer.render(scene, camera); return;
   }
@@ -1701,12 +1731,14 @@ function conectaInterfaz(){
   $('go').addEventListener('click', () => {
     $('inicio').hidden = true;
     if(CARTEL && PARAMS.get('afinar') === '1') abreAfinar();
+    if(focoPieza){ irAlFoco(1, ESPERA_SUBIDA); $('ver-entero').hidden = false; }
     if(modoPieza === 1) recitaMonologo();
     else if(IA.u) preguntaIA(AM_UNIDAD.primerMensaje(), true);   // la entrada la escribe la IA: saludo corto y preguntas
     else habla(GUION.saludo, null, CUE_M);
   });
 
   // Escribir en vez de hablar
+  $('ver-entero').addEventListener('click', () => irAlFoco(subidaObjetivo ? 0 : 1));
   $('teclado').addEventListener('click', () => { $('controles').hidden = true; $('escribir').hidden = false; $('q').focus(); });
   $('voz').addEventListener('click', () => { $('escribir').hidden = true; $('controles').hidden = false; });
   $('escribir').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q || estado === 'piensa') return; $('q').value = ''; IA.u ? preguntaIA(q) : pregunta(q); });
