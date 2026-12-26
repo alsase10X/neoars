@@ -27,7 +27,19 @@
 :root.cartel #hoja .panel,:root.cartel #salida .panel{background:var(--f3)}
 :root.cartel #cuenco.linea{border-color:rgba(255,255,255,.38)}
 :root.cartel #ptt.on{background:#fff;color:var(--papel)}
-:root.cartel:not(.con-aro) #cuenco{visibility:hidden}
+:root.cartel #cuenco,:root.cartel #cuenco.linea{border:0;box-shadow:none;will-change:transform}
+#afinar{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:52dvh;overflow-y:auto;background:color-mix(in srgb,var(--f4,#1f2e36) 94%,transparent);color:#fff;border-radius:1.2rem 1.2rem 0 0;padding:.8rem 1rem max(1rem,env(safe-area-inset-bottom));font-family:var(--sans);font-size:.8rem;touch-action:pan-y;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+#afinar h3{margin:.7rem 0 .2rem;font-weight:400;font-size:.72rem;opacity:.6;letter-spacing:.06em;text-transform:uppercase}
+#afinar label{display:grid;grid-template-columns:7.2rem 1fr 2.6rem;align-items:center;gap:.5rem;min-height:2.3rem}
+#afinar input[type=range]{width:100%;accent-color:#fff;height:1.6rem}
+#afinar output{text-align:right;opacity:.7;font-variant-numeric:tabular-nums}
+#afinar .pre{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0}
+#afinar .pre button,#afinar .acc2 button{min-height:2.4rem;padding:0 .9rem;border-radius:1.2rem;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit}
+#afinar .pre button[aria-pressed=true]{background:#fff;color:#222}
+#afinar .acc2{display:flex;gap:.5rem;margin:.8rem -1rem 0;padding:.6rem 1rem 0;position:sticky;bottom:calc(-1 * max(1rem,env(safe-area-inset-bottom)));padding-bottom:max(1rem,env(safe-area-inset-bottom));background:var(--f4,#1f2e36)}
+#afinar .acc2 button{flex:1;background:rgba(255,255,255,.12)}
+#afinar textarea{width:100%;margin-top:.5rem;background:rgba(0,0,0,.25);color:#fff;border:0;border-radius:.6rem;font:inherit;font-size:.72rem;padding:.5rem;resize:none}
+body.afinando #texto{visibility:hidden}
 :root.estatua-duo #c{filter:url(#duotono)}
 :root.neutro{--serif:"Instrument Serif","EB Garamond",Georgia,serif;--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}
 :root.neutro .cap,:root.neutro #estado,:root.neutro .fila>span,:root.neutro .b,:root.neutro #titulo b,:root.neutro #titulo span{text-transform:none;letter-spacing:.01em;font-size:.82rem}
@@ -172,12 +184,18 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 </form>
 </footer>
 </div>
+<div id="afinar" hidden aria-label="Afinar halo y anillo">
+<div class="pre" id="afinar-pre"></div>
+<div id="afinar-barras"></div>
+<textarea id="afinar-txt" rows="2" readonly></textarea>
+<div class="acc2"><button type="button" id="afinar-copia">Copiar enlace</button><button type="button" id="afinar-cierra">Listo</button></div>
+</div>
 <div id="hoja" hidden>
 <div class="fondo" id="cierra"></div>
 <div class="panel" role="dialog" aria-label="Ajustes">
 <h2>Ajustes</h2>
 <div class="fila" id="fila-tono" hidden><span>Color de fondo</span><div class="segs" id="seg-tono"><button type="button" data-v="0">Pizarra</button><button type="button" data-v="1">Verde noche</button><button type="button" data-v="2">Ciruela</button><button type="button" data-v="3">Neutro</button></div></div>
-<div class="fila" id="fila-aro" hidden><span>Círculo</span><div class="segs" id="seg-aro"><button type="button" data-v="0">Sin línea</button><button type="button" data-v="1">Con línea</button></div></div>
+<div class="fila" id="fila-aro" hidden><span>Halo y anillo</span><div class="segs"><button type="button" id="abre-afinar">Afinar con barras</button></div></div>
 <div class="fila" id="fila-modo" hidden><span>Modo de la estatua</span><div class="segs" id="seg-modo"><button type="button" data-v="0">Conversación</button><button type="button" data-v="1">Monólogo</button></div></div>
 <div class="fila" id="fila-mono" hidden><span>Monólogo</span><div class="segs" id="seg-mono"></div></div>
 <div class="fila" id="fila-piensa" hidden><span>Quién piensa</span><div class="segs" id="seg-piensa"></div></div>
@@ -546,7 +564,9 @@ function actualizaOrbe(dt, distancia){
 
   // Aro CSS (#cuenco) encima del orbe
   camera.updateMatrixWorld();
-  const v = orbeMesh.position.clone().project(camera), px = diam * (conHalo ? ESCENARIO : 1.05) / altoVista * altoEscena, aro = $('cuenco');   // con halo, el aro es la línea que contiene la pieza
+  const v = orbeMesh.position.clone().project(camera), aro = $('cuenco');
+  let px = diam * (conHalo ? ESCENARIO : 1.05) / altoVista * altoEscena;   // con halo, el aro es la línea que contiene la pieza
+  if(CARTEL){ px *= AF.aT; aro.style.transform = `scale(${(1 + .08 * AF.aV * amplitud * pesos[3]).toFixed(4)})`; }
   aro.style.width = aro.style.height = px + 'px';
   aro.style.left = ((v.x * .5 + .5) * anchoEscena - px / 2) + 'px';
   aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
@@ -575,9 +595,10 @@ let tonoActual = 3;
 /** En «Neutro» el halo es del color de la pieza (pátina, bronce, piedra), aclarado y algo apagado. */
 function haloDeLaPieza(){
   const r = document.documentElement;
-  if(tonoActual !== 3){ r.style.removeProperty('--halo'); return; }
+  if(tonoActual !== 3){ r.style.removeProperty('--halo'); pintaAnillo(); return; }
   const c = colorLuz.clone().lerp(new THREE.Color(.75, .75, .75), .25);
   r.style.setProperty('--halo', [c.r, c.g, c.b].map(x => Math.round(x * 255)).join(','));
+  pintaAnillo();
 }
 function setTono(v, alCargar){
   const r = document.documentElement; r.classList.remove('tono-1', 'tono-2', 'tono-3'); if(v) r.classList.add('tono-' + v);
@@ -585,10 +606,68 @@ function setTono(v, alCargar){
   marcaSegmento('#seg-tono', v); $('tc').content = TONOS[v] || TONOS[0];
   if(!alCargar){ try{ localStorage.setItem('visor.cartel.tono', String(v)); }catch(e){} }
 }
-function setAro(v, alCargar){
-  document.documentElement.classList.toggle('con-aro', v === 1); marcaSegmento('#seg-aro', v);
-  if(!alCargar){ try{ localStorage.setItem('visor.cartel.aro', String(v)); }catch(e){} }
+/* ---------- Halo y anillo afinables (estilo cartel) ----------
+   Cada barra: [clave, grupo, etiqueta, mín, máx, paso]. Los valores viajan en el enlace (&f=…) en este orden. */
+const BARRAS = [
+  ['hT', 'Halo', 'Tamaño', .6, 2.6, .05], ['hI', 'Halo', 'Intensidad', 0, 1, .02], ['hD', 'Halo', 'Difuminado', 0, 1, .02], ['hV', 'Halo', 'Late con la voz', 0, 2, .05],
+  ['aT', 'Anillo', 'Tamaño', .6, 1.8, .02], ['aC', 'Anillo', 'Color (blanco → halo)', 0, 1, .05], ['aV', 'Anillo', 'Late con la voz', 0, 1, .05],
+  ['lG', 'Línea', 'Grosor', 0, 8, .25], ['lO', 'Línea', 'Opacidad', 0, 1, .02],
+  ['bA', 'Banda degradada', 'Ancho', 0, 120, 1], ['bO', 'Banda degradada', 'Opacidad', 0, 1, .02],
+  ['iB', 'Brillo interior', 'Difuminado', 0, 80, 1], ['iO', 'Brillo interior', 'Opacidad', 0, 1, .02],
+  ['sB', 'Sombra exterior', 'Difuminado', 0, 120, 1], ['sO', 'Sombra exterior', 'Opacidad', 0, 1, .02]
+];
+const BASE_AF = {hT: 1.45, hI: .58, hD: .5, hV: 1, aT: 1, aC: 0, aV: 0, lG: 0, lO: .38, bA: 0, bO: 0, iB: 0, iO: 0, sB: 0, sO: 0};
+const PRESETS = [
+  ['Actual', {}],
+  ['Línea fina', {lG: 1, lO: .4}],
+  ['Aro de luz', {hI: .5, lG: 1.5, lO: .55, aC: .6, iB: 26, iO: .35, aV: .3}],
+  ['Sombra', {hI: .62, aT: 1.05, sB: 60, sO: .5}],
+  ['Banda', {hI: .45, aT: 1.1, bA: 60, bO: .35, aC: 1, aV: .4}],
+  ['Todo suave', {hT: 1.7, hI: .5, hD: .8, lG: .75, lO: .25, bA: 30, bO: .18, aC: .8, sB: 40, sO: .3, aV: .2}]
+];
+let AF = {...BASE_AF};
+function codificaAF(){ return BARRAS.map(([k]) => +AF[k].toFixed(3)).join('_'); }
+function leeAF(txt){ const v = String(txt).split('_').map(Number); BARRAS.forEach(([k], i) => { if(Number.isFinite(v[i])) AF[k] = v[i]; }); }
+/** Pinta el anillo (#cuenco) con los valores actuales: línea, banda degradada, brillo interior y sombra exterior. */
+function pintaAnillo(){
+  if(!CARTEL) return;
+  const halo = (getComputedStyle(document.documentElement).getPropertyValue('--halo') || '255,255,255').split(',').map(Number);
+  const c = [0, 1, 2].map(i => Math.round(255 + (halo[i] - 255) * AF.aC)).join(','), a = $('cuenco').style;
+  a.border = AF.lG > 0 ? `${AF.lG}px solid rgba(${c},${AF.lO})` : '0';
+  a.background = AF.bA > 0 && AF.bO > 0 ? `radial-gradient(circle closest-side, transparent calc(100% - ${AF.bA}px), rgba(${c},${AF.bO}) calc(100% - ${AF.bA / 3}px), transparent 100%)` : 'none';
+  const sombras = [];
+  if(AF.iO > 0) sombras.push(`inset 0 0 ${AF.iB}px rgba(${c},${AF.iO})`);
+  if(AF.sO > 0) sombras.push(`0 0 ${AF.sB}px ${AF.sB / 6}px rgba(0,0,0,${AF.sO})`);
+  a.boxShadow = sombras.join(',') || 'none';
+  a.visibility = (AF.lG > 0 || AF.bA > 0 && AF.bO > 0 || AF.iO > 0 || AF.sO > 0) ? 'visible' : 'hidden';
 }
+function aplicaAF(guarda){
+  pintaAnillo();
+  $$('#afinar-barras input').forEach(r => { r.value = AF[r.name]; r.nextElementSibling.value = (+AF[r.name]).toFixed(r.step < 1 ? 2 : 0); });
+  const u = new URL(location.href); u.searchParams.set('f', codificaAF()); history.replaceState(null, '', u);
+  $('afinar-txt').value = u.href;
+  $$('#afinar-pre button').forEach((b, i) => b.setAttribute('aria-pressed', String(codificaAF() === (() => { const g = AF; AF = {...BASE_AF, ...PRESETS[i][1]}; const r = codificaAF(); AF = g; return r; })())));
+  if(guarda){ try{ localStorage.setItem('visor.cartel.f', codificaAF()); }catch(e){} }
+}
+function montaAfinar(){
+  PRESETS.forEach(([nombre, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nombre; b.onclick = () => { AF = {...BASE_AF, ...v}; aplicaAF(true); }; $('afinar-pre').appendChild(b); });
+  let grupo = '';
+  BARRAS.forEach(([k, g, et, min, max, paso]) => {
+    if(g !== grupo){ grupo = g; const h = document.createElement('h3'); h.textContent = g; $('afinar-barras').appendChild(h); }
+    const l = document.createElement('label'); l.innerHTML = `<span>${et}</span><input type="range" name="${k}" min="${min}" max="${max}" step="${paso}"><output></output>`;
+    l.querySelector('input').addEventListener('input', e => { AF[k] = +e.target.value; aplicaAF(true); });
+    $('afinar-barras').appendChild(l);
+  });
+  $('abre-afinar').onclick = () => { $('hoja').hidden = true; $('ajustes').setAttribute('aria-expanded', 'false'); abreAfinar(); };
+  $('afinar-cierra').onclick = () => { $('afinar').hidden = true; document.body.classList.remove('afinando'); };
+  $('afinar-copia').onclick = async () => {
+    const t = $('afinar-txt').value;
+    try{ await navigator.clipboard.writeText(t); $('afinar-copia').textContent = 'Copiado'; }catch(e){ $('afinar-txt').select(); $('afinar-copia').textContent = 'Cópialo de arriba'; }
+    setTimeout(() => { $('afinar-copia').textContent = 'Copiar enlace'; }, 1800);
+  };
+}
+function abreAfinar(){ $('afinar').hidden = false; document.body.classList.add('afinando'); aplicaAF(); }
+function setAro(){}
 function setFondo(v, alCargar){
   conHalo = v === 1; marcaSegmento('#seg-fondo', v);
   $('halo').hidden = !conHalo; $('cuenco').classList.toggle('linea', conHalo);
@@ -600,16 +679,17 @@ function setFondo(v, alCargar){
 function pintaHalo(u){
   const h = $('halo'), t = u.uTime.value * 2;
   const c1 = '#' + u.uColor1.value.getHexString(), c2 = '#' + u.uColor2.value.getHexString();
-  const escala = CARTEL ? 1 + .22 * amplitud * pesos[3] + .06 * pesos[1] + .04 * pesos[2] * Math.sin(t * 1.6)
+  const escala = CARTEL ? 1 + .22 * AF.hV * amplitud * pesos[3] + .06 * pesos[1] + .04 * pesos[2] * Math.sin(t * 1.6)
                        : 1 + .06 * amplitud * pesos[3] + .05 * pesos[1] + .03 * pesos[2] * Math.sin(t * 1.6);
-  const d = escenario.r * 2 * (CARTEL ? 1.45 : 1.3) * escala;
+  const d = escenario.r * 2 * (CARTEL ? AF.hT : 1.3) * escala;
   h.style.width = h.style.height = d + 'px';
   h.style.left = (escenario.x - d / 2) + 'px'; h.style.top = (escenario.y - d / 2) + 'px';
   const fuerza = Math.round(100 - 8 * pesos[1]);   // más presente en reposo; al escuchar se aclara
   const aviva = c => '#' + c.clone().lerp(new THREE.Color(0, 0, 0), .06 - .06 * pesos[1]).getHexString();
   if(CARTEL){
-    const a = Math.min(.95, .58 + .32 * amplitud * pesos[3] + .08 * pesos[1]);
-    h.style.background = `radial-gradient(circle closest-side, rgba(var(--halo),${a.toFixed(3)}) 0%, rgba(var(--halo),${(a * .62).toFixed(3)}) 30%, rgba(var(--halo),${(a * .22).toFixed(3)}) 62%, rgba(var(--halo),0) 100%)`;
+    const a = Math.min(1, AF.hI + .32 * AF.hV * amplitud * pesos[3] + .08 * pesos[1]);
+    const p1 = Math.round(8 + 44 * (1 - AF.hD)), p2 = Math.round(p1 + (100 - p1) * .5);   // más difuminado = núcleo más pequeño
+    h.style.background = `radial-gradient(circle closest-side, rgba(var(--halo),${a.toFixed(3)}) 0%, rgba(var(--halo),${(a * (.9 - .3 * AF.hD)).toFixed(3)}) ${p1}%, rgba(var(--halo),${(a * .25).toFixed(3)}) ${p2}%, rgba(var(--halo),0) 100%)`;
     return;
   }
   h.style.background = `radial-gradient(circle closest-side, color-mix(in srgb, ${aviva(u.uColor2.value)} ${fuerza}%, transparent) 0%, color-mix(in srgb, ${aviva(u.uColor1.value)} ${Math.round(fuerza * .9)}%, transparent) 45%, color-mix(in srgb, ${c1} 40%, transparent) 72%, transparent 100%)`;
@@ -1627,10 +1707,12 @@ try{
   if(CARTEL){
     document.documentElement.classList.add('cartel'); document.documentElement.classList.toggle('estatua-duo', ESTATUA_DUO);
     $('fila-tono').hidden = $('fila-aro').hidden = false;
-    alPulsarSegmento('#seg-tono', v => setTono(v)); alPulsarSegmento('#seg-aro', v => setAro(v));
+    alPulsarSegmento('#seg-tono', v => setTono(v)); montaAfinar();
+    const f = PARAMS.get('f') ?? localStorage.getItem('visor.cartel.f'); if(f) leeAF(f);
+    if(PARAMS.get('aro') === '1' && !PARAMS.get('f')) AF.lG = Math.max(AF.lG, 1);
     const t = PARAMS.get('tono'), a = PARAMS.get('aro');
     setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') ?? 3), t != null);
-    setAro(a != null ? +a : +(localStorage.getItem('visor.cartel.aro') || 0), a != null);
+    pintaAnillo(); if(PARAMS.get('afinar') === '1') abreAfinar();
   }
   aplicaLuz(); setOrbe(1); setFondo(CARTEL ? 1 : +(localStorage.getItem('visor.fondo') ?? 1), true); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
