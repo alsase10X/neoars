@@ -28,7 +28,6 @@
 :root.cartel #cuenco.linea{border-color:rgba(255,255,255,.38)}
 :root.cartel #ptt.on{background:#fff;color:var(--papel)}
 :root.cartel #cuenco,:root.cartel #cuenco.linea{border:0;box-shadow:none;will-change:transform}
-#humo{position:absolute;z-index:0;pointer-events:none}
 #afinar{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:52dvh;overflow-y:auto;background:color-mix(in srgb,var(--f4,#1f2e36) 94%,transparent);color:#fff;border-radius:1.2rem 1.2rem 0 0;padding:.8rem 1rem max(1rem,env(safe-area-inset-bottom));font-family:var(--sans);font-size:.8rem;touch-action:pan-y;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
 #afinar h3{margin:.7rem 0 .2rem;font-weight:400;font-size:.72rem;opacity:.6;letter-spacing:.06em;text-transform:uppercase}
 #afinar label{display:grid;grid-template-columns:7.2rem 1fr 2.6rem;align-items:center;gap:.5rem;min-height:2.3rem}
@@ -111,6 +110,10 @@ body:has(#escribir:not([hidden])) #sugs{display:none!important}
 body.micro-color #ptt{background:var(--micro);border-color:var(--micro);color:var(--papel)}
 body.micro-color #ptt::after{border-color:var(--micro-on)}
 body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)}
+/* Opción: botón blanco relleno (como «enviar»); al escuchar toma el color del halo y lanza ondas blancas */
+body.micro-blanco #ptt{background:#fff;border-color:#fff;color:var(--papel)}
+body.micro-blanco #ptt::after{border-color:#fff;border-width:2px}
+:root body.micro-blanco #ptt.on{background:rgb(var(--halo,201,139,107));border-color:#fff;color:#fff}
 #ptt svg{width:2rem;height:2rem;stroke:currentColor;fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 #hoja,#salida{position:fixed;inset:0;z-index:7;display:flex;align-items:flex-end}
 #hoja .fondo,#salida .fondo{position:absolute;inset:0;background:rgba(45,42,39,.35)}
@@ -163,7 +166,6 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 <div id="lienzo">
 <canvas id="c" aria-label="Escultura iluminada"></canvas>
 <div id="halo" hidden></div>
-<div id="humo" hidden></div>
 <div id="cuenco"></div>
 </div>
 </main>
@@ -207,7 +209,7 @@ body.micro-color #ptt.on{background:var(--micro-on);border-color:var(--micro-on)
 <div class="fila"><span>Color del orbe</span><div class="segs" id="seg-color-orbe"><button type="button" data-v="0">Dos tonos</button><button type="button" data-v="1">Como la luz</button><button type="button" data-v="2">Complementario</button></div></div>
 <div class="fila" id="fila-parejas"><span>Pareja de tonos</span><div class="segs" id="parejas"></div></div>
 <div class="fila"><span>Detrás de la pieza</span><div class="segs" id="seg-fondo"><button type="button" data-v="0">Orbe</button><button type="button" data-v="1">Halo</button></div></div>
-<div class="fila"><span>Botón del micro</span><div class="segs" id="seg-micro"><button type="button" data-v="0">Contorno</button><button type="button" data-v="1">Color del orbe</button></div></div>
+<div class="fila"><span>Botón del micro</span><div class="segs" id="seg-micro"><button type="button" data-v="0">Contorno</button><button type="button" data-v="1">Color del orbe</button><button type="button" data-v="2">Blanco</button></div></div>
 <div class="fila"><span>Estilo</span><div class="segs" id="seg-estilo"><button type="button" data-v="0">Revista</button><button type="button" data-v="1">Neutro</button></div></div>
 <div class="fila"><span>Tema</span><div class="segs" id="seg-tema"><button type="button" data-v="2">Automático</button><button type="button" data-v="0">Claro</button><button type="button" data-v="1">Oscuro</button></div></div>
 <div class="fila" id="fila-grabar" hidden><span>Guardar la voz (para dejarla grabada)</span><div class="segs" id="grabar"></div></div>
@@ -574,7 +576,6 @@ function actualizaOrbe(dt, distancia){
   aro.style.top = ((-v.y * .5 + .5) * altoLienzo - px / 2) + 'px';
   aro.style.opacity = String(1 - plano);
   if(conHalo) pintaHalo(u);
-  if(CARTEL) colocaHumo();
   // Escenario: la pieza vive en un círculo algo mayor que el orbe; solo puede asomar un poco por arriba
   escenario.x = (v.x * .5 + .5) * anchoEscena; escenario.y = (-v.y * .5 + .5) * altoLienzo;
   const R = escenario.r * ESCENARIO, k = Math.round;
@@ -601,7 +602,7 @@ function haloDeLaPieza(){
   if(tonoActual !== 3){ r.style.removeProperty('--halo'); pintaAnillo(); return; }
   const c = colorLuz.clone().lerp(new THREE.Color(.75, .75, .75), .25);
   r.style.setProperty('--halo', [c.r, c.g, c.b].map(x => Math.round(x * 255)).join(','));
-  pintaAnillo(); if(humo) pintaHumo();
+  pintaAnillo();
 }
 function setTono(v, alCargar){
   const r = document.documentElement; r.classList.remove('tono-1', 'tono-2', 'tono-3'); if(v) r.classList.add('tono-' + v);
@@ -612,30 +613,25 @@ function setTono(v, alCargar){
 /* ---------- Halo y anillo afinables (estilo cartel) ----------
    Cada barra: [clave, grupo, etiqueta, mín, máx, paso]. Los valores viajan en el enlace (&f=…) en este orden. */
 const BARRAS = [
-  ['hT', 'Halo', 'Tamaño', .6, 2.6, .05], ['hI', 'Halo', 'Intensidad', 0, 1, .02], ['hD', 'Halo', 'Difuminado', 0, 1, .02], ['hV', 'Halo', 'Late con la voz', 0, 2, .05],
+  ['hT', 'Halo', 'Tamaño', .6, 2.6, .05], ['hI', 'Halo', 'Intensidad', 0, 1, .02], ['hD', 'Halo', 'Difuminado', 0, 1, .02], ['hV', 'Halo', 'Late con la voz', .3, 2, .05],
   ['aT', 'Anillo', 'Tamaño', .6, 1.8, .02], ['aC', 'Anillo', 'Color (blanco → halo)', 0, 1, .05], ['aV', 'Anillo', 'Late con la voz', 0, 1, .05],
   ['lG', 'Línea', 'Grosor', 0, 8, .25], ['lO', 'Línea', 'Opacidad', 0, 1, .02],
   ['bA', 'Banda degradada', 'Ancho', 0, 120, 1], ['bO', 'Banda degradada', 'Opacidad', 0, 1, .02],
   ['iB', 'Brillo interior', 'Difuminado', 0, 80, 1], ['iO', 'Brillo interior', 'Opacidad', 0, 1, .02],
-  ['sB', 'Sombra exterior', 'Difuminado', 0, 120, 1], ['sO', 'Sombra exterior', 'Opacidad', 0, 1, .02],
-  ['rO', 'Anillo de humo (Paper Shaders)', 'Opacidad (0 = apagado)', 0, 1, .02], ['rR', 'Anillo de humo (Paper Shaders)', 'Radio', .1, .5, .01],
-  ['rG', 'Anillo de humo (Paper Shaders)', 'Grosor', .01, 1, .01], ['rN', 'Anillo de humo (Paper Shaders)', 'Relleno interior', 0, 2, .02],
-  ['rV', 'Anillo de humo (Paper Shaders)', 'Velocidad', 0, 2, .05]
+  ['sB', 'Sombra exterior', 'Difuminado', 0, 120, 1], ['sO', 'Sombra exterior', 'Opacidad', 0, 1, .02]
 ];
-const BASE_AF = {hT: 1.45, hI: .58, hD: .5, hV: 1, aT: 1, aC: 0, aV: 0, lG: 0, lO: .38, bA: 0, bO: 0, iB: 0, iO: 0, sB: 0, sO: 0, rO: 0, rR: .28, rG: .12, rN: .5, rV: .4};
+const BASE_AF = {hT: 1.45, hI: .58, hD: .5, hV: 1, aT: 1, aC: 0, aV: 0, lG: 0, lO: .38, bA: 0, bO: 0, iB: 0, iO: 0, sB: 0, sO: 0};
 const PRESETS = [
   ['Actual', {}],
   ['Línea fina', {lG: 1, lO: .4}],
   ['Aro de luz', {hI: .5, lG: 1.5, lO: .55, aC: .6, iB: 26, iO: .35, aV: .3}],
   ['Sombra', {hI: .62, aT: 1.05, sB: 60, sO: .5}],
   ['Banda', {hI: .45, aT: 1.1, bA: 60, bO: .35, aC: 1, aV: .4}],
-  ['Todo suave', {hT: 1.7, hI: .5, hD: .8, lG: .75, lO: .25, bA: 30, bO: .18, aC: .8, sB: 40, sO: .3, aV: .2}],
-  ['Humo', {hI: .35, rO: .8, rR: .28, rG: .12, rN: .4, rV: .4}],
-  ['Humo y halo', {hI: .55, hD: .7, rO: .5, rR: .3, rG: .2, rN: .7, rV: .3}]
+  ['Todo suave', {hT: 1.7, hI: .5, hD: .8, lG: .75, lO: .25, bA: 30, bO: .18, aC: .8, sB: 40, sO: .3, aV: .2}]
 ];
 let AF = {...BASE_AF};
 function codificaAF(){ return BARRAS.map(([k]) => +AF[k].toFixed(3)).join('_'); }
-function leeAF(txt){ const v = String(txt).split('_').map(Number); BARRAS.forEach(([k], i) => { if(Number.isFinite(v[i])) AF[k] = v[i]; }); }
+function leeAF(txt){ const v = String(txt).split('_').map(Number); BARRAS.forEach(([k], i) => { if(Number.isFinite(v[i])) AF[k] = v[i]; }); AF.hV = Math.max(.3, AF.hV); }
 /** Pinta el anillo (#cuenco) con los valores actuales: línea, banda degradada, brillo interior y sombra exterior. */
 function pintaAnillo(){
   if(!CARTEL) return;
@@ -649,39 +645,8 @@ function pintaAnillo(){
   a.boxShadow = sombras.join(',') || 'none';
   a.visibility = (AF.lG > 0 || AF.bA > 0 && AF.bO > 0 || AF.iO > 0 || AF.sO > 0) ? 'visible' : 'hidden';
 }
-/* Anillo de humo de Paper Shaders (Apache-2.0, https://github.com/paper-design/shaders): se carga solo si se usa. */
-let humo = null, cargandoHumo = false, humoMod = null, humoRuido = null;
-async function pintaHumo(){
-  const caja = $('humo');
-  if(!CARTEL || AF.rO <= 0){ caja.hidden = true; if(humo) humo.setSpeed(0); return; }
-  caja.hidden = false;
-  if(!humoMod){
-    if(cargandoHumo) return; cargandoHumo = true;
-    try{
-      const M = await import('https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.84/dist/index.js');
-      const ruido = M.getShaderNoiseTexture(); await ruido.decode();   // la textura tiene que estar cargada antes de montar
-      humoRuido = ruido; humoMod = M;
-    }catch(e){ cargandoHumo = false; return; }
-  }
-  const halo = (getComputedStyle(document.documentElement).getPropertyValue('--halo') || '255,255,255').split(',').map(x => +x / 255);
-  const u = {u_colorBack: [0, 0, 0, 0], u_colors: [[...halo, AF.rO], [1, 1, 1, AF.rO * .6]], u_colorsCount: 2, u_noiseScale: 2.5, u_noiseIterations: 5,
-    u_radius: AF.rR, u_thickness: AF.rG, u_innerShape: AF.rN};
-  if(!humo){
-    const M = humoMod;
-    humo = new M.ShaderMount(caja, M.smokeRingFragmentShader, {...u, u_noiseTexture: humoRuido,
-      u_fit: M.ShaderFitOptions.contain, u_scale: 1, u_rotation: 0, u_offsetX: 0, u_offsetY: 0, u_originX: .5, u_originY: .5, u_worldWidth: 0, u_worldHeight: 0},
-      {premultipliedAlpha: true}, AF.rV, 0, 1, 900 * 900);
-  } else humo.setUniforms(u);
-  humo.setSpeed(AF.rV);
-}
-function colocaHumo(){
-  const c = $('humo'); if(c.hidden) return;
-  const d = escenario.r * 2 * ESCENARIO * AF.aT * 1.6;   // caja holgada: el humo no se corta en los bordes
-  c.style.width = c.style.height = d + 'px'; c.style.left = (escenario.x - d / 2) + 'px'; c.style.top = (escenario.y - d / 2) + 'px';
-  c.style.transform = `scale(${(1 + .1 * AF.aV * amplitud * pesos[3]).toFixed(4)})`;
-}
 function aplicaAF(guarda){
-  pintaAnillo(); pintaHumo();
+  pintaAnillo();
   $$('#afinar-barras input').forEach(r => { r.value = AF[r.name]; r.nextElementSibling.value = (+AF[r.name]).toFixed(r.step < 1 ? 2 : 0); });
   const u = new URL(location.href); u.searchParams.set('f', codificaAF()); history.replaceState(null, '', u);
   $('afinar-txt').value = u.href;
@@ -749,10 +714,10 @@ function setOrbe(visible){
 function setColorOrbe(m){ colorOrbeModo = m; marcaSegmento('#seg-color-orbe', m); $('fila-parejas').hidden = m !== 0; pintaMicro(); }
 function setPareja(k){ parejaOrbe = k; $$('#parejas button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); pintaMicro(); }
 
-/** Botón del micro: 0 = contorno, 1 = relleno con el tono principal del orbe. */
+/** Botón del micro: 0 = contorno, 1 = relleno con el tono principal del orbe, 2 = blanco relleno. */
 let microColor = 0;
 function setMicro(v, alCargar){
-  microColor = v; marcaSegmento('#seg-micro', v); document.body.classList.toggle('micro-color', v === 1);
+  microColor = v; marcaSegmento('#seg-micro', v); document.body.classList.toggle('micro-color', v === 1); document.body.classList.toggle('micro-blanco', v === 2);
   if(!alCargar){ try{ localStorage.setItem('visor.micro', String(v)); }catch(e){} }
   pintaMicro();
 }
@@ -955,9 +920,14 @@ function frame(now){
   const auto = (reducirMovimiento || !movimientoAuto) ? 0 : factorReposo, conParalaje = movimientoAuto ? 1 : 0;
   for(const k of ['y', 'p', 'z', 'h', 'x', 'libre']) cue[k] += (((CARTEL ? SIN_CUE : cueObjetivo)[k] ?? SIN_CUE[k]) - cue[k]) * .03;
 
-  if(CARTEL && !esPlano){
+  if(CARTEL){
     // Estilo cartel: un giro lento y continuo, sin balanceo ni acercamientos; la cámara se queda a la misma distancia
-    pivote.rotation.y = giro + Math.sin(t * VELOCIDAD_GIRO) * .32 * auto; pivote.rotation.x = .05 + cabeceo;
+    if(esPlano){
+      // Foto recortada: con mapa de profundidad, un vaivén pequeño y el paralaje del móvil; sin él, casi quieta
+      const k = profundidadPieza ? 1 : .2;
+      pivote.rotation.y = Math.max(-.35, Math.min(.35, giro * .5)) * k + Math.sin(t * VELOCIDAD_GIRO) * .12 * k * auto + paralaje[0] * .3 * k;
+      pivote.rotation.x = paralaje[1] * .12 * k;
+    } else { pivote.rotation.y = giro + Math.sin(t * VELOCIDAD_GIRO) * .32 * auto; pivote.rotation.x = .05 + cabeceo; }
     const d = distanciaCartel() / zoom;
     camera.position.set(0, sueloY + .35, d); camera.lookAt(0, sueloY * .2 + .2 + ajusteMira, 0);
     anclaBase(d); actualizaOrbe(dt, d); renderer.render(scene, camera); return;
@@ -1759,7 +1729,8 @@ try{
     if(PARAMS.get('aro') === '1' && !PARAMS.get('f')) AF.lG = Math.max(AF.lG, 1);
     const t = PARAMS.get('tono'), a = PARAMS.get('aro');
     setTono(t != null ? +t : +(localStorage.getItem('visor.cartel.tono') ?? 3), t != null);
-    pintaAnillo(); pintaHumo();   // con &afinar=1 el panel se abre al pulsar «Escúchame», con la estatua ya delante
+    if(localStorage.getItem('visor.micro') == null && tonoActual === 3) setMicro(2, true);   // en Neutro, micro blanco por defecto
+    pintaAnillo();   // con &afinar=1 el panel se abre al pulsar «Escúchame», con la estatua ya delante
   }
   aplicaLuz(); setOrbe(1); setFondo(CARTEL ? 1 : +(localStorage.getItem('visor.fondo') ?? 1), true); setEstilo(0); setEstado('reposo');
   requestAnimationFrame(frame);
