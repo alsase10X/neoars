@@ -282,7 +282,7 @@ let estado = 'reposo';
 // Pesos suavizados de cada estado [reposo, escucha, piensa, habla]
 const pesos = [1, 0, 0, 0]; let pesosObjetivo = [1, 0, 0, 0];
 // "Volumen" simulado de la voz y del micro
-let amplitud = 0, pulso = 0;
+let amplitud = 0, pulso = 0, vozPalabraEn = -1e9;
 // Paralaje (ratón o giroscopio)
 const paralaje = [0, 0]; let paralajeObjetivo = [0, 0];
 // Movimientos de cámara (cues) por frase: y = giro, p = cabeceo, z = zoom, h = altura
@@ -916,7 +916,9 @@ function frame(now){
 
   // Amplitud simulada: sílabas al hablar (más un pulso por palabra), temblor al escuchar
   pulso *= .9;
-  const ampObjetivo = estado === 'habla' ? Math.min(1, .28 + .22 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.9)) + .5 * pulso)
+  const conPalabras = now - vozPalabraEn < 900;   // la voz del móvil avisa de cada palabra: el halo late con ellas
+  const ampObjetivo = estado === 'habla' && conPalabras ? Math.min(1, .06 + .9 * pulso * (.75 + .25 * Math.abs(Math.sin(t * 17))))
+                    : estado === 'habla' ? Math.min(1, .28 + .22 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.9)) + .5 * pulso)
                     : estado === 'escucha' ? .35 + .25 * Math.abs(Math.sin(t * 11) * Math.sin(t * 3.7)) : 0;
   const vozReal = estado === 'habla' && audioActual && audioActual.analizada ? volumenVoz() : null;
   amplitud += ((vozReal ?? ampObjetivo) - amplitud) * (vozReal == null ? .2 : .35);
@@ -1137,10 +1139,15 @@ function analizaVoz(audio){
     ctxAudio.createMediaElementSource(audio).connect(analizador); audio.analizada = true;
   }catch(e){}
 }
+/* Ganancia automática: cada voz (ElevenLabs grabada, Gemini, otra) llega con un volumen distinto; el halo se mide
+   contra el volumen medio reciente de esa misma voz, así todas lo mueven igual. */
+let mediaVoz = .08;
 function volumenVoz(){
   analizador.getByteTimeDomainData(datosVoz);
   let suma = 0; for(let i = 0; i < datosVoz.length; i++){ const v = (datosVoz[i] - 128) / 128; suma += v * v; }
-  return limita01(Math.sqrt(suma / datosVoz.length) * 5);
+  const rms = Math.sqrt(suma / datosVoz.length);
+  if(rms > .01) mediaVoz += (rms - mediaVoz) * .015;
+  return limita01(rms / Math.max(mediaVoz, .02) * .42);
 }
 function hablaConAudio(frases, alTerminar, audio, marcas){
   if(CARTEL) analizaVoz(audio);
@@ -1209,7 +1216,7 @@ function habla(frases, alTerminar, cues){
     const u = new SpeechSynthesisUtterance(f); u.lang = 'es-ES'; u.rate = .95;
     const voz = speechSynthesis.getVoices().find(x => x.lang && x.lang.startsWith('es')); if(voz) u.voice = voz;
     u.onboundary = e => {
-      pulso = 1; hayAvisos = true;
+      pulso = 1; hayAvisos = true; vozPalabraEn = performance.now();
       if(modoTexto === 1){ const c = trozos.slice().reverse().find(x => x.i <= e.charIndex); if(c) muestraSubtitulo(c.t); }
       else if(modoTexto >= 2){ const j = palabraEnPosicion(base + e.charIndex); if(j >= 0) resaltaPalabra(j); }
     };
@@ -1443,6 +1450,19 @@ function recitaMonologo(titulo){
   else recitaPorTrozos(m);
 }
 
+/** Pide la voz al Worker; si Gemini está saturado (5xx) o falla la red, lo reintenta dos veces antes de rendirse. */
+async function pideVoz(cuerpo){
+  for(let intento = 0; intento < 3; intento++){
+    if(intento) await new Promise(r => setTimeout(r, 1200 * intento));
+    try{
+      const r = await fetch(API + '/voz', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)});
+      if(r.ok) return await r.blob();
+      if(r.status < 500) return null;
+    }catch(e){}
+  }
+  return null;
+}
+
 /** Sin grabación: la voz de la unidad (Worker /voz) en trozos (el primero de ~700 caracteres para que empiece pronto; luego ~2.500, el Worker admite 3.000),
     pidiendo el siguiente mientras suena el anterior. Si no hay voz o falla, la del móvil. */
 let recitado = 0;
@@ -1456,8 +1476,7 @@ function recitaPorTrozos(m){
   if(g.length) grupos.push(g);
   const inicio = grupos.map(gr => m.partes.slice(0, gr[0]).reduce((a, t) => a + t.length + 1, 0));
   const pide = gi => (!v || silenciado) ? Promise.resolve(null) :
-    fetch(API + '/voz', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto: grupos[gi].map(k => m.partes[k]).join('\n'), voz: v.voz, estilo: v.estilo, modelo: v.modelo})})
-      .then(r => r.ok ? r.blob() : null).catch(() => null);
+    pideVoz({texto: grupos[gi].map(k => m.partes[k]).join('\n'), voz: v.voz, estilo: v.estilo, modelo: v.modelo});
   const trozos = [];   // los audios de cada trozo, para poder descargarlos juntos
   const toca = async (gi, promesa) => {
     setEstado('piensa');
@@ -1562,10 +1581,8 @@ async function diLaRespuesta(frases, textoVoz, alTerminar){
   const v = window.AM_UNIDAD && IA.u ? AM_UNIDAD.vozDe(IA.u) : null;
   let audio = null;
   if(v && !silenciado){
-    try{
-      const r = await fetch(API + '/voz', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto: textoVoz, voz: v.voz, estilo: v.estilo, modelo: v.modelo})});
-      if(r.ok){ audio = new Audio(URL.createObjectURL(await r.blob())); }
-    }catch(e){}
+    const blob = await pideVoz({texto: textoVoz, voz: v.voz, estilo: v.estilo, modelo: v.modelo});
+    if(blob) audio = new Audio(URL.createObjectURL(blob));
   }
   IA.pensando = false;
   if(estado !== 'piensa') return;   // se ha pulsado otra cosa mientras llegaba
