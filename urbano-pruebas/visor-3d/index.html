@@ -876,7 +876,8 @@ async function cargaLista(){
     if(CARTEL) $('fila-plana').hidden = !/\.(png|webp|jpe?g)$/i.test(m.archivo || '');
     cargaModelo(new URL(m.archivo, base).href, m.archivo);
     $('nombre-pieza').textContent = m.nombre.replace(/\s*\(.*\)$/, ''); document.title = $('nombre-pieza').textContent + ' te habla';
-    if(CARTEL){ const n = $('nombre-pieza').textContent.trim().split(/\s+/).pop(), h1 = document.querySelector('#inicio h1'); if(!h1.querySelector('.recta')){ h1.innerHTML = '<em>Habla</em> <span class="recta">con <span id="nombre-pieza"></span></span>'; } $('nombre-pieza').textContent = n; document.title = 'Habla con ' + n; }
+    if(CARTEL){ const n = m.corto || $('nombre-pieza').textContent.trim().split(/\s+/).pop(),   // «corto»: cómo se nombra en «Habla con …»
+      h1 = document.querySelector('#inicio h1'); if(!h1.querySelector('.recta')){ h1.innerHTML = '<em>Habla</em> <span class="recta">con <span id="nombre-pieza"></span></span>'; } $('nombre-pieza').textContent = n; document.title = 'Habla con ' + n; }
     GUION = m.guion && Array.isArray(m.guion.saludo) ? {preguntas: [], libre: GUION_PRUEBA.libre, ...m.guion} : GUION_PRUEBA;
     const pedida = new URLSearchParams(location.search).get('unidad');
     vozPieza = m.voz || null; modoInicial = pedida ? 0 : m.modo;   // con ?unidad= se viene a probar su IA: conversación, aunque el móvil recuerde Monólogo
