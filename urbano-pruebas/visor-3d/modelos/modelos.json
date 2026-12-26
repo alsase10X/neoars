@@ -131,5 +131,36 @@
     "id": "demeter",
     "nombre": "Deméter (prueba)",
     "archivo": "../../../demeter-3d/torch.glb"
+  },
+  {
+    "id": "dama",
+    "nombre": "Dama de Elche",
+    "archivo": "dama/dama.png",
+    "voz": {
+      "voz": "gemini:Sulafat",
+      "estilo": "Mujer serena y antigua, voz cálida y pausada, con un punto de misterio; castellano de España."
+    },
+    "guion": {
+      "saludo": [
+        "Hola. Llevo más de dos mil años mirando así, de lado, como si esperara a alguien.",
+        "Soy la Dama de Elche. Me encontraron en 1897 en La Alcudia, cerca de Elche.",
+        "Si quieres preguntarme algo, mantén pulsado el botón. O elige una de las preguntas de abajo."
+      ],
+      "preguntas": [
+        {
+          "q": "¿Quién eres?",
+          "r": "Nadie lo sabe con certeza. Me tallaron los íberos hace unos dos mil cuatrocientos años. Quizá fui una diosa, una sacerdotisa o una dama importante."
+        },
+        {
+          "q": "¿Qué llevas en la cabeza?",
+          "r": "Una diadema, una toca y dos grandes ruedas a los lados de la cara. Y collares, muchos collares. Así se adornaban las mujeres importantes de mi pueblo."
+        },
+        {
+          "q": "¿De qué estás hecha?",
+          "r": "De piedra caliza. Al principio estaba pintada; aún me quedan restos de color. Y tengo un hueco en la espalda: quizá guardé las cenizas de alguien."
+        }
+      ],
+      "libre": "Ahora mismo no puedo pensar una respuesta nueva. Prueba con una de las preguntas de abajo."
+    }
   }
 ]
