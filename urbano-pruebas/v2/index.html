@@ -14,13 +14,19 @@ html,body{margin:0;height:100%}
 body{background:radial-gradient(120% 80% at 50% 28%,#3d5561 0%,var(--fondo) 45%,#1f2d34 100%);color:var(--tinta);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 h1{margin:0;padding:14px 20px 0;font:400 clamp(32px,8.5vw,46px)/1.05 'Instrument Serif',Georgia,serif;text-align:center}
 h1 em{font-style:italic}
-#escena{position:relative;flex:1 1 auto;min-height:0}
+#escena{position:relative;flex:0 0 auto;height:min(50dvh,calc(100dvh - 370px));min-height:180px}
+#escena{transition:height .7s ease}
+body.parrafo:not([data-vista=entrada]) #escena{height:min(32dvh,calc(100dvh - 470px))}
+#zona{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#zona.con-sugs #lectura{display:none}
+body[data-vista=entrada] #zona{display:none}
+#entrada{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
 #halo{position:absolute;left:50%;top:46%;width:min(92vw,62vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(var(--s,1));border-radius:50%;background:radial-gradient(circle,rgba(var(--halo),.7) 0%,rgba(var(--halo),.32) 38%,rgba(var(--halo),0) 70%);pointer-events:none;transition:transform .08s linear}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #carga{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:14px;opacity:.8}
 #lectura{padding:0 20px;text-align:center}
 #que{font-size:13px;opacity:.7;min-height:1.5em}
-#texto{min-height:2.6em;font:400 clamp(25px,6.8vw,32px)/1.25 'Instrument Serif',Georgia,serif}
+#texto{height:2.5em;overflow:hidden;font:400 clamp(24px,6.6vw,30px)/1.25 'Instrument Serif',Georgia,serif}
 #texto span{opacity:.35;transition:opacity .2s}#texto span.dicho{opacity:1}
 #sugs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px 16px 0}
 #sugs:empty{display:none}
@@ -45,7 +51,22 @@ button:focus-visible{outline:3px solid rgba(var(--halo),1);outline-offset:3px}
 #entrada button{width:min(100%,320px);font:500 16px Inter,system-ui,sans-serif;border-radius:999px;padding:14px 22px;min-height:52px;cursor:pointer}
 #ir-hablar{color:var(--fondo);background:#fff;border:0}
 #ir-cuentos{color:#fff;background:none;border:1px solid rgba(255,255,255,.55)}
-#volver{font:500 15px Inter,system-ui,sans-serif;color:#fff;background:none;border:0;padding:12px 10px;min-height:48px;cursor:pointer;opacity:.8}
+.esquina{position:absolute;top:8px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.12);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.esquina svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#volver{left:12px}#menu-btn{right:12px}
+body[data-vista=entrada] .esquina{display:none}
+body[data-vista=hablar] #pie{display:none}
+#menu{position:absolute;right:12px;top:58px;z-index:3;width:min(270px,calc(100vw - 24px));background:#24343c;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#menu p{margin:0 0 6px;font-size:13px;opacity:.75}
+#menu .seg{display:flex;gap:6px;margin:0 0 12px}#menu .seg:last-child{margin:0}
+#menu .seg button{flex:1;font:500 14px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;min-height:40px;cursor:pointer}
+#menu .seg button[aria-pressed=true]{background:#fff;color:var(--fondo);border-color:#fff}
+/* Párrafo que aparece: las frases se van añadiendo y las anteriores suben; ocupa el hueco de abajo, nunca la estatua */
+body.parrafo #lectura{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+body.parrafo #zona{justify-content:flex-start}
+body.parrafo #texto{flex:1 1 auto;height:auto;overflow:hidden;padding-top:6px;font-size:clamp(20px,5.4vw,24px);line-height:1.38;text-align:left}
+body.parrafo #texto.lleno{-webkit-mask-image:linear-gradient(transparent,#000 18%);mask-image:linear-gradient(transparent,#000 18%)}
+body.parrafo #texto .fr{display:inline}
 body[data-vista=entrada] #lectura,body[data-vista=entrada] #sugs,body[data-vista=entrada] #pie{display:none}
 body:not([data-vista=entrada]) #entrada{display:none}
 body[data-vista=hablar] #abre-cuentos,body[data-vista=cuentos] #sugs{display:none}
@@ -59,10 +80,11 @@ body[data-vista=hablar] #hablar{display:none}
 #micro{background:#fff;color:var(--fondo)}#micro.on{background:rgb(var(--halo));color:#fff}
 #enviar{background:none;color:#fff}
 #barra svg,#sonido svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#sonido{position:absolute;right:12px;top:8px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.12);color:#fff;display:grid;place-items:center;cursor:pointer}
+#sonido{right:64px}
 body[data-vista=entrada] #sonido{display:none}
 #sonido .tachado{display:none}#sonido[aria-pressed=true] .tachado{display:inline}#sonido[aria-pressed=true] .ondas{display:none}
-@media(prefers-reduced-motion:reduce){#halo,#hoja{transition:none}}
+@media(max-height:640px){#sugs button{font-size:15px;padding:6px 12px;min-height:38px}#pie{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){#halo,#hoja,#escena{transition:none}}
 </style>
 </head>
 <body data-vista="entrada">
@@ -71,17 +93,27 @@ body[data-vista=entrada] #sonido{display:none}
 <div id="halo"></div>
 <canvas id="c" aria-label="Estatua en 3D. Arrastra para girarla."></canvas>
 <div id="carga">Cargando la estatua…</div>
-<button id="sonido" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+<button id="volver" class="esquina" type="button" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+<button id="menu-btn" class="esquina" type="button" aria-label="Opciones" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<div id="menu" hidden>
+<p>Texto</p>
+<div class="seg" id="seg-texto"><button type="button" data-v="sub">Subtítulos</button><button type="button" data-v="parrafo">Párrafo</button></div>
+<p>Voz</p>
+<div class="seg" id="seg-voz"><button type="button" data-v="si">Con voz</button><button type="button" data-v="no">Sin voz</button></div>
+</div>
+<button id="sonido" class="esquina" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </main>
-<section id="entrada">
+<section id="entrada" class="zona-entrada">
 <p id="lema"></p>
 <div class="botones">
 <button id="ir-hablar" type="button">Habla conmigo</button>
 <button id="ir-cuentos" type="button" hidden>Cuéntame un cuento</button>
 </div>
 </section>
+<div id="zona">
 <section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div></section>
 <div id="sugs" aria-label="Preguntas sugeridas"></div>
+</div>
 <form id="barra" autocomplete="off">
 <input id="q" type="text" maxlength="300" placeholder="Pregúntale lo que quieras" aria-label="Tu pregunta">
 <button id="enviar" type="submit" aria-label="Enviar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
@@ -90,7 +122,6 @@ body[data-vista=entrada] #sonido{display:none}
 <div id="pie">
 <button id="hablar" type="button">Escúchame</button>
 <button id="abre-cuentos" type="button">Otros cuentos</button>
-<button id="volver" type="button">Inicio</button>
 </div>
 <p id="creditos"></p>
 
@@ -143,8 +174,19 @@ const VOZ_MOVIL = {
 };
 const voz = VOZ_MOVIL;
 let silenciado = false;
+function marcaMenu(){
+  $('seg-texto').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'parrafo') === modoParrafo)));
+  $('seg-voz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'no') === silenciado)));
+}
+let modoParrafo = false; try{ modoParrafo = localStorage.getItem('v2.texto') === 'parrafo'; }catch(e){}
+document.body.classList.toggle('parrafo', modoParrafo);
+$('menu-btn').addEventListener('click', () => { const m = $('menu'); m.hidden = !m.hidden; $('menu-btn').setAttribute('aria-expanded', String(!m.hidden)); marcaMenu(); });
+document.addEventListener('pointerdown', e => { if(!$('menu').hidden && !e.target.closest('#menu,#menu-btn')){ $('menu').hidden = true; $('menu-btn').setAttribute('aria-expanded', 'false'); } });
+$('seg-texto').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+  modoParrafo = b.dataset.v === 'parrafo'; document.body.classList.toggle('parrafo', modoParrafo); texto.innerHTML = ''; try{ localStorage.setItem('v2.texto', b.dataset.v); }catch(e){} marcaMenu(); });
+$('seg-voz').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if((b.dataset.v === 'no') !== silenciado) $('sonido').click(); marcaMenu(); });
 $('sonido').addEventListener('click', () => {
-  silenciado = !silenciado; $('sonido').setAttribute('aria-pressed', String(silenciado));
+  silenciado = !silenciado; $('sonido').setAttribute('aria-pressed', String(silenciado)); marcaMenu();
   $('sonido').setAttribute('aria-label', silenciado ? 'Activar la voz' : 'Silenciar la voz');
   if(audioActual) audioActual.muted = silenciado;
   if(silenciado) try{ speechSynthesis.cancel(); }catch(e){}
@@ -172,10 +214,24 @@ let actual = null;   // {id, cuento, titulo, frases, pos, audio, alAcabar, sugie
 const texto = $('texto'), boton = $('hablar');
 function guarda(){ if(actual && actual.cuento){ try{ localStorage.setItem('v2.cuento.' + actual.id, String(actual.pos)); }catch(e){} } }
 function leido(id){ try{ return +(localStorage.getItem('v2.cuento.' + id) || 0); }catch(e){ return 0; } }
+const LARGO_SUB = 58;   // caracteres por subtítulo (dos líneas en un móvil)
 function pintaFrase(f){
-  texto.innerHTML = ''; const sp = [];
-  f.split(' ').forEach(p => { const s = document.createElement('span'); s.textContent = p + ' '; texto.appendChild(s); sp.push(s); });
-  return sp;
+  const trozos = []; let t = '', i0 = 0, i = 0;
+  f.split(' ').forEach(p => { if(t && t.length + p.length + 1 > LARGO_SUB){ trozos.push({i: i0, t}); t = ''; i0 = i; } t += (t ? ' ' : '') + p; i += p.length + 1; });
+  if(t) trozos.push({i: i0, t});
+  if(modoParrafo){
+    const fr = document.createElement('span'); fr.className = 'fr';
+    const sp = f.split(' ').map(p => { const s = document.createElement('span'); s.textContent = p + ' '; fr.appendChild(s); return s; });
+    texto.appendChild(fr); while(texto.children.length > 14) texto.firstElementChild.remove();
+    const baja = () => { texto.scrollTop = texto.scrollHeight; texto.classList.toggle('lleno', texto.scrollHeight > texto.clientHeight + 2); }; baja();
+    return {en(pos){ let c = 0; sp.forEach(s => { if(c <= pos) s.className = 'dicho'; c += s.textContent.length; }); baja(); }};
+  }
+  let k = -1, sp = [];
+  return {en(pos){
+    let j = trozos.length - 1; while(j > 0 && trozos[j].i > pos) j--;
+    if(j !== k){ k = j; texto.innerHTML = ''; sp = trozos[j].t.split(' ').map(p => { const s = document.createElement('span'); s.textContent = p + ' '; texto.appendChild(s); return s; }); }
+    let c = trozos[j].i; sp.forEach(s => { if(c <= pos) s.className = 'dicho'; c += s.textContent.length; });
+  }};
 }
 function rotulo(){
   $('que').textContent = !actual ? '' : actual.cuento ? actual.titulo + ' · ' + Math.round(actual.pos / actual.frases.length * 100) + ' %' : actual.titulo || '';
@@ -190,14 +246,14 @@ function sigueAudio(a){
   if(!a.el){ a.el = new Audio(a.audio); a.el.crossOrigin = 'anonymous'; conectaAudio(a.el); }
   a.el.muted = silenciado;
   const el = a.el, todo = a.frases.join(' '), ini = []; let acc = 0; a.frases.forEach(f => { ini.push(acc); acc += f.length + 1; });
-  let k = -1, sp = [];
+  let k = -1, sub = null;
   const paso = () => {
     if(mio !== turno) return;
     if(el.duration > 0){
       const pos = el.currentTime / el.duration * todo.length;
       let j = ini.length - 1; while(j > 0 && ini[j] > pos) j--;
-      if(j !== k){ k = j; sp = pintaFrase(a.frases[j]); }
-      let c = ini[j]; sp.forEach(s => { if(c <= pos) s.className = 'dicho'; c += s.textContent.length; });
+      if(j !== k){ k = j; sub = pintaFrase(a.frases[j]); }
+      sub.en(pos - ini[j]);
     }
     requestAnimationFrame(paso);
   };
@@ -211,13 +267,15 @@ function sigue(){
   const mio = ++turno;
   if(!a || a.pos >= a.frases.length) return termina(a);
   hablando = true; boton.textContent = 'Parar'; rotulo();
-  const f = a.frases[a.pos], sp = pintaFrase(f);
-  const marca = i => { let acc = 0; sp.forEach(s => { if(acc <= i) s.className = 'dicho'; acc += s.textContent.length; }); };
-  voz.decir(f, i => { if(mio !== turno) return; pulso = 1; ultimaPalabra = performance.now(); marca(i); },
-    () => { if(mio !== turno) return; sp.forEach(s => s.className = 'dicho'); a.pos++; guarda(); setTimeout(() => { if(mio === turno) sigue(); }, 250); });
+  const f = a.frases[a.pos], sub = pintaFrase(f), t0 = performance.now(); let avisos = false;
+  sub.en(0);
+  // Si la voz no avisa de cada palabra, el subtítulo avanza a ritmo estimado (unos 14 caracteres por segundo)
+  const reloj = setInterval(() => { if(mio !== turno){ clearInterval(reloj); return; } if(!avisos) sub.en((performance.now() - t0) / 1000 * 14); }, 150);
+  voz.decir(f, i => { if(mio !== turno) return; avisos = true; pulso = 1; ultimaPalabra = performance.now(); sub.en(i); },
+    () => { clearInterval(reloj); if(mio !== turno) return; sub.en(1e9); a.pos++; guarda(); setTimeout(() => { if(mio === turno) sigue(); }, 250); });
 }
 function callaTodo(){ voz.parar(); if(audioActual) audioActual.pause(); audioActual = null; turno++; if(typeof IA !== 'undefined' && IA.ctl){ IA.ctl.abort(); IA.ctl = null; } }
-function lee(item){ callaTodo(); $('sugs').innerHTML = ''; ocultaBarra(); actual = item; sigue(); }
+function lee(item){ callaTodo(); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); texto.innerHTML = ''; ocultaBarra(); actual = item; sigue(); }
 function para(){
   callaTodo(); hablando = false; guarda(); boton.textContent = actual ? 'Seguir' : 'Escúchame';
   if(actual && actual.sugiere && !$('sugs').children.length) actual.sugiere();   // al parar, ya se puede preguntar
@@ -226,14 +284,14 @@ const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, a
   alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
 const vista = () => document.body.dataset.vista;
 function irA(v){
-  callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; texto.innerHTML = ''; rotulo(); cierraHoja();
+  callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); texto.innerHTML = ''; rotulo(); cierraHoja();
   document.body.dataset.vista = v; boton.textContent = 'Escúchame';
   if(v === 'hablar') lee(monologo());
   if(v === 'cuentos'){ boton.textContent = 'Elegir cuento'; abreHoja(); }
 }
 boton.addEventListener('click', () => {
   if(hablando) return para();
-  if(actual){ $('sugs').innerHTML = ''; ocultaBarra(); return sigue(); }
+  if(actual){ $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); ocultaBarra(); return sigue(); }
   if(vista() === 'cuentos') return abreHoja();
   lee(monologo());
 });
@@ -249,7 +307,7 @@ if((P.cuentos || []).length){
   fetch('cuentos.json').then(r => r.json()).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); $('ir-cuentos').hidden = !CUENTOS.length; });
 }
 function sugiere(nums, cuentos, deIA){
-  const s = $('sugs'); s.innerHTML = ''; muestraBarra();
+  const s = $('sugs'); s.innerHTML = ''; muestraBarra(); $('zona').classList.add('con-sugs');
   (deIA || []).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => preguntaIA(q); s.appendChild(b); });
   if(deIA && deIA.length) return;
   cuentos.forEach(id => { const c = CUENTOS.find(x => x.id === id); if(!c) return;
@@ -312,7 +370,7 @@ async function preguntaIA(q){
   const p = escrita(q); if(p) return responde(p.n);
   if(!IA.u){ lee({titulo: q, frases: frases(P.libre || 'Eso todavía no sé contestártelo. Prueba con una de estas.'), pos: 0, alAcabar: () => sugiere(PRIMERAS, []), sugiere: () => sugiere(PRIMERAS, [])}); return; }
   if(IA.ctl) IA.ctl.abort();
-  callaTodo(); actual = null; $('sugs').innerHTML = ''; ocultaBarra();
+  callaTodo(); actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); ocultaBarra();
   $('que').textContent = q; texto.textContent = '…'; hablando = true; boton.textContent = 'Parar';
   const u = IA.u, ctl = IA.ctl = new AbortController(), mio = turno;
   const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
