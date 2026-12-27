@@ -105,6 +105,19 @@ body[data-vista=hablar] #hablar{display:none}
 body[data-vista=entrada] #sonido{display:none}
 #sonido .tachado{display:none}#sonido[aria-pressed=true] .tachado{display:inline}#sonido[aria-pressed=true] .ondas{display:none}
 @media(max-height:640px){#b-micro{width:70px;height:70px}#botones .red{width:50px;height:50px}#botones{padding-top:6px}#sugs button{font-size:15px;padding:6px 12px;min-height:38px}#pie{padding-top:6px}}
+body:not([data-vista=entrada]) #creditos{display:none}
+#menu .mas{width:100%;font:500 14px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;min-height:40px;cursor:pointer;margin-top:2px}
+/* Panel de luz: abajo, para que la estatua se vea mientras se ajusta */
+#luz{position:fixed;left:0;right:0;bottom:0;z-index:4;max-height:50dvh;overflow:auto;background:rgba(36,52,60,.97);border-radius:18px 18px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+#luz[hidden]{display:none}
+#luz .cab{display:flex;align-items:center;gap:8px;margin:0 0 8px}#luz .cab b{flex:1;font:400 22px/1.1 'Instrument Serif',Georgia,serif}
+#luz .cab button,#luz .pre button{font:500 13px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;min-height:36px;padding:0 12px;cursor:pointer}
+#luz .pre{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#luz .pre button[aria-pressed=true]{background:#fff;color:var(--fondo)}
+#luz label{display:grid;grid-template-columns:7.2em 1fr 2.6em;align-items:center;gap:8px;font-size:13px;min-height:34px}
+#luz input[type=range]{width:100%;accent-color:#fff}#luz output{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
+#luz-enlace{width:100%;margin-top:6px;font:12px Inter,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px}
+#luz-enlace[hidden]{display:none}
+body.luz-abierta #barra,body.luz-abierta #botones,body.luz-abierta #sugs{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#halo,#hoja,#escena,h1{transition:none}}
 </style>
 </head>
@@ -123,6 +136,8 @@ body[data-vista=entrada] #sonido{display:none}
 <div class="seg" id="seg-voz"><button type="button" data-v="si">Con voz</button><button type="button" data-v="no">Sin voz</button></div>
 <p>Para preguntar</p>
 <div class="seg" id="seg-ctl"><button type="button" data-v="barra">Barra</button><button type="button" data-v="botones">Botones</button></div>
+<p>Luz de la estatua</p>
+<button type="button" class="mas" id="abre-luz">Ajustar la luz</button>
 </div>
 <button id="sonido" class="esquina" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </main>
@@ -153,6 +168,12 @@ body[data-vista=entrada] #sonido{display:none}
 <button id="abre-cuentos" type="button">Otros cuentos</button>
 </div>
 <p id="creditos"></p>
+<section id="luz" hidden aria-label="Luz de la estatua">
+<div class="cab"><b>Luz</b><button type="button" id="luz-copia">Copiar enlace</button><button type="button" id="luz-cierra">Listo</button></div>
+<div class="pre" id="luz-pre"></div>
+<div id="luz-barras"></div>
+<input id="luz-enlace" readonly hidden aria-label="Enlace con esta luz">
+</section>
 
 <aside id="hoja" aria-label="Cuentos" aria-hidden="true">
 <button id="cierra" type="button">Cerrar</button>
@@ -352,6 +373,7 @@ const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, a
   alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
 const vista = () => document.body.dataset.vista;
 function irA(v){
+  $('luz').hidden = true; document.body.classList.remove('luz-abierta');
   callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); rotulo(); cierraHoja(); document.body.classList.remove('escribiendo');
   document.body.dataset.vista = v; boton.textContent = 'Escúchame';
   if(v === 'hablar') lee(monologo());
@@ -496,9 +518,63 @@ const renderer = new THREE.WebGLRenderer({canvas: lienzo, antialias: true, alpha
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = P.exposicion || 1.6;
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x3a3328, 1.6));
-const clave = new THREE.DirectionalLight(0xfff1dc, 2.6); clave.position.set(2, 3, 3); scene.add(clave);
-const contra = new THREE.DirectionalLight(0x9fd0c0, 1.8); contra.position.set(-3, 2, -2); scene.add(contra);
+const relleno = new THREE.HemisphereLight(0xdfe9ff, 0x3a3328, 1.6); scene.add(relleno);
+const clave = new THREE.DirectionalLight(0xfff1dc, 2.6); scene.add(clave);
+const contra = new THREE.DirectionalLight(0x9fd0c0, 1.8); scene.add(contra);
+/* ===== LUZ ajustable (menú → «Ajustar la luz»): se guarda en el móvil y va en el enlace como &luz=… =====
+   dir = de dónde viene la luz principal (0 = de frente, 90 = desde la derecha); alt = altura; tono: −1 frío, +1 cálido */
+const BARRAS_LUZ = [
+  {k: 'dir', t: 'Dirección', min: -180, max: 180, paso: 1, u: '°'},
+  {k: 'alt', t: 'Altura', min: 0, max: 85, paso: 1, u: '°'},
+  {k: 'fuerza', t: 'Luz principal', min: 0, max: 5, paso: .1},
+  {k: 'tono', t: 'Tono', min: -1, max: 1, paso: .05},
+  {k: 'contra', t: 'Contraluz', min: 0, max: 5, paso: .1},
+  {k: 'frio', t: 'Contraluz frío', min: 0, max: 1, paso: .05},
+  {k: 'relleno', t: 'Relleno', min: 0, max: 3, paso: .1}];
+const LUCES = {
+  'Actual':    {dir: 34, alt: 40, fuerza: 2.6, tono: .3, contra: 1.8, frio: 0, relleno: 1.6},
+  'Lateral':   {dir: 78, alt: 24, fuerza: 3.2, tono: .25, contra: 2.8, frio: .8, relleno: 1},
+  'Suave':     {dir: 20, alt: 35, fuerza: 1.9, tono: .15, contra: 1.2, frio: .4, relleno: 2.2},
+  'Dramática': {dir: 100, alt: 14, fuerza: 3.8, tono: .4, contra: 3.4, frio: 1, relleno: .5}};
+let luz = {...LUCES.Actual};
+try{ const g = JSON.parse(localStorage.getItem('v2.luz') || 'null'); if(g) luz = {...luz, ...g}; }catch(e){}
+{ const q = new URLSearchParams(location.search).get('luz');
+  if(q){ q.split(',').forEach((v, i) => { const b = BARRAS_LUZ[i]; if(b && v !== '' && isFinite(+v)) luz[b.k] = Math.min(b.max, Math.max(b.min, +v)); }); } }
+const mezcla = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t)));
+function aplicaLuz(){
+  const a = luz.dir * Math.PI / 180, h = luz.alt * Math.PI / 180, r = 4;
+  clave.position.set(Math.sin(a) * Math.cos(h) * r, Math.sin(h) * r, Math.cos(a) * Math.cos(h) * r);
+  const b = a + Math.PI * 1.125, hb = 29 * Math.PI / 180;   // contraluz: del lado contrario, un poco por detrás
+  contra.position.set(Math.sin(b) * Math.cos(hb) * r, Math.sin(hb) * r, Math.cos(b) * Math.cos(hb) * r);
+  clave.color.copy(luz.tono >= 0 ? mezcla(0xffffff, 0xffc98a, luz.tono) : mezcla(0xffffff, 0xbcd4ff, -luz.tono));
+  if(Math.abs(luz.tono - .3) < .001) clave.color.set(0xfff1dc);   // el tono de siempre, exacto
+  clave.intensity = luz.fuerza; contra.intensity = luz.contra; relleno.intensity = luz.relleno;
+  contra.color.copy(mezcla(0x9fd0c0, 0xa8c4ff, luz.frio));
+}
+aplicaLuz();
+function pintaLuz(){
+  const pre = $('luz-pre'); pre.innerHTML = '';
+  Object.entries(LUCES).forEach(([n, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n === 'Actual' ? 'La de antes' : n;
+    b.setAttribute('aria-pressed', String(BARRAS_LUZ.every(x => Math.abs(v[x.k] - luz[x.k]) < 1e-6)));
+    b.onclick = () => { luz = {...v}; guardaLuz(); pintaLuz(); }; pre.appendChild(b); });
+  const caja = $('luz-barras');
+  if(!caja.children.length) BARRAS_LUZ.forEach(x => {
+    const l = document.createElement('label'), t = document.createElement('span'), i = document.createElement('input'), o = document.createElement('output');
+    t.textContent = x.t; i.type = 'range'; i.min = x.min; i.max = x.max; i.step = x.paso; i.dataset.k = x.k;
+    i.oninput = () => { luz[x.k] = +i.value; guardaLuz(); o.textContent = +(+i.value).toFixed(2) + (x.u || '');
+      $('luz-pre').querySelectorAll('button').forEach((b, n) => { const v = Object.values(LUCES)[n]; b.setAttribute('aria-pressed', String(BARRAS_LUZ.every(y => Math.abs(v[y.k] - luz[y.k]) < 1e-6))); }); };
+    l.append(t, i, o); caja.appendChild(l); });
+  caja.querySelectorAll('input').forEach(i => { const x = BARRAS_LUZ.find(y => y.k === i.dataset.k); i.value = luz[x.k]; i.nextElementSibling.textContent = +(+luz[x.k]).toFixed(2) + (x.u || ''); });
+}
+function guardaLuz(){ aplicaLuz(); $('luz-enlace').hidden = true; try{ localStorage.setItem('v2.luz', JSON.stringify(luz)); }catch(e){} }
+const enlaceLuz = () => { const u = new URL(location.href); u.searchParams.set('luz', BARRAS_LUZ.map(x => +(+luz[x.k]).toFixed(2)).join(',')); return u.toString(); };
+$('abre-luz').addEventListener('click', () => { $('menu').hidden = true; $('menu-btn').setAttribute('aria-expanded', 'false'); pintaLuz(); $('luz').hidden = false; document.body.classList.add('luz-abierta'); });
+$('luz-cierra').addEventListener('click', () => { $('luz').hidden = true; document.body.classList.remove('luz-abierta'); });
+$('luz-copia').addEventListener('click', async () => {
+  const e = enlaceLuz();
+  try{ await navigator.clipboard.writeText(e); $('luz-copia').textContent = 'Copiado'; setTimeout(() => { $('luz-copia').textContent = 'Copiar enlace'; }, 1600); }
+  catch(err){ const c = $('luz-enlace'); c.value = e; c.hidden = false; c.select(); }
+});
 const camera = new THREE.PerspectiveCamera(32, 1, .01, 100);
 const controls = new OrbitControls(camera, lienzo);
 controls.enableDamping = true; controls.enablePan = false; controls.minPolarAngle = Math.PI * .28; controls.maxPolarAngle = Math.PI * .58;
