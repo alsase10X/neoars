@@ -19,7 +19,7 @@ h1{max-height:150px;overflow:hidden;transition:opacity .45s ease,max-height .7s 
 body:not([data-vista=entrada]) h1{opacity:0;max-height:0;padding-top:0}
 #escena{position:relative;flex:0 0 auto;height:min(50dvh,calc(100dvh - 370px));min-height:180px}
 #escena{transition:height .7s ease}
-body:not([data-vista=entrada]) canvas{-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+canvas{-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}   /* nada se corta en seco por abajo (sombra incluida) */
 body:not([data-vista=entrada]) #escena{height:min(55dvh,calc(100dvh - 330px))}
 body.parrafo:not([data-vista=entrada]) #escena{height:min(46dvh,calc(100dvh - 350px))}
 #zona{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
@@ -763,10 +763,10 @@ fetch(P.archivo).then(async r => {
     m.position.sub(centro); pivote.add(m); alto = tam.y; ancho = Math.max(tam.x, tam.z); ajusta(); colocada = true;
     // Sombra suave bajo los pies, para que la estatua se apoye en el suelo
     const lz = document.createElement('canvas'); lz.width = lz.height = 128; const cx = lz.getContext('2d');
-    const gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.7)'); gr.addColorStop(.45, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    const gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.35, 'rgba(0,0,0,.3)'); gr.addColorStop(.7, 'rgba(0,0,0,.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
     const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lz), transparent: true, depthWrite: false, toneMapped: false}));
-    sombra.rotation.x = -Math.PI / 2; sombra.scale.set(tam.x * 1.5, tam.z * 1.9 + tam.x * .3, 1); sombra.position.y = -tam.y / 2 + .005; sombra.renderOrder = -1; pivote.add(sombra);
+    sombra.rotation.x = -Math.PI / 2; sombra.scale.set(tam.x * 1.15, tam.z * 1.35 + tam.x * .15, 1); sombra.position.y = -tam.y / 2 + .005; sombra.renderOrder = -1; pivote.add(sombra);
     $('carga').hidden = true;
   }, () => { $('carga').textContent = T.noAbre; });
 }).catch(() => { $('carga').textContent = T.noBaja; });
