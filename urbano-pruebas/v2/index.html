@@ -202,8 +202,8 @@ const {OrbitControls} = await import('three/addons/controls/OrbitControls.js');
 
 const $ = id => document.getElementById(id);
 // Frases de un texto; «inicios» guarda dónde empieza cada párrafo (en modo párrafo, cada uno es una sección)
-const frases = t => { const out = []; out.inicios = new Set();
-  t.trim().split(/\n\s*\n/).forEach(p => { const fs = p.replace(/\s+/g, ' ').trim().split(/(?<=[.?!»…])\s+(?=[¿¡«—A-ZÁÉÍÓÚÑ0-9])/).filter(Boolean); if(fs.length){ out.inicios.add(out.length); out.push(...fs); } });
+const frases = t => { const out = []; out.inicios = new Set(); out.parr = [];
+  t.trim().split(/\n\s*\n/).forEach(p => { const fs = p.replace(/\s+/g, ' ').trim().split(/(?<=[.?!»…])\s+(?=[¿¡«—A-ZÁÉÍÓÚÑ0-9])/).filter(Boolean); if(fs.length){ out.inicios.add(out.length); fs.forEach(() => out.parr.push(out.inicios.size - 1)); out.push(...fs); } });
   return out; };
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const texto2 = s => String(s ?? '');
@@ -393,6 +393,7 @@ function rotulo(){
   $('que').textContent = !actual ? '' : actual.cuento ? actual.titulo + ' · ' + Math.round(actual.pos / actual.frases.length * 100) + ' %' : actual.titulo || '';
 }
 function termina(a){
+  if(mirando && !manual) vuela(null);
   hablando = false; boton.textContent = document.body.dataset.vista === 'cuentos' ? T.elegir : T.escuchame;
   if(a && a.cuento){ try{ localStorage.removeItem(CLAVE_CUENTO + a.id); }catch(e){} }
   actual = null; rotulo(); a && a.alAcabar && a.alAcabar();
@@ -408,7 +409,7 @@ function sigueAudio(a){
     if(el.duration > 0){
       const pos = el.currentTime / el.duration * todo.length;
       let j = ini.length - 1; while(j > 0 && ini[j] > pos) j--;
-      if(j !== k){ if(sub) sub.en(1e9); k = j; sub = pintaFrase(a.frases[j], (a.frases.inicios || new Set()).has(j) && j > 0); }
+      if(j !== k){ if(sub) sub.en(1e9); k = j; mira(a, j); sub = pintaFrase(a.frases[j], (a.frases.inicios || new Set()).has(j) && j > 0); }
       sub.en(pos - ini[j]);
     }
     requestAnimationFrame(paso);
@@ -423,6 +424,7 @@ function sigue(){
   const mio = ++turno;
   if(!a || a.pos >= a.frases.length) return termina(a);
   hablando = true; boton.textContent = T.parar; rotulo();
+  mira(a, a.pos);
   const f = a.frases[a.pos], sub = pintaFrase(f, (a.frases.inicios || new Set()).has(a.pos) && texto.children.length > 0), t0 = performance.now(); let avisos = false;
   sub.en(0);
   // Si la voz no avisa de cada palabra, el subtítulo avanza a ritmo estimado (unos 14 caracteres por segundo)
@@ -431,15 +433,16 @@ function sigue(){
     () => { clearInterval(reloj); if(mio !== turno) return; sub.en(1e9); a.pos++; guarda(); setTimeout(() => { if(mio === turno) sigue(); }, 250); });
 }
 function callaTodo(){ voz.parar(); if(audioActual) audioActual.pause(); audioActual = null; turno++; if(typeof IA !== 'undefined' && IA.ctl){ IA.ctl.abort(); IA.ctl = null; } }
-function lee(item){ callaTodo(); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); libreHasta = 0; ocultaBarra(); actual = item; sigue(); }
+function lee(item){ callaTodo(); manual = false; if(mirando && !item.miradas) vuela(null); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); libreHasta = 0; ocultaBarra(); actual = item; sigue(); }
 function para(){
   callaTodo(); hablando = false; guarda(); boton.textContent = actual ? T.seguir : T.escuchame;
   if(actual && actual.sugiere && !$('sugs').children.length) actual.sugiere();   // al parar, ya se puede preguntar
 }
-const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null,
+const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null, miradas: P.monologo.miradas || null,
   alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
 const vista = () => document.body.dataset.vista;
 function irA(v){
+  manual = false; if(mirando) vuela(null);
   $('luz').hidden = true; document.body.classList.remove('luz-abierta');
   callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); rotulo(); cierraHoja(); document.body.classList.remove('escribiendo');
   document.body.dataset.vista = v; boton.textContent = T.escuchame;
@@ -647,12 +650,34 @@ const controls = new OrbitControls(camera, lienzo);
 controls.enableDamping = true; controls.enablePan = false; controls.minPolarAngle = Math.PI * .28; controls.maxPolarAngle = Math.PI * .58;
 const pivote = new THREE.Group(); scene.add(pivote);
 let alto = 2, ancho = 1, tocado = -1e9, colocada = false;
-controls.addEventListener('start', () => { tocado = performance.now(); });
+controls.addEventListener('start', () => { tocado = performance.now(); manual = true; tween = null; });   // si la persona gira la estatua, manda ella
+/* ===== MIRADAS: el monólogo lleva la vista a lo que nombra (piezas.json → monologo.miradas) =====
+   Cada mirada: {parrafo, clave: {es, en} (opcional: empieza en la frase que la dice), punto: [x, y, z] en la estatua (escala de 2,6 de alto,
+   centrada), angulo (desde el frente, en grados), altura (grados), cerca (1 = plano general)}. Al pasar a un párrafo sin mirada, vuelve al general. */
+let mirando = null, tween = null, manual = false, dBase = 1;
+function mira(a, j){
+  if(!a || !a.miradas || !a.frases.parr || manual) return;
+  const p = a.frases.parr[j], f = (a.frases[j] || '').toLowerCase();
+  const m = a.miradas.find(x => x.parrafo === p && (!x.clave || !x.clave[L] || f.includes(x.clave[L].toLowerCase())));
+  if(m){ if(m !== mirando) vuela(m); return; }
+  if(mirando && mirando.parrafo !== p) vuela(null);
+}
+function vuela(m){
+  mirando = m; if(!colocada) return;
+  let obj, pos;
+  if(m){
+    obj = new THREE.Vector3(...m.punto);
+    const az = (m.angulo || 0) * Math.PI / 180, el = (m.altura ?? 8) * Math.PI / 180, d = dBase * (m.cerca || .5);
+    pos = obj.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d));
+  } else { obj = new THREE.Vector3(0, 0, 0); pos = new THREE.Vector3(0, alto * .05, dBase); }
+  tween = {pos0: camera.position.clone(), obj0: controls.target.clone(), pos, obj, t0: performance.now(), dur: quieto ? 1 : 2600};
+}
+if(new URLSearchParams(location.search).has('depurar')) window.__v2 = {THREE, camera, controls, pivote, scene, vuela, get dBase(){ return dBase; }};
 function ajusta(){
   const w = escena.clientWidth, h = escena.clientHeight; if(!w || !h) return;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   const tg = 2 * Math.tan(camera.fov * Math.PI / 360), d = Math.max(alto / (tg * .9), ancho / (tg * camera.aspect * .92)) + ancho * .3;
-  controls.minDistance = d * .35; controls.maxDistance = d * 1.3;
+  dBase = d; controls.minDistance = d * .35; controls.maxDistance = d * 1.3;
   if(!colocada){ camera.position.set(0, alto * .05, d); controls.target.set(0, 0, 0); }
 }
 new ResizeObserver(ajusta).observe(escena);
@@ -675,7 +700,9 @@ fetch(P.archivo).then(async r => {
 let amp = 0; const t0 = performance.now(); let antes = t0;
 function frame(ahora){
   const t = (ahora - t0) / 1000, dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora;
-  const libre = quieto ? 0 : Math.min(1, Math.max(0, (ahora - tocado - 4000) / 1500));
+  const libre = quieto || mirando || tween ? 0 : Math.min(1, Math.max(0, (ahora - tocado - 4000) / 1500));
+  if(tween){ const k = Math.min(1, (ahora - tween.t0) / tween.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camera.position.lerpVectors(tween.pos0, tween.pos, e); controls.target.lerpVectors(tween.obj0, tween.obj, e); if(k >= 1) tween = null; }
   pivote.rotation.y += ((Math.sin(t * .45) * .32) * libre - pivote.rotation.y) * .04;
   pulso *= Math.pow(.9, dt * 60);
   const real = hablando && audioActual ? volumenAudio() : null;
