@@ -1,0 +1,24 @@
+# Habla con… (v2)
+
+Portada nueva, nacida de la prueba del Andersen de Bratislava (27 dic 2026). No toca el visor de `visor-3d/`.
+
+- `index.html?pieza=andersen`: una página para cada estatua. Sin `?pieza=`, sale la primera de la lista.
+- `piezas.json`: lo de cada estatua.
+  - `corto`: el nombre que va en «Habla con …».
+  - `archivo`: el GLB.
+  - `monologo`: `texto`; `audio` (opcional, mp3 grabado); `cuentos` que ofrece al terminar.
+  - `preguntas`: `n`, `q`, `r` (la respuesta cerrada), `despues` (las dos siguientes) y `cuentos`.
+  - `primeras`: las preguntas que salen al terminar el monólogo.
+  - `cuentos`: los que hay en la lista; con `donde`, el sitio de la escultura donde está el personaje.
+  - `creditos`: una línea al pie.
+  - Opcionales: `halo` (r,g,b), `exposicion`, `giro`.
+- `cuentos.json`: los cuentos completos, traducidos del danés para el proyecto. Andersen es dominio público.
+- Voz: la del móvil, frase a frase. Todo pasa por el objeto `voz` (`decir`, `parar`), así que para usar otra voz basta con cambiar ese objeto. Si un monólogo trae `audio`, suena el mp3 y el halo late con su volumen real.
+- Las preguntas salen al terminar el monólogo o al pararlo. Los cuentos se pueden parar, y el móvil recuerda por dónde ibas.
+
+## Andersen de Bratislava (no está aquí)
+
+El modelo 3D es de noe-3d.at (Sketchfab), con licencia CC BY-NC 4.0, que no permite uso comercial. Por eso no está en este repositorio público. Si llega el permiso del autor, basta con:
+
+1. Copiar el GLB aligerado (3 MB, en los archivos del proyecto: `prototipo-3d/bratislava/`) a `v2/modelos/andersen-bratislava.glb`.
+2. Añadir su entrada a `piezas.json`. La de la prueba privada está en los archivos del proyecto, en `andersen-bratislava/artefacto/`.

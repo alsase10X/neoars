@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Habla con…</title>
+<meta name="claude:search" content="Estatua en 3D que se puede girar en el móvil, sobre fondo azul pizarra con un halo de luz que late cuando habla. Dice un monólogo, responde preguntas sugeridas y lee en voz alta sus cuentos.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--fondo:#2f434d;--halo:150,190,170;--tinta:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 28%,#3d5561 0%,var(--fondo) 45%,#1f2d34 100%);color:var(--tinta);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+h1{margin:0;padding:14px 20px 0;font:400 clamp(32px,8.5vw,46px)/1.05 'Instrument Serif',Georgia,serif;text-align:center}
+h1 em{font-style:italic}
+#escena{position:relative;flex:1 1 auto;min-height:0}
+#halo{position:absolute;left:50%;top:46%;width:min(92vw,62vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(var(--s,1));border-radius:50%;background:radial-gradient(circle,rgba(var(--halo),.7) 0%,rgba(var(--halo),.32) 38%,rgba(var(--halo),0) 70%);pointer-events:none;transition:transform .08s linear}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#carga{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:14px;opacity:.8}
+#lectura{padding:0 20px;text-align:center}
+#que{font-size:13px;opacity:.7;min-height:1.5em}
+#texto{min-height:2.6em;font:400 clamp(25px,6.8vw,32px)/1.25 'Instrument Serif',Georgia,serif}
+#texto span{opacity:.35;transition:opacity .2s}#texto span.dicho{opacity:1}
+#sugs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px 16px 0}
+#sugs:empty{display:none}
+#sugs button,.cuento{font:italic 400 17px/1.2 'Instrument Serif',Georgia,serif;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.38);border-radius:999px;padding:8px 14px;min-height:42px;cursor:pointer}
+#sugs button.lee{border-color:rgba(var(--halo),1);background:rgba(var(--halo),.16)}
+#pie{display:flex;gap:10px;justify-content:center;align-items:center;padding:12px 16px 4px}
+#hablar{font:500 16px Inter,system-ui,sans-serif;color:var(--fondo);background:#fff;border:0;border-radius:999px;padding:13px 26px;min-height:48px;cursor:pointer}
+#abre-cuentos{font:500 15px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:12px 18px;min-height:48px;cursor:pointer}
+button:focus-visible{outline:3px solid rgba(var(--halo),1);outline-offset:3px}
+#creditos{margin:6px 16px calc(10px + env(safe-area-inset-bottom));font-size:12px;line-height:1.4;opacity:.65;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#creditos a{color:#fff}
+#hoja{position:fixed;inset:auto 0 0 0;max-height:82dvh;overflow:auto;background:#24343c;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.4);transform:translateY(105%);transition:transform .3s ease}
+#hoja.abierta{transform:none}
+#hoja h2{margin:0 0 12px;font:400 28px/1.1 'Instrument Serif',Georgia,serif}
+.cuento{display:block;width:100%;text-align:left;border-radius:14px;margin:0 0 10px;padding:12px 14px;font-style:normal}
+.cuento b{display:block;font:italic 400 22px/1.15 'Instrument Serif',Georgia,serif}
+.cuento small{font:13px/1.4 Inter,system-ui,sans-serif;opacity:.75}
+#cierra{float:right;font:500 14px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+#entrada{text-align:center;padding:4px 20px 0}
+#lema{margin:0 0 14px;font:italic 400 clamp(20px,5.4vw,24px)/1.3 'Instrument Serif',Georgia,serif;opacity:.85}
+#entrada .botones{display:flex;flex-direction:column;gap:10px;align-items:center}
+#entrada button{width:min(100%,320px);font:500 16px Inter,system-ui,sans-serif;border-radius:999px;padding:14px 22px;min-height:52px;cursor:pointer}
+#ir-hablar{color:var(--fondo);background:#fff;border:0}
+#ir-cuentos{color:#fff;background:none;border:1px solid rgba(255,255,255,.55)}
+#volver{font:500 15px Inter,system-ui,sans-serif;color:#fff;background:none;border:0;padding:12px 10px;min-height:48px;cursor:pointer;opacity:.8}
+body[data-vista=entrada] #lectura,body[data-vista=entrada] #sugs,body[data-vista=entrada] #pie{display:none}
+body:not([data-vista=entrada]) #entrada{display:none}
+body[data-vista=hablar] #abre-cuentos,body[data-vista=cuentos] #sugs{display:none}
+#barra{display:none;margin:10px 16px 0;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 4px 4px 16px}
+body.con-barra[data-vista=hablar] #barra{display:flex}
+#barra input{flex:1;font:16px Inter,system-ui,sans-serif;color:#fff;background:none;border:0;outline:0;min-height:40px}
+#barra input::placeholder{color:rgba(255,255,255,.6)}
+#barra button{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer}
+#barra button[hidden]{display:none}
+#micro{background:#fff;color:var(--fondo)}#micro.on{background:rgb(var(--halo));color:#fff}
+#enviar{background:none;color:#fff}
+#barra svg,#sonido svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sonido{position:absolute;right:12px;top:8px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.12);color:#fff;display:grid;place-items:center;cursor:pointer}
+body[data-vista=entrada] #sonido{display:none}
+#sonido .tachado{display:none}#sonido[aria-pressed=true] .tachado{display:inline}#sonido[aria-pressed=true] .ondas{display:none}
+@media(prefers-reduced-motion:reduce){#halo,#hoja{transition:none}}
+</style>
+</head>
+<body data-vista="entrada">
+<h1><em>Habla</em> con <span id="nombre"></span></h1>
+<main id="escena">
+<div id="halo"></div>
+<canvas id="c" aria-label="Estatua en 3D. Arrastra para girarla."></canvas>
+<div id="carga">Cargando la estatua…</div>
+<button id="sonido" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+</main>
+<section id="entrada">
+<p id="lema"></p>
+<div class="botones">
+<button id="ir-hablar" type="button">Habla conmigo</button>
+<button id="ir-cuentos" type="button" hidden>Cuéntame un cuento</button>
+</div>
+</section>
+<section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div></section>
+<div id="sugs" aria-label="Preguntas sugeridas"></div>
+<form id="barra" autocomplete="off">
+<input id="q" type="text" maxlength="300" placeholder="Pregúntale lo que quieras" aria-label="Tu pregunta">
+<button id="enviar" type="submit" aria-label="Enviar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+<button id="micro" type="button" aria-label="Hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+</form>
+<div id="pie">
+<button id="hablar" type="button">Escúchame</button>
+<button id="abre-cuentos" type="button">Otros cuentos</button>
+<button id="volver" type="button">Inicio</button>
+</div>
+<p id="creditos"></p>
+
+<aside id="hoja" aria-label="Cuentos" aria-hidden="true">
+<button id="cierra" type="button">Cerrar</button>
+<h2>Sus cuentos</h2>
+<div id="lista-cuentos"></div>
+</aside>
+
+<script src="../comun/unidad.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+{
+/* Habla con… (v2). Todo lo de cada estatua está en piezas.json (?pieza=id; sin parámetro, la primera).
+   Los cuentos completos, en cuentos.json. Ver LEEME.md. */
+const THREE = await import('three');
+const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
+const {OrbitControls} = await import('three/addons/controls/OrbitControls.js');
+
+const $ = id => document.getElementById(id);
+const frases = t => t.trim().split(/\n\s*\n/).flatMap(p => p.replace(/\s+/g, ' ').split(/(?<=[.?!»…])\s+(?=[¿¡«—A-ZÁÉÍÓÚÑ0-9])/)).filter(Boolean);
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const texto2 = s => String(s ?? '');
+
+const PIEZAS = await fetch('piezas.json').then(r => r.json());
+const pedida = new URLSearchParams(location.search).get('pieza');
+const P = PIEZAS.find(p => p.id === pedida) || PIEZAS[0];
+const PREGUNTAS = P.preguntas || [], PRIMERAS = P.primeras || PREGUNTAS.slice(0, 3).map(p => p.n);
+$('nombre').textContent = P.corto; $('lema').textContent = P.lema || ''; document.title = 'Habla con ' + P.corto;
+if(P.halo) document.documentElement.style.setProperty('--halo', P.halo);
+$('creditos').innerHTML = '';
+(P.creditos || []).forEach((c, i) => {
+  if(i) $('creditos').append(' · ');
+  if(c.url){ const a = document.createElement('a'); a.href = c.url; a.textContent = c.texto; $('creditos').append(a); }
+  else $('creditos').append(texto2(c.texto));
+});
+
+/* ================= VOZ =================
+   Todo lo que se dice frase a frase pasa por aquí: decir(frase, alPalabra(i), alFin) y parar().
+   Para cambiar a otra voz (Gemini, ElevenLabs…), basta con otra implementación con esos dos métodos. */
+const VOZ_MOVIL = {
+  decir(frase, alPalabra, alFin){
+    if(silenciado || !('speechSynthesis' in window)){ this._t = setTimeout(alFin, 900 + frase.length * 55); return; }
+    const u = new SpeechSynthesisUtterance(frase); u.lang = 'es-ES'; u.rate = .95;
+    const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.startsWith('es')); if(v) u.voice = v;
+    u.onboundary = e => alPalabra(e.charIndex); u.onend = alFin; u.onerror = alFin;
+    speechSynthesis.speak(u);
+  },
+  parar(){ clearTimeout(this._t); try{ speechSynthesis.cancel(); }catch(e){} }
+};
+const voz = VOZ_MOVIL;
+let silenciado = false;
+$('sonido').addEventListener('click', () => {
+  silenciado = !silenciado; $('sonido').setAttribute('aria-pressed', String(silenciado));
+  $('sonido').setAttribute('aria-label', silenciado ? 'Activar la voz' : 'Silenciar la voz');
+  if(audioActual) audioActual.muted = silenciado;
+  if(silenciado) try{ speechSynthesis.cancel(); }catch(e){}
+});
+
+/* Audio grabado (p. ej. un monólogo de ElevenLabs): el halo late con su volumen real */
+let ctxAudio = null, analizador = null, datosVoz = null, audioActual = null;
+function volumenAudio(){
+  if(!analizador) return null;
+  analizador.getByteTimeDomainData(datosVoz);
+  let s = 0; for(let i = 0; i < datosVoz.length; i++){ const v = (datosVoz[i] - 128) / 128; s += v * v; }
+  return Math.min(1, Math.sqrt(s / datosVoz.length) * 7);
+}
+function conectaAudio(a){
+  try{
+    ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)(); ctxAudio.resume();
+    if(!analizador){ analizador = ctxAudio.createAnalyser(); analizador.fftSize = 512; analizador.connect(ctxAudio.destination); datosVoz = new Uint8Array(512); }
+    ctxAudio.createMediaElementSource(a).connect(analizador);
+  }catch(e){}
+}
+
+/* ================= LECTOR: una lista de frases que se puede parar y seguir ================= */
+let pulso = 0, ultimaPalabra = -1e9, hablando = false, turno = 0;
+let actual = null;   // {id, cuento, titulo, frases, pos, audio, alAcabar, sugiere}
+const texto = $('texto'), boton = $('hablar');
+function guarda(){ if(actual && actual.cuento){ try{ localStorage.setItem('v2.cuento.' + actual.id, String(actual.pos)); }catch(e){} } }
+function leido(id){ try{ return +(localStorage.getItem('v2.cuento.' + id) || 0); }catch(e){ return 0; } }
+function pintaFrase(f){
+  texto.innerHTML = ''; const sp = [];
+  f.split(' ').forEach(p => { const s = document.createElement('span'); s.textContent = p + ' '; texto.appendChild(s); sp.push(s); });
+  return sp;
+}
+function rotulo(){
+  $('que').textContent = !actual ? '' : actual.cuento ? actual.titulo + ' · ' + Math.round(actual.pos / actual.frases.length * 100) + ' %' : actual.titulo || '';
+}
+function termina(a){
+  hablando = false; boton.textContent = document.body.dataset.vista === 'cuentos' ? 'Elegir cuento' : 'Escúchame';
+  if(a && a.cuento){ try{ localStorage.removeItem('v2.cuento.' + a.id); }catch(e){} }
+  actual = null; rotulo(); a && a.alAcabar && a.alAcabar();
+}
+function sigueAudio(a){
+  const mio = ++turno; hablando = true; boton.textContent = 'Parar'; rotulo();
+  if(!a.el){ a.el = new Audio(a.audio); a.el.crossOrigin = 'anonymous'; conectaAudio(a.el); }
+  a.el.muted = silenciado;
+  const el = a.el, todo = a.frases.join(' '), ini = []; let acc = 0; a.frases.forEach(f => { ini.push(acc); acc += f.length + 1; });
+  let k = -1, sp = [];
+  const paso = () => {
+    if(mio !== turno) return;
+    if(el.duration > 0){
+      const pos = el.currentTime / el.duration * todo.length;
+      let j = ini.length - 1; while(j > 0 && ini[j] > pos) j--;
+      if(j !== k){ k = j; sp = pintaFrase(a.frases[j]); }
+      let c = ini[j]; sp.forEach(s => { if(c <= pos) s.className = 'dicho'; c += s.textContent.length; });
+    }
+    requestAnimationFrame(paso);
+  };
+  el.onended = () => { if(mio === turno) termina(a); };
+  audioActual = el;
+  el.play().then(() => requestAnimationFrame(paso)).catch(() => { a.audio = null; a.el = null; audioActual = null; sigue(); });
+}
+function sigue(){
+  const a = actual;
+  if(a && a.audio) return sigueAudio(a);
+  const mio = ++turno;
+  if(!a || a.pos >= a.frases.length) return termina(a);
+  hablando = true; boton.textContent = 'Parar'; rotulo();
+  const f = a.frases[a.pos], sp = pintaFrase(f);
+  const marca = i => { let acc = 0; sp.forEach(s => { if(acc <= i) s.className = 'dicho'; acc += s.textContent.length; }); };
+  voz.decir(f, i => { if(mio !== turno) return; pulso = 1; ultimaPalabra = performance.now(); marca(i); },
+    () => { if(mio !== turno) return; sp.forEach(s => s.className = 'dicho'); a.pos++; guarda(); setTimeout(() => { if(mio === turno) sigue(); }, 250); });
+}
+function callaTodo(){ voz.parar(); if(audioActual) audioActual.pause(); audioActual = null; turno++; if(typeof IA !== 'undefined' && IA.ctl){ IA.ctl.abort(); IA.ctl = null; } }
+function lee(item){ callaTodo(); $('sugs').innerHTML = ''; ocultaBarra(); actual = item; sigue(); }
+function para(){
+  callaTodo(); hablando = false; guarda(); boton.textContent = actual ? 'Seguir' : 'Escúchame';
+  if(actual && actual.sugiere && !$('sugs').children.length) actual.sugiere();   // al parar, ya se puede preguntar
+}
+const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null,
+  alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
+const vista = () => document.body.dataset.vista;
+function irA(v){
+  callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; texto.innerHTML = ''; rotulo(); cierraHoja();
+  document.body.dataset.vista = v; boton.textContent = 'Escúchame';
+  if(v === 'hablar') lee(monologo());
+  if(v === 'cuentos'){ boton.textContent = 'Elegir cuento'; abreHoja(); }
+}
+boton.addEventListener('click', () => {
+  if(hablando) return para();
+  if(actual){ $('sugs').innerHTML = ''; ocultaBarra(); return sigue(); }
+  if(vista() === 'cuentos') return abreHoja();
+  lee(monologo());
+});
+$('ir-hablar').addEventListener('click', () => irA('hablar'));
+$('ir-cuentos').addEventListener('click', () => irA('cuentos'));
+$('volver').addEventListener('click', () => irA('entrada'));
+
+/* ================= PREGUNTAS Y CUENTOS ================= */
+let CUENTOS = [];
+const oidas = new Set();
+const donde = id => ((P.cuentos || []).find(c => c.id === id) || {}).donde;
+if((P.cuentos || []).length){
+  fetch('cuentos.json').then(r => r.json()).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); $('ir-cuentos').hidden = !CUENTOS.length; });
+}
+function sugiere(nums, cuentos, deIA){
+  const s = $('sugs'); s.innerHTML = ''; muestraBarra();
+  (deIA || []).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => preguntaIA(q); s.appendChild(b); });
+  if(deIA && deIA.length) return;
+  cuentos.forEach(id => { const c = CUENTOS.find(x => x.id === id); if(!c) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lee'; b.textContent = 'Léeme «' + c.titulo + '» · ' + c.min + ' min'; b.onclick = () => leeCuento(id); s.appendChild(b); });
+  let lista = nums.filter(n => !oidas.has(n)); if(!lista.length) lista = PREGUNTAS.map(p => p.n).filter(n => !oidas.has(n)).slice(0, 2);
+  lista.forEach(n => { const p = PREGUNTAS.find(x => x.n === n); if(!p) return;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = p.q; b.onclick = () => responde(n); s.appendChild(b); });
+}
+function responde(n){
+  const p = PREGUNTAS.find(x => x.n === n); oidas.add(n);
+  lee({titulo: p.q, frases: frases(p.r), pos: 0, alAcabar: () => sugiere(p.despues || [], p.cuentos || []), sugiere: () => sugiere(p.despues || [], p.cuentos || [])});
+}
+function leeCuento(id){
+  const c = CUENTOS.find(x => x.id === id); if(!c) return; cierraHoja();
+  const fr = [c.titulo + '.'].concat(frases(c.texto)), pos = Math.min(leido(id), fr.length - 1);
+  const enCuentos = document.body.dataset.vista === 'cuentos';
+  lee({id, cuento: true, titulo: c.titulo, frases: fr, pos, alAcabar: () => enCuentos ? abreHoja() : sugiere(PRIMERAS, []), sugiere: () => { if(!enCuentos) sugiere(PRIMERAS, []); }});
+}
+function pintaCuentos(){
+  $('lista-cuentos').innerHTML = '';
+  CUENTOS.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cuento';
+    const t = document.createElement('b'); t.textContent = c.titulo;
+    const total = frases(c.texto).length + 1, ya = leido(c.id), d = donde(c.id);
+    const s = document.createElement('small'); s.textContent = (d ? d + ' · ' : '') + 'unos ' + c.min + ' min' + (ya ? ' · vas por el ' + Math.round(ya / total * 100) + ' %' : '');
+    b.append(t, s); b.onclick = () => leeCuento(c.id); $('lista-cuentos').appendChild(b);
+  });
+}
+const hoja = $('hoja');
+function cierraHoja(){ hoja.classList.remove('abierta'); hoja.setAttribute('aria-hidden', 'true'); }
+function abreHoja(){ pintaCuentos(); hoja.classList.add('abierta'); hoja.setAttribute('aria-hidden', 'false'); }
+$('abre-cuentos').addEventListener('click', () => { if(hablando) para(); abreHoja(); });
+$('cierra').addEventListener('click', () => { cierraHoja(); if(!actual && document.body.dataset.vista === 'cuentos') irA('entrada'); });
+
+/* ================= IA: la unidad de la estatua (el mismo Worker y las mismas instrucciones que el visor) =================
+   Solo si la pieza trae «unidad» y comun/unidad.js está cargado. Sin IA, no sale la barra. */
+const API = 'https://artmedium-ia.alberto-studio76.workers.dev';
+const IA = {u: null, chat: [], ctl: null, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now())};
+let barraLista = true;   // con IA contesta ella; sin IA, solo las respuestas escritas
+function muestraBarra(){ document.body.classList.toggle('con-barra', barraLista); }
+function ocultaBarra(){ document.body.classList.remove('con-barra'); }
+if(P.unidad && window.AM_UNIDAD){
+  fetch(API + '/unidad?id=' + encodeURIComponent(P.unidad), {cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(u => { IA.u = u; barraLista = true; if($('sugs').children.length) muestraBarra(); })
+    .catch(e => console.warn('Sin IA:', e));
+}
+/* Antes que la IA, las respuestas ya escritas: si la pregunta se parece bastante a una de ellas, se dice esa */
+const VACIAS = new Set('el la los las un una unos unas de del al a y o que qué en con por para es tu tus te me mi se lo le su sus eres has hay como cómo'.split(' '));
+const palabras = t => new Set(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñ0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !VACIAS.has(w)));
+function escrita(q){
+  const a = palabras(q); let mejor = null, nota = 0;
+  PREGUNTAS.forEach(p => { const b = palabras(p.q); let c = 0; a.forEach(w => { if(b.has(w)) c++; });
+    const n = c / Math.max(1, Math.min(a.size, b.size)); if(c && n > nota){ nota = n; mejor = p; } });
+  return nota >= .6 ? mejor : null;
+}
+async function preguntaIA(q){
+  q = String(q).replace(/\s+/g, ' ').trim().slice(0, 300); if(!q) return;
+  const p = escrita(q); if(p) return responde(p.n);
+  if(!IA.u){ lee({titulo: q, frases: frases(P.libre || 'Eso todavía no sé contestártelo. Prueba con una de estas.'), pos: 0, alAcabar: () => sugiere(PRIMERAS, []), sugiere: () => sugiere(PRIMERAS, [])}); return; }
+  if(IA.ctl) IA.ctl.abort();
+  callaTodo(); actual = null; $('sugs').innerHTML = ''; ocultaBarra();
+  $('que').textContent = q; texto.textContent = '…'; hablando = true; boton.textContent = 'Parar';
+  const u = IA.u, ctl = IA.ctl = new AbortController(), mio = turno;
+  const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
+    instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}),
+    input: [...IA.chat, {role: 'user', content: q}]};
+  const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;
+  let resp;
+  try{
+    const r = await fetch(API + '/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo), signal: ctl.signal});
+    resp = await r.text(); if(!r.ok) throw new Error(resp);
+  }catch(e){
+    if(e && e.name === 'AbortError') return;
+    IA.ctl = null; hablando = false; boton.textContent = 'Escúchame'; texto.textContent = 'No he podido responder. Prueba otra vez.'; sugiere(PRIMERAS, []); return;
+  }
+  if(IA.ctl !== ctl || mio !== turno) return; IA.ctl = null;
+  const sep = AM_UNIDAD.separarPreguntas(resp), ver = AM_UNIDAD.textoParaVer(sep.texto).trim();
+  IA.chat.push({role: 'user', content: q}, {role: 'assistant', content: sep.texto});
+  // Por ahora, la respuesta de la IA la dice la voz del móvil (sin audios generados)
+  const fin = () => sugiere(PRIMERAS, [], sep.preguntas);
+  lee({titulo: q, frases: frases(ver || '…'), pos: 0, alAcabar: fin, sugiere: fin});
+}
+$('barra').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q) return; $('q').value = ''; $('enviar').hidden = true; $('micro').hidden = !Reconocedor; preguntaIA(q); });
+$('q').addEventListener('input', () => { const hay = !!$('q').value.trim(); $('enviar').hidden = !hay; $('micro').hidden = hay || !Reconocedor; });
+// Micro: toca para hablar y vuelve a tocar para enviar (si se calla, se envía solo)
+const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(!Reconocedor) $('micro').hidden = true;
+let rec = null, oido = '';
+$('micro').addEventListener('click', () => {
+  if(rec){ try{ rec.stop(); }catch(e){} return; }
+  callaTodo(); hablando = false;
+  oido = ''; rec = new Reconocedor(); rec.lang = 'es-ES'; rec.interimResults = true;
+  $('micro').classList.add('on'); $('q').placeholder = 'Te escucho…';
+  rec.onresult = e => { oido = [...e.results].map(r => r[0].transcript).join(' ').trim(); $('q').value = oido; };
+  rec.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') $('q').placeholder = 'Sin permiso para el micro: escribe'; };
+  rec.onend = () => { rec = null; $('micro').classList.remove('on'); $('q').placeholder = 'Pregúntale lo que quieras'; if(oido){ $('q').value = ''; preguntaIA(oido); } };
+  try{ rec.start(); }catch(e){ rec = null; $('micro').classList.remove('on'); }
+});
+
+/* ================= ESCENA 3D ================= */
+const lienzo = $('c'), escena = $('escena'), halo = $('halo');
+const renderer = new THREE.WebGLRenderer({canvas: lienzo, antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = P.exposicion || 1.6;
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x3a3328, 1.6));
+const clave = new THREE.DirectionalLight(0xfff1dc, 2.6); clave.position.set(2, 3, 3); scene.add(clave);
+const contra = new THREE.DirectionalLight(0x9fd0c0, 1.8); contra.position.set(-3, 2, -2); scene.add(contra);
+const camera = new THREE.PerspectiveCamera(32, 1, .01, 100);
+const controls = new OrbitControls(camera, lienzo);
+controls.enableDamping = true; controls.enablePan = false; controls.minPolarAngle = Math.PI * .28; controls.maxPolarAngle = Math.PI * .58;
+const pivote = new THREE.Group(); scene.add(pivote);
+let alto = 2, ancho = 1, tocado = -1e9, colocada = false;
+controls.addEventListener('start', () => { tocado = performance.now(); });
+function ajusta(){
+  const w = escena.clientWidth, h = escena.clientHeight; if(!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const tg = 2 * Math.tan(camera.fov * Math.PI / 360), d = Math.max(alto / (tg * .9), ancho / (tg * camera.aspect * .92)) + ancho * .3;
+  controls.minDistance = d * .35; controls.maxDistance = d * 1.3;
+  if(!colocada){ camera.position.set(0, alto * .05, d); controls.target.set(0, 0, 0); }
+}
+new ResizeObserver(ajusta).observe(escena);
+fetch(P.archivo).then(async r => {
+  if(!r.ok) throw new Error(r.status);
+  const total = +r.headers.get('Content-Length') || 3e6, lector = r.body.getReader(), trozos = []; let n = 0;
+  for(;;){ const {done, value} = await lector.read(); if(done) break; trozos.push(value); n += value.length; $('carga').textContent = 'Cargando la estatua… ' + Math.min(99, Math.round(n / total * 100)) + ' %'; }
+  const datos = new Uint8Array(n); let o = 0; for(const t of trozos){ datos.set(t, o); o += t.length; }
+  new GLTFLoader().parse(datos.buffer, '', g => {
+    const m = g.scene;
+    if(P.giro) m.rotation.y = P.giro;
+    // Cada modelo viene en su escala (metros, centímetros…): se lleva a 2,6 unidades de alto
+    const t0 = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); m.scale.setScalar(2.6 / Math.max(t0.x, t0.y, t0.z)); m.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(m), tam = caja.getSize(new THREE.Vector3()), centro = caja.getCenter(new THREE.Vector3());
+    m.position.sub(centro); pivote.add(m); alto = tam.y; ancho = Math.max(tam.x, tam.z); ajusta(); colocada = true;
+    $('carga').hidden = true;
+  }, () => { $('carga').textContent = 'No he podido abrir la estatua.'; });
+}).catch(() => { $('carga').textContent = 'No he podido descargar la estatua.'; });
+
+let amp = 0; const t0 = performance.now(); let antes = t0;
+function frame(ahora){
+  const t = (ahora - t0) / 1000, dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora;
+  const libre = quieto ? 0 : Math.min(1, Math.max(0, (ahora - tocado - 4000) / 1500));
+  pivote.rotation.y += ((Math.sin(t * .45) * .32) * libre - pivote.rotation.y) * .04;
+  pulso *= Math.pow(.9, dt * 60);
+  const real = hablando && audioActual ? volumenAudio() : null;
+  const conPalabras = ahora - ultimaPalabra < 900;
+  const objetivo = !hablando ? 0 : real != null ? real : conPalabras ? .06 + .9 * pulso : .3 + .25 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.9));
+  amp += (objetivo - amp) * (real != null ? .35 : .2);
+  halo.style.setProperty('--s', (1 + amp * .16).toFixed(3));
+  halo.style.opacity = (.7 + amp * .3).toFixed(3);
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
