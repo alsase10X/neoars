@@ -556,7 +556,7 @@ function leeCuento(id){
   const cuerpo = frases(c.texto), fr = [c.titulo + '.', ...cuerpo], pos = Math.min(leido(id), fr.length - 1);
   fr.inicios = new Set([0, ...[...cuerpo.inicios].filter(i => i > 0).map(i => i + 1)]);
   const enCuentos = document.body.dataset.vista === 'cuentos';
-  lee({id, cuento: true, titulo: c.titulo, frases: fr, pos, alAcabar: () => enCuentos ? abreHoja() : sugiere(PRIMERAS, []), sugiere: () => { if(!enCuentos) sugiere(PRIMERAS, []); }});
+  lee({id, cuento: true, titulo: c.titulo, frases: fr, pos, alAcabar: () => { IA.oido = {cuento: c, entero: true}; enCuentos ? abreHoja() : sugiere(PRIMERAS, []); }, sugiere: () => { IA.oido = {cuento: c, entero: false}; if(!enCuentos) sugiere(PRIMERAS, []); }});
 }
 function pintaCuentos(){
   $('lista-cuentos').innerHTML = '';
@@ -577,7 +577,7 @@ $('cierra').addEventListener('click', () => { cierraHoja(); if(!actual && docume
 /* ================= IA: la unidad de la estatua (el mismo Worker y las mismas instrucciones que el visor) =================
    Solo si la pieza trae «unidad» y comun/unidad.js está cargado. Sin IA, no sale la barra. */
 const API = 'https://artmedium-ia.alberto-studio76.workers.dev';
-const IA = {u: null, chat: [], ctl: null, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now())};
+const IA = {u: null, chat: [], ctl: null, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()), oido: null};   // oido: el último cuento que ha sonado, para contárselo en el turno siguiente
 let barraLista = true;   // con IA contesta ella; sin IA, solo las respuestas escritas
 // La barra está siempre en la pantalla de hablar: tocarla calla a la estatua y salen las preguntas
 function muestraBarra(){}
@@ -605,9 +605,10 @@ async function preguntaIA(q){
   callaTodo(); actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); ocultaBarra();
   $('que').textContent = q; limpiaTexto(); texto.textContent = '…'; hablando = true; boton.textContent = T.parar;
   const u = IA.u, ctl = IA.ctl = new AbortController(), mio = turno;
+  const dicho = IA.oido ? AM_UNIDAD.AVISO_CUENTO(IA.oido.cuento, IA.oido.entero) + '\n' + q : q; IA.oido = null;
   const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
     instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}) + T.ia,
-    input: [...IA.chat, {role: 'user', content: q}]};
+    input: [...IA.chat, {role: 'user', content: dicho}]};
   const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;
   let resp;
   try{
@@ -619,10 +620,12 @@ async function preguntaIA(q){
   }
   if(IA.ctl !== ctl || mio !== turno) return; IA.ctl = null;
   const sep = AM_UNIDAD.separarPreguntas(resp), ver = AM_UNIDAD.textoParaVer(sep.texto).trim();
-  IA.chat.push({role: 'user', content: q}, {role: 'assistant', content: sep.texto});
+  IA.chat.push({role: 'user', content: dicho}, {role: 'assistant', content: sep.texto});
+  // Si la pieza escribe la marca de uno de los cuentos de esta pantalla, [cuento: id], suena entero después de sus palabras
+  const cuento = AM_UNIDAD.cuentoDe({cuentos: CUENTOS}, sep.texto);
   // Por ahora, la respuesta de la IA la dice la voz del móvil (sin audios generados)
   const fin = () => sugiere(PRIMERAS, [], sep.preguntas);
-  lee({titulo: q, frases: frases(ver || '…'), pos: 0, alAcabar: fin, sugiere: fin});
+  lee({titulo: q, frases: frases(ver || '…'), pos: 0, alAcabar: cuento ? () => leeCuento(cuento.id) : fin, sugiere: fin});
 }
 $('barra').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q) return; document.body.classList.remove('escribiendo'); $('q').blur(); $('q').value = ''; $('enviar').hidden = true; $('micro').hidden = !Reconocedor; preguntaIA(q); });
 $('q').addEventListener('focus', interrumpe);
