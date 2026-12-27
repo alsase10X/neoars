@@ -22,3 +22,9 @@ El modelo 3D es de noe-3d.at (Sketchfab), con licencia CC BY-NC 4.0, que no perm
 
 1. Copiar el GLB aligerado (3 MB, en los archivos del proyecto: `prototipo-3d/bratislava/`) a `v2/modelos/andersen-bratislava.glb`.
 2. Añadir su entrada a `piezas.json`. La de la prueba privada está en los archivos del proyecto, en `andersen-bratislava/artefacto/`.
+
+## Idiomas
+
+La portada lleva un selector («ES · EN») si la pieza tiene traducciones. Los textos de la página están en `UI`, dentro de index.html; para añadir un idioma, otra entrada allí.
+Los de cada estatua van en piezas.json, en `"idiomas": {"en": {…}}`: `monologo.texto`, `preguntas` (por `n`, solo `q` y `r`), `cuentos` (por `id`, p. ej. `donde`), `creditos`, `aviso`, `logo`… Lo que falte queda como en castellano; el audio grabado no pasa a otro idioma (se usa la voz del móvil).
+Los cuentos de cada idioma van en `cuentos.<idioma>.json` (p. ej. cuentos.en.json). La IA contesta en el idioma elegido. Se puede forzar con `&lang=en`.

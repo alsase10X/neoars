@@ -118,66 +118,72 @@ body:not([data-vista=entrada]) #creditos{display:none}
 #luz-enlace{width:100%;margin-top:6px;font:12px Inter,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px}
 #luz-enlace[hidden]{display:none}
 body.luz-abierta #barra,body.luz-abierta #botones,body.luz-abierta #sugs{visibility:hidden}
+#idioma{position:absolute;top:10px;right:12px;z-index:3;display:flex;align-items:center;gap:2px;font:500 13px Inter,system-ui,sans-serif}
+body:not([data-vista=entrada]) #idioma{display:none}
+#idioma button{font:inherit;color:#fff;background:none;border:0;min-width:36px;min-height:36px;padding:0 6px;opacity:.6;cursor:pointer;letter-spacing:.04em}
+#idioma button[aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:4px}
+#idioma span{opacity:.45}
 @media(prefers-reduced-motion:reduce){#halo,#hoja,#escena,h1{transition:none}}
 </style>
 </head>
 <body data-vista="entrada">
-<h1><em>Habla</em> con <span id="nombre"></span></h1>
+<h1><em data-t="t1">Habla</em> <span data-t="t2">con</span> <span id="nombre"></span></h1>
+<div id="idioma" role="group" aria-label="Idioma" data-ta="aria-label:idioma"></div>
 <main id="escena">
 <div id="halo"></div>
-<canvas id="c" aria-label="Estatua en 3D. Arrastra para girarla."></canvas>
-<div id="carga">Cargando la estatua…</div>
-<button id="volver" class="esquina" type="button" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-<button id="menu-btn" class="esquina" type="button" aria-label="Opciones" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<canvas id="c" aria-label="Estatua en 3D. Arrastra para girarla." data-ta="aria-label:lienzo"></canvas>
+<div id="carga" data-t="cargando">Cargando la estatua…</div>
+<button id="volver" class="esquina" type="button" aria-label="Volver al inicio" data-ta="aria-label:volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+<button id="menu-btn" class="esquina" type="button" aria-label="Opciones" data-ta="aria-label:opciones" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
 <div id="menu" hidden>
-<p>Texto</p>
-<div class="seg" id="seg-texto"><button type="button" data-v="sub">Subtítulos</button><button type="button" data-v="parrafo">Párrafo</button></div>
-<p>Voz</p>
-<div class="seg" id="seg-voz"><button type="button" data-v="si">Con voz</button><button type="button" data-v="no">Sin voz</button></div>
-<p>Para preguntar</p>
-<div class="seg" id="seg-ctl"><button type="button" data-v="barra">Barra</button><button type="button" data-v="botones">Botones</button></div>
-<p>Luz de la estatua</p>
-<button type="button" class="mas" id="abre-luz">Ajustar la luz</button>
+<p data-t="mTexto">Texto</p>
+<div class="seg" id="seg-texto"><button type="button" data-v="sub" data-t="sub">Subtítulos</button><button type="button" data-v="parrafo" data-t="parr">Párrafo</button></div>
+<p data-t="mVoz">Voz</p>
+<div class="seg" id="seg-voz"><button type="button" data-v="si" data-t="conVoz">Con voz</button><button type="button" data-v="no" data-t="sinVoz">Sin voz</button></div>
+<p data-t="mPreg">Para preguntar</p>
+<div class="seg" id="seg-ctl"><button type="button" data-v="barra" data-t="barra">Barra</button><button type="button" data-v="botones" data-t="botones">Botones</button></div>
+<p data-t="mLuz">Luz de la estatua</p>
+<button type="button" class="mas" id="abre-luz" data-t="ajLuz">Ajustar la luz</button>
 </div>
-<button id="sonido" class="esquina" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+<button id="sonido" class="esquina" type="button" aria-label="Silenciar la voz" data-ta="aria-label:silenciar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </main>
 <section id="entrada" class="zona-entrada">
 <p id="lema" role="note"></p>
 <div class="botones">
-<button id="ir-hablar" type="button">Habla conmigo</button>
-<button id="ir-cuentos" type="button" hidden>Cuéntame un cuento</button>
+<button id="ir-hablar" type="button" data-t="hablaConmigo">Habla conmigo</button>
+<button id="ir-cuentos" type="button" hidden data-t="cuentame">Cuéntame un cuento</button>
 </div>
 <img id="logo" alt="" hidden>
 </section>
 <div id="zona">
 <section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div></section>
-<div id="sugs" aria-label="Preguntas sugeridas"></div>
+<div id="sugs" aria-label="Preguntas sugeridas" data-ta="aria-label:sugs"></div>
 </div>
 <form id="barra" autocomplete="off">
-<input id="q" type="text" maxlength="300" placeholder="Pregúntale lo que quieras" aria-label="Tu pregunta">
-<button id="enviar" type="submit" aria-label="Enviar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
-<button id="micro" type="button" aria-label="Hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<input id="q" type="text" maxlength="300" placeholder="Pregúntale lo que quieras" aria-label="Tu pregunta" data-ta="placeholder:pregunta;aria-label:tuPregunta">
+<button id="enviar" type="submit" aria-label="Enviar" data-ta="aria-label:enviar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+<button id="micro" type="button" aria-label="Hablar" data-ta="aria-label:hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 </form>
 <div id="botones">
-<button id="b-teclado" class="red" type="button" aria-label="Escribir la pregunta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
-<button id="b-micro" type="button" aria-label="Hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-<button id="b-sonido" class="red" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+<button id="b-teclado" class="red" type="button" aria-label="Escribir la pregunta" data-ta="aria-label:escribir"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
+<button id="b-micro" type="button" aria-label="Hablar" data-ta="aria-label:hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button id="b-sonido" class="red" type="button" aria-label="Silenciar la voz" data-ta="aria-label:silenciar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </div>
 <div id="pie">
-<button id="hablar" type="button">Escúchame</button>
-<button id="abre-cuentos" type="button">Otros cuentos</button>
+<button id="hablar" type="button" data-t="escuchame">Escúchame</button>
+<button id="abre-cuentos" type="button" data-t="otros">Otros cuentos</button>
 </div>
 <p id="creditos"></p>
-<section id="luz" hidden aria-label="Luz de la estatua">
-<div class="cab"><b>Luz</b><button type="button" id="luz-copia">Copiar enlace</button><button type="button" id="luz-cierra">Listo</button></div>
+<section id="luz" hidden aria-label="Luz de la estatua" data-ta="aria-label:mLuz">
+<div class="cab"><b data-t="luz">Luz</b><button type="button" id="luz-copia" data-t="copiar">Copiar enlace</button><button type="button" id="luz-cierra" data-t="listo">Listo</button></div>
 <div class="pre" id="luz-pre"></div>
 <div id="luz-barras"></div>
-<input id="luz-enlace" readonly hidden aria-label="Enlace con esta luz">
+<input id="luz-enlace" readonly hidden aria-label="Enlace con esta luz" data-ta="aria-label:enlaceLuz">
 </section>
 
-<aside id="hoja" aria-label="Cuentos" aria-hidden="true">
-<button id="cierra" type="button">Cerrar</button>
-<h2>Sus cuentos</h2>
+<aside id="hoja" aria-label="Cuentos" data-ta="aria-label:cuentosAria" aria-hidden="true">
+<button id="cierra" type="button" data-t="cerrar">Cerrar</button>
+<h2 data-t="susCuentos">Sus cuentos</h2>
 <div id="lista-cuentos"></div>
 </aside>
 
@@ -199,11 +205,69 @@ const frases = t => { const out = []; out.inicios = new Set();
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const texto2 = s => String(s ?? '');
 
+/* ================= IDIOMAS =================
+   Textos de la página en UI; los de cada estatua, en piezas.json → "idiomas": {"en": {…}} (lo que falte se queda como en castellano,
+   salvo el audio grabado, que solo vale para su idioma) y los cuentos en cuentos.<idioma>.json. Para añadir un idioma: otra entrada en UI. */
+const UI = {
+  es: {nombreIdioma: 'ES', habla: 'es-ES', t1: 'Habla', t2: 'con', titulo: 'Habla con ', idioma: 'Idioma', lienzo: 'Estatua en 3D. Arrastra para girarla.',
+    cargando: 'Cargando la estatua…', volver: 'Volver al inicio', opciones: 'Opciones', mTexto: 'Texto', sub: 'Subtítulos', parr: 'Párrafo',
+    mVoz: 'Voz', conVoz: 'Con voz', sinVoz: 'Sin voz', mPreg: 'Para preguntar', barra: 'Barra', botones: 'Botones', mLuz: 'Luz de la estatua',
+    ajLuz: 'Ajustar la luz', silenciar: 'Silenciar la voz', activar: 'Activar la voz', hablaConmigo: 'Habla conmigo', cuentame: 'Cuéntame un cuento',
+    sugs: 'Preguntas sugeridas', pregunta: 'Pregúntale lo que quieras', tuPregunta: 'Tu pregunta', enviar: 'Enviar', hablar: 'Hablar',
+    escribir: 'Escribir la pregunta', escuchame: 'Escúchame', otros: 'Otros cuentos', luz: 'Luz', copiar: 'Copiar enlace', copiado: 'Copiado',
+    listo: 'Listo', enlaceLuz: 'Enlace con esta luz', cuentosAria: 'Cuentos', cerrar: 'Cerrar', susCuentos: 'Sus cuentos', elegir: 'Elegir cuento',
+    seguir: 'Seguir', parar: 'Parar', leeme: (t, m) => 'Léeme «' + t + '» · ' + m + ' min', unos: m => 'unos ' + m + ' min', vasPor: p => ' · vas por el ' + p + ' %',
+    libre: 'Eso todavía no sé contestártelo. Prueba con una de estas.', errorIA: 'No he podido responder. Prueba otra vez.',
+    teEscucho: 'Te escucho…', teEscuchoAria: 'Te escucho. Toca para enviar', sinPermiso: 'Sin permiso para el micro: escribe',
+    noAbre: 'No he podido abrir la estatua.', noBaja: 'No he podido descargar la estatua.', aviso: 'Recreación con inteligencia artificial',
+    barrasLuz: ['Dirección', 'Altura', 'Luz principal', 'Tono', 'Contraluz', 'Contraluz frío', 'Relleno'], lucesNombres: ['La de antes', 'Lateral', 'Suave', 'Dramática'],
+    vacias: 'el la los las un una unos unas de del al a y o que qué en con por para es tu tus te me mi se lo le su sus eres has hay como cómo', ia: ''},
+  en: {nombreIdioma: 'EN', habla: 'en-GB', t1: 'Talk', t2: 'to', titulo: 'Talk to ', idioma: 'Language', lienzo: '3D statue. Drag to turn it.',
+    cargando: 'Loading the statue…', volver: 'Back to the start', opciones: 'Options', mTexto: 'Text', sub: 'Subtitles', parr: 'Paragraph',
+    mVoz: 'Voice', conVoz: 'Voice on', sinVoz: 'Voice off', mPreg: 'To ask', barra: 'Bar', botones: 'Buttons', mLuz: 'Statue lighting',
+    ajLuz: 'Adjust the light', silenciar: 'Mute the voice', activar: 'Turn the voice on', hablaConmigo: 'Talk to me', cuentame: 'Tell me a story',
+    sugs: 'Suggested questions', pregunta: 'Ask me anything', tuPregunta: 'Your question', enviar: 'Send', hablar: 'Speak',
+    escribir: 'Type your question', escuchame: 'Listen to me', otros: 'More stories', luz: 'Light', copiar: 'Copy link', copiado: 'Copied',
+    listo: 'Done', enlaceLuz: 'Link with this lighting', cuentosAria: 'Stories', cerrar: 'Close', susCuentos: 'His stories', elegir: 'Choose a story',
+    seguir: 'Continue', parar: 'Stop', leeme: (t, m) => 'Read me “' + t + '” · ' + m + ' min', unos: m => 'about ' + m + ' min', vasPor: p => ' · ' + p + ' % read',
+    libre: "I can't answer that one yet. Try one of these.", errorIA: "I couldn't answer. Please try again.",
+    teEscucho: 'Listening…', teEscuchoAria: 'Listening. Tap to send', sinPermiso: 'No microphone permission: type instead',
+    noAbre: "I couldn't open the statue.", noBaja: "I couldn't download the statue.", aviso: 'Recreated with artificial intelligence',
+    barrasLuz: ['Direction', 'Height', 'Key light', 'Warmth', 'Backlight', 'Cool backlight', 'Fill'], lucesNombres: ['Original', 'Side', 'Soft', 'Dramatic'],
+    vacias: 'the a an of to in on at and or is are was were be you your yours me my i it its that this what how why who whom did do does with for about from have has had there',
+    ia: '\n\nIDIOMA: el visitante usa la versión en inglés. Contesta SIEMPRE en inglés, también las preguntas sugeridas, aunque estas instrucciones estén en castellano.'}
+};
 const PIEZAS = await fetch('piezas.json').then(r => r.json());
 const pedida = new URLSearchParams(location.search).get('pieza');
-const P = PIEZAS.find(p => p.id === pedida) || PIEZAS[0];
+const P0 = PIEZAS.find(p => p.id === pedida) || PIEZAS[0];
+const IDIOMAS = ['es', ...Object.keys(P0.idiomas || {})].filter(l => UI[l]);
+let L = new URLSearchParams(location.search).get('lang');
+try{ if(!L) L = localStorage.getItem('v2.idioma'); }catch(e){}
+if(!L) L = (navigator.language || 'es').slice(0, 2).toLowerCase();
+if(!IDIOMAS.includes(L)) L = 'es';
+const T = UI[L];
+document.documentElement.lang = L;
+function mezclaIdioma(p, l){
+  const o = (p.idiomas || {})[l]; if(!o) return p;
+  const r = {...p, ...o};
+  r.monologo = {...p.monologo, audio: null, ...(o.monologo || {})};
+  r.preguntas = (p.preguntas || []).map(q => ({...q, ...((o.preguntas || []).find(x => x.n === q.n) || {})}));
+  r.cuentos = (p.cuentos || []).map(c => ({...c, ...((o.cuentos || []).find(x => x.id === c.id) || {})}));
+  return r;
+}
+const P = mezclaIdioma(P0, L);
+const CLAVE_CUENTO = 'v2.cuento.' + (L === 'es' ? '' : L + '.');   // por dónde va cada cuento, aparte en cada idioma
+document.querySelectorAll('[data-t]').forEach(e => { const v = T[e.dataset.t]; if(typeof v === 'string') e.textContent = v; });
+document.querySelectorAll('[data-ta]').forEach(e => e.dataset.ta.split(';').forEach(par => { const [a, k] = par.split(':'); if(typeof T[k] === 'string') e.setAttribute(a, T[k]); }));
+if(IDIOMAS.length > 1) IDIOMAS.forEach((l, i) => {
+  if(i) { const sep = document.createElement('span'); sep.textContent = '·'; sep.setAttribute('aria-hidden', 'true'); $('idioma').appendChild(sep); }
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = UI[l].nombreIdioma; b.lang = l;
+  b.setAttribute('aria-pressed', String(l === L)); b.setAttribute('aria-label', {es: 'Español', en: 'English'}[l] || UI[l].nombreIdioma);
+  b.onclick = () => { if(l === L) return; try{ localStorage.setItem('v2.idioma', l); }catch(e){} const u = new URL(location.href); u.searchParams.set('lang', l); location.replace(u.toString()); };
+  $('idioma').appendChild(b);
+});
 const PREGUNTAS = P.preguntas || [], PRIMERAS = P.primeras || PREGUNTAS.slice(0, 3).map(p => p.n);
-$('nombre').textContent = P.nombre || P.corto; $('lema').textContent = P.aviso || 'Recreación con inteligencia artificial'; document.title = 'Habla con ' + P.corto;
+$('nombre').textContent = P.nombre || P.corto; $('lema').textContent = P.aviso || T.aviso; document.title = T.titulo + P.corto;
 // Logo opcional en la portada (p. ej. de la institución que acoge la estatua): "logo": {"src": "…png", "alt": "…"}
 if(P.logo && P.logo.src){ $('logo').src = P.logo.src; $('logo').alt = P.logo.alt || ''; $('logo').hidden = false; }
 if(P.halo) document.documentElement.style.setProperty('--halo', P.halo);
@@ -220,8 +284,8 @@ $('creditos').innerHTML = '';
 const VOZ_MOVIL = {
   decir(frase, alPalabra, alFin){
     if(silenciado || !('speechSynthesis' in window)){ this._t = setTimeout(alFin, 900 + frase.length * 55); return; }
-    const u = new SpeechSynthesisUtterance(frase); u.lang = 'es-ES'; u.rate = .95;
-    const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.startsWith('es')); if(v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(frase); u.lang = T.habla; u.rate = .95;
+    const vs = speechSynthesis.getVoices(), v = vs.find(x => x.lang === T.habla) || vs.find(x => x.lang && x.lang.startsWith(L)); if(v) u.voice = v;
     u.onboundary = e => alPalabra(e.charIndex); u.onend = alFin; u.onerror = alFin;
     speechSynthesis.speak(u);
   },
@@ -248,7 +312,7 @@ $('seg-texto').addEventListener('click', e => { const b = e.target.closest('butt
 $('seg-voz').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if((b.dataset.v === 'no') !== silenciado) $('sonido').click(); marcaMenu(); });
 $('sonido').addEventListener('click', () => {
   silenciado = !silenciado; $('sonido').setAttribute('aria-pressed', String(silenciado)); marcaMenu();
-  $('sonido').setAttribute('aria-label', silenciado ? 'Activar la voz' : 'Silenciar la voz');
+  $('sonido').setAttribute('aria-label', silenciado ? T.activar : T.silenciar);
   $('b-sonido').setAttribute('aria-pressed', String(silenciado)); $('b-sonido').setAttribute('aria-label', $('sonido').getAttribute('aria-label'));
   if(audioActual) audioActual.muted = silenciado;
   if(silenciado) try{ speechSynthesis.cancel(); }catch(e){}
@@ -274,8 +338,8 @@ function conectaAudio(a){
 let pulso = 0, ultimaPalabra = -1e9, hablando = false, turno = 0;
 let actual = null;   // {id, cuento, titulo, frases, pos, audio, alAcabar, sugiere}
 const texto = $('texto'), boton = $('hablar');
-function guarda(){ if(actual && actual.cuento){ try{ localStorage.setItem('v2.cuento.' + actual.id, String(actual.pos)); }catch(e){} } }
-function leido(id){ try{ return +(localStorage.getItem('v2.cuento.' + id) || 0); }catch(e){ return 0; } }
+function guarda(){ if(actual && actual.cuento){ try{ localStorage.setItem(CLAVE_CUENTO + actual.id, String(actual.pos)); }catch(e){} } }
+function leido(id){ try{ return +(localStorage.getItem(CLAVE_CUENTO + id) || 0); }catch(e){ return 0; } }
 const LARGO_SUB = 58;   // caracteres por subtítulo (dos líneas en un móvil)
 /* Secciones del modo párrafo. Avanzan solas con la voz; si la persona desliza para releer, no se la devuelve a la fuerza
    hasta que vuelve a la última o pasan 8 s sin tocar */
@@ -326,12 +390,12 @@ function rotulo(){
   $('que').textContent = !actual ? '' : actual.cuento ? actual.titulo + ' · ' + Math.round(actual.pos / actual.frases.length * 100) + ' %' : actual.titulo || '';
 }
 function termina(a){
-  hablando = false; boton.textContent = document.body.dataset.vista === 'cuentos' ? 'Elegir cuento' : 'Escúchame';
-  if(a && a.cuento){ try{ localStorage.removeItem('v2.cuento.' + a.id); }catch(e){} }
+  hablando = false; boton.textContent = document.body.dataset.vista === 'cuentos' ? T.elegir : T.escuchame;
+  if(a && a.cuento){ try{ localStorage.removeItem(CLAVE_CUENTO + a.id); }catch(e){} }
   actual = null; rotulo(); a && a.alAcabar && a.alAcabar();
 }
 function sigueAudio(a){
-  const mio = ++turno; hablando = true; boton.textContent = 'Parar'; rotulo();
+  const mio = ++turno; hablando = true; boton.textContent = T.parar; rotulo();
   if(!a.el){ a.el = new Audio(a.audio); a.el.crossOrigin = 'anonymous'; conectaAudio(a.el); }
   a.el.muted = silenciado;
   const el = a.el, todo = a.frases.join(' '), ini = []; let acc = 0; a.frases.forEach(f => { ini.push(acc); acc += f.length + 1; });
@@ -355,7 +419,7 @@ function sigue(){
   if(a && a.audio) return sigueAudio(a);
   const mio = ++turno;
   if(!a || a.pos >= a.frases.length) return termina(a);
-  hablando = true; boton.textContent = 'Parar'; rotulo();
+  hablando = true; boton.textContent = T.parar; rotulo();
   const f = a.frases[a.pos], sub = pintaFrase(f, (a.frases.inicios || new Set()).has(a.pos) && texto.children.length > 0), t0 = performance.now(); let avisos = false;
   sub.en(0);
   // Si la voz no avisa de cada palabra, el subtítulo avanza a ritmo estimado (unos 14 caracteres por segundo)
@@ -366,7 +430,7 @@ function sigue(){
 function callaTodo(){ voz.parar(); if(audioActual) audioActual.pause(); audioActual = null; turno++; if(typeof IA !== 'undefined' && IA.ctl){ IA.ctl.abort(); IA.ctl = null; } }
 function lee(item){ callaTodo(); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); libreHasta = 0; ocultaBarra(); actual = item; sigue(); }
 function para(){
-  callaTodo(); hablando = false; guarda(); boton.textContent = actual ? 'Seguir' : 'Escúchame';
+  callaTodo(); hablando = false; guarda(); boton.textContent = actual ? T.seguir : T.escuchame;
   if(actual && actual.sugiere && !$('sugs').children.length) actual.sugiere();   // al parar, ya se puede preguntar
 }
 const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null,
@@ -375,9 +439,9 @@ const vista = () => document.body.dataset.vista;
 function irA(v){
   $('luz').hidden = true; document.body.classList.remove('luz-abierta');
   callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); rotulo(); cierraHoja(); document.body.classList.remove('escribiendo');
-  document.body.dataset.vista = v; boton.textContent = 'Escúchame';
+  document.body.dataset.vista = v; boton.textContent = T.escuchame;
   if(v === 'hablar') lee(monologo());
-  if(v === 'cuentos'){ boton.textContent = 'Elegir cuento'; abreHoja(); }
+  if(v === 'cuentos'){ boton.textContent = T.elegir; abreHoja(); }
 }
 boton.addEventListener('click', () => {
   if(hablando) return para();
@@ -394,7 +458,7 @@ let CUENTOS = [];
 const oidas = new Set();
 const donde = id => ((P.cuentos || []).find(c => c.id === id) || {}).donde;
 if((P.cuentos || []).length){
-  fetch('cuentos.json').then(r => r.json()).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); $('ir-cuentos').hidden = !CUENTOS.length; });
+  fetch(L === 'es' ? 'cuentos.json' : 'cuentos.' + L + '.json').then(r => r.ok ? r.json() : []).catch(() => []).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); $('ir-cuentos').hidden = !CUENTOS.length; });
 }
 function sugiere(nums, cuentos, deIA){
   const s = $('sugs'); s.innerHTML = ''; muestraBarra();
@@ -404,7 +468,7 @@ function sugiere(nums, cuentos, deIA){
   (deIA || []).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => preguntaIA(q); s.appendChild(b); });
   if(deIA && deIA.length) return;
   cuentos.forEach(id => { const c = CUENTOS.find(x => x.id === id); if(!c) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lee'; b.textContent = 'Léeme «' + c.titulo + '» · ' + c.min + ' min'; b.onclick = () => leeCuento(id); s.appendChild(b); });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lee'; b.textContent = T.leeme(c.titulo, c.min); b.onclick = () => leeCuento(id); s.appendChild(b); });
   let lista = nums.filter(n => !oidas.has(n)); if(!lista.length) lista = PREGUNTAS.map(p => p.n).filter(n => !oidas.has(n)).slice(0, 2);
   lista.forEach(n => { const p = PREGUNTAS.find(x => x.n === n); if(!p) return;
     const b = document.createElement('button'); b.type = 'button'; b.textContent = p.q; b.onclick = () => responde(n); s.appendChild(b); });
@@ -426,7 +490,7 @@ function pintaCuentos(){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'cuento';
     const t = document.createElement('b'); t.textContent = c.titulo;
     const total = frases(c.texto).length + 1, ya = leido(c.id), d = donde(c.id);
-    const s = document.createElement('small'); s.textContent = (d ? d + ' · ' : '') + 'unos ' + c.min + ' min' + (ya ? ' · vas por el ' + Math.round(ya / total * 100) + ' %' : '');
+    const s = document.createElement('small'); s.textContent = (d ? d + ' · ' : '') + T.unos(c.min) + (ya ? T.vasPor(Math.round(ya / total * 100)) : '');
     b.append(t, s); b.onclick = () => leeCuento(c.id); $('lista-cuentos').appendChild(b);
   });
 }
@@ -451,7 +515,7 @@ if(P.unidad && window.AM_UNIDAD){
     .catch(e => console.warn('Sin IA:', e));
 }
 /* Antes que la IA, las respuestas ya escritas: si la pregunta se parece bastante a una de ellas, se dice esa */
-const VACIAS = new Set('el la los las un una unos unas de del al a y o que qué en con por para es tu tus te me mi se lo le su sus eres has hay como cómo'.split(' '));
+const VACIAS = new Set(T.vacias.split(' '));
 const palabras = t => new Set(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñ0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !VACIAS.has(w)));
 function escrita(q){
   const a = palabras(q); let mejor = null, nota = 0;
@@ -462,13 +526,13 @@ function escrita(q){
 async function preguntaIA(q){
   q = String(q).replace(/\s+/g, ' ').trim().slice(0, 300); if(!q) return;
   const p = escrita(q); if(p) return responde(p.n);
-  if(!IA.u){ lee({titulo: q, frases: frases(P.libre || 'Eso todavía no sé contestártelo. Prueba con una de estas.'), pos: 0, alAcabar: () => sugiere(PRIMERAS, []), sugiere: () => sugiere(PRIMERAS, [])}); return; }
+  if(!IA.u){ lee({titulo: q, frases: frases(P.libre || T.libre), pos: 0, alAcabar: () => sugiere(PRIMERAS, []), sugiere: () => sugiere(PRIMERAS, [])}); return; }
   if(IA.ctl) IA.ctl.abort();
   callaTodo(); actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); ocultaBarra();
-  $('que').textContent = q; limpiaTexto(); texto.textContent = '…'; hablando = true; boton.textContent = 'Parar';
+  $('que').textContent = q; limpiaTexto(); texto.textContent = '…'; hablando = true; boton.textContent = T.parar;
   const u = IA.u, ctl = IA.ctl = new AbortController(), mio = turno;
   const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
-    instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}),
+    instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}) + T.ia,
     input: [...IA.chat, {role: 'user', content: q}]};
   const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;
   let resp;
@@ -477,7 +541,7 @@ async function preguntaIA(q){
     resp = await r.text(); if(!r.ok) throw new Error(resp);
   }catch(e){
     if(e && e.name === 'AbortError') return;
-    IA.ctl = null; hablando = false; boton.textContent = 'Escúchame'; limpiaTexto(); texto.textContent = 'No he podido responder. Prueba otra vez.'; sugiere(PRIMERAS, []); return;
+    IA.ctl = null; hablando = false; boton.textContent = T.escuchame; limpiaTexto(); texto.textContent = T.errorIA; sugiere(PRIMERAS, []); return;
   }
   if(IA.ctl !== ctl || mio !== turno) return; IA.ctl = null;
   const sep = AM_UNIDAD.separarPreguntas(resp), ver = AM_UNIDAD.textoParaVer(sep.texto).trim();
@@ -494,7 +558,7 @@ $('q').addEventListener('input', () => { const hay = !!$('q').value.trim(); $('e
 const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
 if(!Reconocedor) $('micro').hidden = true;
 let rec = null, oido = '';
-function marcaMicro(on){ $('micro').classList.toggle('on', on); $('b-micro').classList.toggle('on', on); $('b-micro').setAttribute('aria-label', on ? 'Te escucho. Toca para enviar' : 'Hablar'); }
+function marcaMicro(on){ $('micro').classList.toggle('on', on); $('b-micro').classList.toggle('on', on); $('b-micro').setAttribute('aria-label', on ? T.teEscuchoAria : T.hablar); }
 // Tres botones: escribir abre la barra; el micro grande hace lo mismo que el de la barra; la voz, lo mismo que el altavoz de arriba
 const escribe = () => { interrumpe(); document.body.classList.add('escribiendo'); $('q').focus(); };
 $('b-teclado').addEventListener('click', escribe);
@@ -504,11 +568,11 @@ $('q').addEventListener('blur', () => setTimeout(() => { if(!$('q').value.trim()
 $('micro').addEventListener('click', () => {
   if(rec){ try{ rec.stop(); }catch(e){} return; }
   interrumpe(); callaTodo(); hablando = false;
-  oido = ''; rec = new Reconocedor(); rec.lang = 'es-ES'; rec.interimResults = true;
-  marcaMicro(true); $('q').placeholder = 'Te escucho…';
+  oido = ''; rec = new Reconocedor(); rec.lang = T.habla; rec.interimResults = true;
+  marcaMicro(true); $('q').placeholder = T.teEscucho;
   rec.onresult = e => { oido = [...e.results].map(r => r[0].transcript).join(' ').trim(); $('q').value = oido; };
-  rec.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') $('q').placeholder = 'Sin permiso para el micro: escribe'; };
-  rec.onend = () => { rec = null; marcaMicro(false); $('q').placeholder = 'Pregúntale lo que quieras'; if(oido){ $('q').value = ''; preguntaIA(oido); } };
+  rec.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') $('q').placeholder = T.sinPermiso; };
+  rec.onend = () => { rec = null; marcaMicro(false); $('q').placeholder = T.pregunta; if(oido){ $('q').value = ''; preguntaIA(oido); } };
   try{ rec.start(); }catch(e){ rec = null; marcaMicro(false); }
 });
 
@@ -554,13 +618,13 @@ function aplicaLuz(){
 aplicaLuz();
 function pintaLuz(){
   const pre = $('luz-pre'); pre.innerHTML = '';
-  Object.entries(LUCES).forEach(([n, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n === 'Actual' ? 'La de antes' : n;
+  Object.entries(LUCES).forEach(([n, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = T.lucesNombres[Object.keys(LUCES).indexOf(n)] || n;
     b.setAttribute('aria-pressed', String(BARRAS_LUZ.every(x => Math.abs(v[x.k] - luz[x.k]) < 1e-6)));
     b.onclick = () => { luz = {...v}; guardaLuz(); pintaLuz(); }; pre.appendChild(b); });
   const caja = $('luz-barras');
   if(!caja.children.length) BARRAS_LUZ.forEach(x => {
     const l = document.createElement('label'), t = document.createElement('span'), i = document.createElement('input'), o = document.createElement('output');
-    t.textContent = x.t; i.type = 'range'; i.min = x.min; i.max = x.max; i.step = x.paso; i.dataset.k = x.k;
+    t.textContent = T.barrasLuz[BARRAS_LUZ.indexOf(x)] || x.t; i.type = 'range'; i.min = x.min; i.max = x.max; i.step = x.paso; i.dataset.k = x.k;
     i.oninput = () => { luz[x.k] = +i.value; guardaLuz(); o.textContent = +(+i.value).toFixed(2) + (x.u || '');
       $('luz-pre').querySelectorAll('button').forEach((b, n) => { const v = Object.values(LUCES)[n]; b.setAttribute('aria-pressed', String(BARRAS_LUZ.every(y => Math.abs(v[y.k] - luz[y.k]) < 1e-6))); }); };
     l.append(t, i, o); caja.appendChild(l); });
@@ -572,7 +636,7 @@ $('abre-luz').addEventListener('click', () => { $('menu').hidden = true; $('menu
 $('luz-cierra').addEventListener('click', () => { $('luz').hidden = true; document.body.classList.remove('luz-abierta'); });
 $('luz-copia').addEventListener('click', async () => {
   const e = enlaceLuz();
-  try{ await navigator.clipboard.writeText(e); $('luz-copia').textContent = 'Copiado'; setTimeout(() => { $('luz-copia').textContent = 'Copiar enlace'; }, 1600); }
+  try{ await navigator.clipboard.writeText(e); $('luz-copia').textContent = T.copiado; setTimeout(() => { $('luz-copia').textContent = T.copiar; }, 1600); }
   catch(err){ const c = $('luz-enlace'); c.value = e; c.hidden = false; c.select(); }
 });
 const camera = new THREE.PerspectiveCamera(32, 1, .01, 100);
@@ -592,7 +656,7 @@ new ResizeObserver(ajusta).observe(escena);
 fetch(P.archivo).then(async r => {
   if(!r.ok) throw new Error(r.status);
   const total = +r.headers.get('Content-Length') || 3e6, lector = r.body.getReader(), trozos = []; let n = 0;
-  for(;;){ const {done, value} = await lector.read(); if(done) break; trozos.push(value); n += value.length; $('carga').textContent = 'Cargando la estatua… ' + Math.min(99, Math.round(n / total * 100)) + ' %'; }
+  for(;;){ const {done, value} = await lector.read(); if(done) break; trozos.push(value); n += value.length; $('carga').textContent = T.cargando + ' ' + Math.min(99, Math.round(n / total * 100)) + ' %'; }
   const datos = new Uint8Array(n); let o = 0; for(const t of trozos){ datos.set(t, o); o += t.length; }
   new GLTFLoader().parse(datos.buffer, '', g => {
     const m = g.scene;
@@ -602,8 +666,8 @@ fetch(P.archivo).then(async r => {
     const caja = new THREE.Box3().setFromObject(m), tam = caja.getSize(new THREE.Vector3()), centro = caja.getCenter(new THREE.Vector3());
     m.position.sub(centro); pivote.add(m); alto = tam.y; ancho = Math.max(tam.x, tam.z); ajusta(); colocada = true;
     $('carga').hidden = true;
-  }, () => { $('carga').textContent = 'No he podido abrir la estatua.'; });
-}).catch(() => { $('carga').textContent = 'No he podido descargar la estatua.'; });
+  }, () => { $('carga').textContent = T.noAbre; });
+}).catch(() => { $('carga').textContent = T.noBaja; });
 
 let amp = 0; const t0 = performance.now(); let antes = t0;
 function frame(ahora){

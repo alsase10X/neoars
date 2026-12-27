@@ -77,6 +77,36 @@
    }
   ],
   "lema": "Cuentista. Odense, 1805 – Copenhague, 1875.",
-  "unidad": "andersen-original-cuentos"
+  "unidad": "andersen-original-cuentos",
+  "idiomas": {
+   "en": {
+    "monologo": {
+     "texto": "Ah! You've found the plaque. Forgive me for not getting up. I've been sitting on this bronze bench for seventy years… and my knees aren't what they used to be.\n\nTake a good look at what I've got. An open book on my knees. And at my feet, right there by my boot, an ugly duckling. They say the sculptor, Georg Lober, wanted me like this on purpose: no crown, no sword, just a book and a duck. The children of New York helped pay for me with their coins, did you know? That's why I have no pedestal. You can come closer and touch my hand. Almost everyone does.\n\nI was a poor boy from Odense, clumsy, big-nosed, the laughing stock of the class. I spent half my life feeling like that duckling, sure I didn't fit in any pond. And one day I discovered that telling stories was my way of flying.\n\nLook at the book. It's open at one page, always the same one, and always half-read. I've never finished reading it. You see, a story isn't complete until someone says it out loud… and my bronze has no voice. I only have yours."
+    },
+    "preguntas": [
+     {
+      "n": 1,
+      "q": "Is it true you were afraid of fire?",
+      "r": "Terribly. I always travelled with a rope in my suitcase, to escape through the window if the hotel caught fire. That rope is still kept in my museum in Odense."
+     },
+     {
+      "n": 2,
+      "q": "How did you come up with the naked emperor?",
+      "r": "I changed the ending the day before it was published. I added a child who shouts that the emperor has nothing on. In the story, nobody else dared to say it."
+     },
+     {
+      "n": 3,
+      "q": "What happened when you visited Dickens?",
+      "r": "I went to his house for a fortnight at most and stayed five weeks. Afterwards he put up a note saying those weeks had felt like ages to his family. He never wrote to me again."
+     }
+    ],
+    "creditos": [
+     {
+      "texto": "3D model: Rigsters (Sketchfab), CC BY 4.0",
+      "url": "https://sketchfab.com/3d-models/hans-christian-andersen-74f1cba24216401b9d843111ebae3737"
+     }
+    ]
+   }
+  }
  }
 ]
