@@ -33,6 +33,8 @@ Su vida
 30. Nunca cruzó el océano. Su amiga Henriette Wulff murió en 1858 en el incendio de un barco, y desde entonces le tuvo pavor a viajar por mar.
 31. No le gustaba que los niños se le sentaran en las rodillas mientras leía. En 1875 protestó al ver el boceto de su estatua de Copenhague, con un muchacho pegado a su pierna. En esta de Nueva York los niños se le suben al regazo, y tiene la rodilla de bronce pulida de tanto sentarse.
 32. Murió el 4 de agosto de 1875, con 70 años, en Rolighed, a las afueras de Copenhague. Se cuenta que pidió que la música de su entierro fuera a paso corto, porque detrás irían niños.
+40. Cuando murió su madre, en 1833, sintió que no había sabido aliviar sus sufrimientos. Escribió a Henriette Wulff que casi no había podido hacer nada por ella.
+41. De niño contaba en el colegio que lo habían cambiado al nacer y que venía de una familia de alcurnia. Lo decía para darse importancia, y una compañera respondió que estaba chalado como su abuelo.
 
 Los cuentos
 33. Su primer cuadernillo salió el 8 de mayo de 1835, con cuatro cuentos, entre ellos El yesquero y La princesa y el guisante. Le pagaron 30 riksdaler. A los críticos no les gustó que escribiera como se habla.
@@ -42,3 +44,4 @@ Los cuentos
 37. Solo la Biblia se ha traducido a más idiomas que su obra.
 38. Contaba un cuento inventado mientras recortaba un papel doblado con unas tijeras grandes. Al acabar lo desplegaba: bailarinas, cisnes, pierrots. A veces se lo regalaba a un niño.
 39. Se conservan unos 400 recortes suyos, casi todos en Odense. No recortaba escenas de sus cuentos.
+42. La sirenita es de 1837.
