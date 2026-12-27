@@ -26,6 +26,11 @@ body.parrafo:not([data-vista=entrada]) #escena{height:min(46dvh,calc(100dvh - 35
 #zona.con-sugs #lectura{display:none}
 body[data-vista=entrada] #zona{display:none}
 #entrada{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+/* Portada alternativa («Nombre abajo»): sin «Habla con», solo el nombre bajo la estatua; la estatua sube y crece */
+#nombre-pie{display:none;margin:0 0 16px;font:400 clamp(30px,8.4vw,42px)/1.05 'Instrument Serif',Georgia,serif;text-wrap:balance}
+body.portada-nombre[data-vista=entrada] h1{display:none}
+body.portada-nombre #nombre-pie{display:block}
+body.portada-nombre[data-vista=entrada] #escena{margin-top:40px;height:min(60dvh,calc(100dvh - 350px))}
 #halo{position:absolute;left:50%;top:46%;width:min(92vw,62vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(var(--s,1));border-radius:50%;background:radial-gradient(circle,rgba(var(--halo),.7) 0%,rgba(var(--halo),.32) 38%,rgba(var(--halo),0) 70%);pointer-events:none;transition:transform .08s linear}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #carga{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:14px;opacity:.8}
@@ -154,12 +159,15 @@ body:not([data-vista=entrada]) #idioma{display:none}
 <div class="seg" id="seg-voz"><button type="button" data-v="si" data-t="conVoz">Con voz</button><button type="button" data-v="no" data-t="sinVoz">Sin voz</button></div>
 <p data-t="mPreg">Para preguntar</p>
 <div class="seg" id="seg-ctl"><button type="button" data-v="barra" data-t="barra">Barra</button><button type="button" data-v="botones" data-t="botones">Botones</button></div>
+<p data-t="mPortada">Portada</p>
+<div class="seg" id="seg-portada"><button type="button" data-v="titulo" data-t="pTitulo">Título arriba</button><button type="button" data-v="nombre" data-t="pNombre">Nombre abajo</button></div>
 <p data-t="mLuz">Luz de la estatua</p>
 <button type="button" class="mas" id="abre-luz" data-t="ajLuz">Ajustar la luz</button>
 </div>
 <button id="sonido" class="esquina" type="button" aria-label="Silenciar la voz" data-ta="aria-label:silenciar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </main>
 <section id="entrada" class="zona-entrada">
+<p id="nombre-pie"></p>
 <div class="botones">
 <button id="ir-hablar" type="button" data-t="hablaConmigo">Habla conmigo</button>
 <button id="ir-cuentos" type="button" hidden data-t="cuentame">Cuéntame un cuento</button>
@@ -235,7 +243,7 @@ const UI = {
     seguir: 'Seguir', parar: 'Parar', leeme: (t, m) => 'Léeme «' + t + '» · ' + m + ' min', unos: m => 'unos ' + m + ' min', vasPor: p => ' · vas por el ' + p + ' %',
     libre: 'Eso todavía no sé contestártelo. Prueba con una de estas.', errorIA: 'No he podido responder. Prueba otra vez.',
     teEscucho: 'Te escucho…', teEscuchoAria: 'Te escucho. Toca para enviar', sinPermiso: 'Sin permiso para el micro: escribe',
-    noAbre: 'No he podido abrir la estatua.', noBaja: 'No he podido descargar la estatua.', aviso: 'Recreación con IA', infoTit: 'Sobre esta experiencia',
+    noAbre: 'No he podido abrir la estatua.', noBaja: 'No he podido descargar la estatua.', aviso: 'Recreación con IA', mPortada: 'Portada', pTitulo: 'Título arriba', pNombre: 'Nombre abajo', infoTit: 'Sobre esta experiencia',
     info: (n, conIA, audio) => [n + ' no dijo estas palabras. Es una recreación: los textos se han escrito con ayuda de inteligencia artificial a partir de su vida, su obra y esta estatua. No son citas suyas.',
       conIA ? 'Si le preguntas algo que no tiene preparado, contesta en el momento una inteligencia artificial, y puede equivocarse.' : 'Solo contesta a las preguntas que tiene preparadas.',
       audio ? 'La voz del saludo está creada con inteligencia artificial; el resto lo lee la voz de tu teléfono.' : 'Todo lo lee la voz de tu teléfono.',
@@ -252,7 +260,7 @@ const UI = {
     seguir: 'Continue', parar: 'Stop', leeme: (t, m) => 'Read me “' + t + '” · ' + m + ' min', unos: m => 'about ' + m + ' min', vasPor: p => ' · ' + p + ' % read',
     libre: "I can't answer that one yet. Try one of these.", errorIA: "I couldn't answer. Please try again.",
     teEscucho: 'Listening…', teEscuchoAria: 'Listening. Tap to send', sinPermiso: 'No microphone permission: type instead',
-    noAbre: "I couldn't open the statue.", noBaja: "I couldn't download the statue.", aviso: 'Recreated with AI', infoTit: 'About this experience',
+    noAbre: "I couldn't open the statue.", noBaja: "I couldn't download the statue.", aviso: 'Recreated with AI', mPortada: 'Home screen', pTitulo: 'Title on top', pNombre: 'Name below', infoTit: 'About this experience',
     info: (n, conIA, audio) => [n + ' never said these words. This is a recreation: the texts were written with the help of artificial intelligence, based on his life, his work and this statue. They are not his quotes.',
       conIA ? 'If you ask something it has no prepared answer for, an artificial intelligence replies on the spot, and it can get things wrong.' : 'It only answers the questions it has prepared.',
       audio ? 'The voice of the greeting was created with artificial intelligence; everything else is read by your phone\'s voice.' : 'Everything is read by your phone\'s voice.',
@@ -291,7 +299,7 @@ if(IDIOMAS.length > 1) IDIOMAS.forEach((l, i) => {
   $('idioma').appendChild(b);
 });
 const PREGUNTAS = P.preguntas || [], PRIMERAS = P.primeras || PREGUNTAS.slice(0, 3).map(p => p.n);
-$('nombre').textContent = P.nombre || P.corto; $('info-corto').textContent = P.aviso || T.aviso;
+$('nombre').textContent = P.nombre || P.corto; $('nombre-pie').textContent = P.nombre || P.corto; $('info-corto').textContent = P.aviso || T.aviso;
 // Panel ⓘ: qué es recreación y qué hace la IA (cada pieza puede traer su propio texto en "info": ["párrafo", …]), y los créditos
 $('info-texto').innerHTML = '';
 (P.info || T.info(P.corto, !!(P.unidad && window.AM_UNIDAD), !!(P.monologo && P.monologo.audio)).slice(0, (P.cuentos || []).length ? 4 : 3))
@@ -327,7 +335,15 @@ function marcaMenu(){
   $('seg-texto').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'parrafo') === modoParrafo)));
   $('seg-voz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'no') === silenciado)));
   $('seg-ctl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'botones') === conBotones)));
+  $('seg-portada').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'nombre') === portadaNombre)));
 }
+// Portada: «Título arriba» (Habla con…, por defecto) o «Nombre abajo» (solo el nombre bajo la estatua). &portada=nombre|titulo la fuerza
+let portadaNombre = false; try{ portadaNombre = localStorage.getItem('v2.portada') === 'nombre'; }catch(e){}
+{ const q = new URLSearchParams(location.search).get('portada'); if(q === 'nombre' || q === 'titulo') portadaNombre = q === 'nombre'; }
+document.body.classList.toggle('portada-nombre', portadaNombre);
+$('seg-portada').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+  portadaNombre = b.dataset.v === 'nombre'; document.body.classList.toggle('portada-nombre', portadaNombre);
+  try{ localStorage.setItem('v2.portada', b.dataset.v); }catch(e){} marcaMenu(); });
 let conBotones = false; try{ conBotones = localStorage.getItem('v2.controles') === 'botones'; }catch(e){}
 document.body.classList.toggle('botones', conBotones);
 $('seg-ctl').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;

@@ -28,3 +28,7 @@ El modelo 3D es de noe-3d.at (Sketchfab), con licencia CC BY-NC 4.0, que no perm
 La portada lleva un selector («ES · EN») si la pieza tiene traducciones. Los textos de la página están en `UI`, dentro de index.html; para añadir un idioma, otra entrada allí.
 Los de cada estatua van en piezas.json, en `"idiomas": {"en": {…}}`: `monologo.texto`, `preguntas` (por `n`, solo `q` y `r`), `cuentos` (por `id`, p. ej. `donde`), `creditos`, `aviso`, `logo`… Lo que falte queda como en castellano; el audio grabado no pasa a otro idioma (se usa la voz del móvil).
 Los cuentos de cada idioma van en `cuentos.<idioma>.json` (p. ej. cuentos.en.json). La IA contesta en el idioma elegido. Se puede forzar con `&lang=en`.
+
+## Portada
+
+Dos versiones para comparar: «Título arriba» (Habla con… + nombre, por defecto) y «Nombre abajo» (solo el nombre bajo la estatua, que sube y crece). Se elige en el menú (Portada) y se guarda en el móvil; `&portada=nombre` o `&portada=titulo` la fuerza.
