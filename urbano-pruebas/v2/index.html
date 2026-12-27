@@ -14,9 +14,13 @@ html,body{margin:0;height:100%}
 body{background:radial-gradient(120% 80% at 50% 28%,#3d5561 0%,var(--fondo) 45%,#1f2d34 100%);color:var(--tinta);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 h1{margin:0;padding:14px 20px 0;font:400 clamp(32px,8.5vw,46px)/1.05 'Instrument Serif',Georgia,serif;text-align:center}
 h1 em{font-style:italic}
+h1{max-height:150px;overflow:hidden;transition:opacity .45s ease,max-height .7s ease,padding .7s ease}
+#nombre{display:block}
+body:not([data-vista=entrada]) h1{opacity:0;max-height:0;padding-top:0}
 #escena{position:relative;flex:0 0 auto;height:min(50dvh,calc(100dvh - 370px));min-height:180px}
 #escena{transition:height .7s ease}
-body.parrafo:not([data-vista=entrada]) #escena{height:min(41dvh,calc(100dvh - 400px))}
+body:not([data-vista=entrada]) #escena{height:min(55dvh,calc(100dvh - 330px))}
+body.parrafo:not([data-vista=entrada]) #escena{height:min(46dvh,calc(100dvh - 350px))}
 #zona{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 #zona.con-sugs #lectura{display:none}
 body[data-vista=entrada] #zona{display:none}
@@ -84,7 +88,7 @@ body[data-vista=hablar] #hablar{display:none}
 body[data-vista=entrada] #sonido{display:none}
 #sonido .tachado{display:none}#sonido[aria-pressed=true] .tachado{display:inline}#sonido[aria-pressed=true] .ondas{display:none}
 @media(max-height:640px){#sugs button{font-size:15px;padding:6px 12px;min-height:38px}#pie{padding-top:6px}}
-@media(prefers-reduced-motion:reduce){#halo,#hoja,#escena{transition:none}}
+@media(prefers-reduced-motion:reduce){#halo,#hoja,#escena,h1{transition:none}}
 </style>
 </head>
 <body data-vista="entrada">
@@ -150,7 +154,7 @@ const PIEZAS = await fetch('piezas.json').then(r => r.json());
 const pedida = new URLSearchParams(location.search).get('pieza');
 const P = PIEZAS.find(p => p.id === pedida) || PIEZAS[0];
 const PREGUNTAS = P.preguntas || [], PRIMERAS = P.primeras || PREGUNTAS.slice(0, 3).map(p => p.n);
-$('nombre').textContent = P.corto; $('lema').textContent = P.lema || ''; document.title = 'Habla con ' + P.corto;
+$('nombre').textContent = P.nombre || P.corto; $('lema').textContent = P.lema || ''; document.title = 'Habla con ' + P.corto;
 if(P.halo) document.documentElement.style.setProperty('--halo', P.halo);
 $('creditos').innerHTML = '';
 (P.creditos || []).forEach((c, i) => {
