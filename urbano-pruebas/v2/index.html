@@ -68,10 +68,11 @@ body[data-vista=hablar] #pie{display:none}
 /* Párrafo que aparece: las frases se van añadiendo y las anteriores suben; ocupa el hueco de abajo, nunca la estatua */
 body.parrafo #lectura{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 body.parrafo #zona{justify-content:flex-start}
-/* En párrafo, el texto va por secciones (una por párrafo) que se pasan deslizando con el dedo */
-body.parrafo #texto{flex:1 1 auto;height:auto;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding-top:6px;font-size:clamp(23px,6.3vw,28px);line-height:1.32;text-align:left}
+/* En párrafo, el texto va por secciones (una por párrafo) que se pasan deslizando hacia arriba */
+body.parrafo #texto{position:relative;flex:1 1 auto;height:auto;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;padding-top:6px;font-size:clamp(23px,6.3vw,28px);line-height:1.32;text-align:left}
 body.parrafo #texto::-webkit-scrollbar,.seccion::-webkit-scrollbar{display:none}
-.seccion{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;scrollbar-width:none}
+.seccion{flex:0 0 auto;min-height:100%;scroll-snap-align:start}
+body.parrafo #texto.cortado{-webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
 body.parrafo #texto .fr{display:inline}
 #texto span.dicho{opacity:1;color:#fff}
 #puntos{display:none;justify-content:center;gap:8px;padding:8px 0 2px}
@@ -257,7 +258,7 @@ const LARGO_SUB = 58;   // caracteres por subtítulo (dos líneas en un móvil)
 /* Secciones del modo párrafo. Avanzan solas con la voz; si la persona desliza para releer, no se la devuelve a la fuerza
    hasta que vuelve a la última o pasan 8 s sin tocar */
 let libreHasta = 0, tocando = false;
-const enSeccion = () => Math.round(texto.scrollLeft / Math.max(1, texto.clientWidth));
+const enSeccion = () => { let i = 0; [...texto.children].forEach((c, k) => { if(c.offsetTop <= texto.scrollTop + texto.clientHeight / 2) i = k; }); return i; };
 const siguiendo = () => !tocando && (performance.now() > libreHasta || enSeccion() >= texto.children.length - 1);
 function capacidad(){
   const cs = getComputedStyle(texto), fs = parseFloat(cs.fontSize) || 24, lh = parseFloat(cs.lineHeight) || fs * 1.32;
@@ -269,20 +270,20 @@ function pintaPuntos(){
   while(p.children.length < n) p.appendChild(document.createElement('i'));
   while(p.children.length > n) p.lastElementChild.remove();
   [...p.children].forEach((d, k) => d.classList.toggle('aqui', k === i));
+  const c = texto.children[i]; texto.classList.toggle('cortado', !!c && texto.scrollTop > c.offsetTop + 4);
 }
 function nuevaSeccion(){ const s = document.createElement('div'); s.className = 'seccion'; texto.appendChild(s); pintaPuntos(); return s; }
 function sigueSeccion(){
   if(!modoParrafo || !siguiendo()) return;
   const ult = texto.children.length - 1, sec = texto.lastElementChild; if(!sec) return;
-  if(enSeccion() !== ult) texto.scrollTo({left: ult * texto.clientWidth, behavior: quieto ? 'auto' : 'smooth'});
-  if(sec.scrollHeight > sec.clientHeight + 2) sec.scrollTop = sec.scrollHeight;
+  const meta = sec.offsetTop + Math.max(0, sec.offsetHeight - texto.clientHeight);
+  if(Math.abs(texto.scrollTop - meta) > 2) texto.scrollTo({top: meta, behavior: quieto ? 'auto' : 'smooth'});
 }
-function limpiaTexto(){ $('zona').appendChild($('sugs')); texto.innerHTML = ''; texto.scrollLeft = 0; pintaPuntos(); }
+function limpiaTexto(){ $('zona').appendChild($('sugs')); texto.innerHTML = ''; texto.scrollTop = 0; pintaPuntos(); }
 texto.addEventListener('scroll', () => { pintaPuntos(); if(tocando) libreHasta = performance.now() + 8000; }, {passive: true});
 texto.addEventListener('touchstart', () => { tocando = true; libreHasta = performance.now() + 8000; }, {passive: true});
 texto.addEventListener('touchend', () => setTimeout(() => { tocando = false; }, 400), {passive: true});
 texto.addEventListener('wheel', () => { libreHasta = performance.now() + 8000; }, {passive: true});
-addEventListener('resize', () => { if(modoParrafo) texto.scrollLeft = enSeccion() * texto.clientWidth; });
 function pintaFrase(f, nuevo){
   const trozos = []; let t = '', i0 = 0, i = 0;
   f.split(' ').forEach(p => { if(t && t.length + p.length + 1 > LARGO_SUB){ trozos.push({i: i0, t}); t = ''; i0 = i; } t += (t ? ' ' : '') + p; i += p.length + 1; });
