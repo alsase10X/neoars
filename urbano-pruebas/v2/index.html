@@ -16,7 +16,7 @@ h1{margin:0;padding:14px 20px 0;font:400 clamp(32px,8.5vw,46px)/1.05 'Instrument
 h1 em{font-style:italic}
 #escena{position:relative;flex:0 0 auto;height:min(50dvh,calc(100dvh - 370px));min-height:180px}
 #escena{transition:height .7s ease}
-body.parrafo:not([data-vista=entrada]) #escena{height:min(32dvh,calc(100dvh - 470px))}
+body.parrafo:not([data-vista=entrada]) #escena{height:min(41dvh,calc(100dvh - 400px))}
 #zona{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 #zona.con-sugs #lectura{display:none}
 body[data-vista=entrada] #zona{display:none}
@@ -64,7 +64,7 @@ body[data-vista=hablar] #pie{display:none}
 /* Párrafo que aparece: las frases se van añadiendo y las anteriores suben; ocupa el hueco de abajo, nunca la estatua */
 body.parrafo #lectura{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 body.parrafo #zona{justify-content:flex-start}
-body.parrafo #texto{flex:1 1 auto;height:auto;overflow:hidden;padding-top:6px;font-size:clamp(20px,5.4vw,24px);line-height:1.38;text-align:left}
+body.parrafo #texto{flex:1 1 auto;height:auto;overflow:hidden;padding-top:6px;font-size:clamp(23px,6.3vw,28px);line-height:1.32;text-align:left}
 body.parrafo #texto.lleno{-webkit-mask-image:linear-gradient(transparent,#000 18%);mask-image:linear-gradient(transparent,#000 18%)}
 body.parrafo #texto .fr{display:inline}
 body[data-vista=entrada] #lectura,body[data-vista=entrada] #sugs,body[data-vista=entrada] #pie{display:none}
