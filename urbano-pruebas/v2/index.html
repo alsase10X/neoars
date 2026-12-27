@@ -271,7 +271,7 @@ const UI = {
 };
 const PIEZAS = await fetch('piezas.json').then(r => r.json());
 const pedida = new URLSearchParams(location.search).get('pieza');
-const P0 = PIEZAS.find(p => p.id === pedida) || PIEZAS[0];
+const P1 = PIEZAS.find(p => p.id === pedida) || PIEZAS[0], P0 = P1.base ? {...PIEZAS.find(p => p.id === P1.base), ...P1} : P1;   // con «base», hereda de otra y cambia solo lo suyo
 const IDIOMAS = ['es', ...Object.keys(P0.idiomas || {})].filter(l => UI[l]);
 let L = new URLSearchParams(location.search).get('lang');
 try{ if(!L) L = localStorage.getItem('v2.idioma'); }catch(e){}
@@ -464,6 +464,7 @@ function termina(a){
   if(mirando && !manual) vuela(null);
   hablando = false; boton.textContent = document.body.dataset.vista === 'cuentos' ? T.elegir : T.escuchame;
   if(a && a.cuento){ try{ localStorage.removeItem(CLAVE_CUENTO + a.id); }catch(e){} }
+  if(a) a.fin = true;
   actual = null; rotulo(); a && a.alAcabar && a.alAcabar();
 }
 function sigueAudio(a){
@@ -501,12 +502,12 @@ function sigue(){
     () => { clearInterval(reloj); if(mio !== turno) return; sub.en(1e9); a.pos++; guarda(); setTimeout(() => { if(mio === turno) sigue(); }, 250); });
 }
 function callaTodo(){ voz.parar(); if(audioActual) audioActual.pause(); audioActual = null; turno++; if(typeof IA !== 'undefined' && IA.ctl){ IA.ctl.abort(); IA.ctl = null; } }
-function lee(item){ callaTodo(); manual = false; if(mirando && !item.miradas) vuela(null); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); libreHasta = 0; ocultaBarra(); actual = item; sigue(); }
+function lee(item){ callaTodo(); if(P.hilo && item.hilo) IA.sonado.push(item); manual = false; if(mirando && !item.miradas) vuela(null); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); libreHasta = 0; ocultaBarra(); actual = item; sigue(); }
 function para(){
   callaTodo(); hablando = false; guarda(); boton.textContent = actual ? T.seguir : T.escuchame;
   if(actual && actual.sugiere && !$('sugs').children.length) actual.sugiere();   // al parar, ya se puede preguntar
 }
-const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null, miradas: P.monologo.miradas || null,
+const monologo = () => ({titulo: '', hilo: 'monologo', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null, miradas: P.monologo.miradas || null,
   alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
 const vista = () => document.body.dataset.vista;
 function irA(v){
@@ -549,7 +550,7 @@ function sugiere(nums, cuentos, deIA){
 }
 function responde(n){
   const p = PREGUNTAS.find(x => x.n === n); oidas.add(n);
-  lee({titulo: p.q, frases: frases(p.r), pos: 0, alAcabar: () => sugiere(p.despues || [], p.cuentos || []), sugiere: () => sugiere(p.despues || [], p.cuentos || [])});
+  lee({titulo: p.q, hilo: 'escrita', frases: frases(p.r), pos: 0, alAcabar: () => sugiere(p.despues || [], p.cuentos || []), sugiere: () => sugiere(p.despues || [], p.cuentos || [])});
 }
 function leeCuento(id){
   const c = CUENTOS.find(x => x.id === id); if(!c) return; cierraHoja();
@@ -577,7 +578,26 @@ $('cierra').addEventListener('click', () => { cierraHoja(); if(!actual && docume
 /* ================= IA: la unidad de la estatua (el mismo Worker y las mismas instrucciones que el visor) =================
    Solo si la pieza trae «unidad» y comun/unidad.js está cargado. Sin IA, no sale la barra. */
 const API = 'https://artmedium-ia.alberto-studio76.workers.dev';
-const IA = {u: null, chat: [], ctl: null, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()), oido: null};   // oido: el último cuento que ha sonado, para contárselo en el turno siguiente
+const IA = {u: null, chat: [], ctl: null, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()), oido: null, sonado: []};   // oido: el último cuento que ha sonado, para contárselo en el turno siguiente
+/* Con «hilo» (el formato mixto), la IA recibe como dicho por ella lo que se ha oído fuera de la IA: el monólogo y las respuestas escritas.
+   Solo hasta donde se ha oído; si se cortó, se le dice */
+function loOido(a){
+  if(a.fin) return a.frases.length;
+  if(!a.audio) return a.pos ? a.pos + 1 : 0;
+  const el = a.el; if(!el || !(el.duration > 0) || el.currentTime < 1) return 0;
+  const pos = el.currentTime / el.duration * a.frases.join(' ').length; let n = 0, acc = 0;
+  while(n < a.frases.length && acc <= pos){ acc += a.frases[n].length + 1; n++; }
+  return n;
+}
+function recogeHilo(){
+  let cortado = false;
+  IA.sonado.forEach(a => { const n = loOido(a); if(!n) return;
+    IA.chat.push({role: 'user', content: a.hilo === 'escrita' ? a.titulo : IA.chat.length ? '(El visitante vuelve a escucharte desde el principio.)' : AM_UNIDAD.primerMensaje()},
+      {role: 'assistant', content: a.frases.slice(0, n).join(' ')});
+    cortado = n < a.frases.length; });
+  IA.sonado = [];
+  return cortado ? '(Te interrumpe ahí.)\n' : '';
+}
 let barraLista = true;   // con IA contesta ella; sin IA, solo las respuestas escritas
 // La barra está siempre en la pantalla de hablar: tocarla calla a la estatua y salen las preguntas
 function muestraBarra(){}
@@ -605,7 +625,7 @@ async function preguntaIA(q){
   callaTodo(); actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); ocultaBarra();
   $('que').textContent = q; limpiaTexto(); texto.textContent = '…'; hablando = true; boton.textContent = T.parar;
   const u = IA.u, ctl = IA.ctl = new AbortController(), mio = turno;
-  const dicho = IA.oido ? AM_UNIDAD.AVISO_CUENTO(IA.oido.cuento, IA.oido.entero) + '\n' + q : q; IA.oido = null;
+  const dicho = recogeHilo() + (IA.oido ? AM_UNIDAD.AVISO_CUENTO(IA.oido.cuento, IA.oido.entero) + '\n' : '') + q; IA.oido = null;
   const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
     instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}) + T.ia,
     input: [...IA.chat, {role: 'user', content: dicho}]};

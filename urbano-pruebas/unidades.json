@@ -324,6 +324,16 @@
    "publicada": "2026-12-27T13:45:00Z"
   },
   {
+   "id": "andersen-mixto",
+   "nombre": "Hans Christian Andersen · mixto: monólogo y conversación (prueba)",
+   "avatar": "img/unidades/andersen-original/central-park.jpg",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-27T14:00:00Z",
+   "publicada": "2026-12-27T14:00:00Z"
+  },
+  {
    "id": "andersen-v2",
    "nombre": "Hans Christian Andersen · v2, con los cuentos de su pantalla",
    "avatar": "img/unidades/andersen-original/central-park.jpg",
