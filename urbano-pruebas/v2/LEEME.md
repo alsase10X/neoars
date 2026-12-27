@@ -13,6 +13,9 @@ Portada nueva, nacida de la prueba del Andersen de Bratislava (27 dic 2026). No 
   - `creditos`: una línea al pie.
   - Opcionales: `halo` (r,g,b), `exposicion`, `giro`.
   - `unidad`: la IA que contesta. La de Andersen es `andersen-v2`, que solo ofrece los cuentos de esta pantalla. Cuando cuenta uno escribe `[cuento: id]` y la página lo lee después de sus palabras, así que los `id` de su prompt tienen que ser los de `cuentos.json`.
+  - `base`: el `id` de otra estatua de la que hereda todo lo que no se repita.
+  - `hilo`: true en el formato mixto (monólogo fijo y conversación). La IA recibe como dicho por ella el monólogo, hasta donde se ha oído, y las respuestas escritas.
+- `?pieza=andersen-mixto`: prueba del formato mixto, con la unidad `andersen-mixto`.
 - `cuentos.json`: los cuentos completos, traducidos del danés para el proyecto. Andersen es dominio público.
 - Voz: la del móvil, frase a frase. Todo pasa por el objeto `voz` (`decir`, `parar`), así que para usar otra voz basta con cambiar ese objeto. Si un monólogo trae `audio`, suena el mp3 y el halo late con su volumen real.
 - Las preguntas salen al terminar el monólogo o al pararlo. Los cuentos se pueden parar, y el móvil recuerda por dónde ibas.
