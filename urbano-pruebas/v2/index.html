@@ -75,10 +75,6 @@ body.parrafo #texto::-webkit-scrollbar,.seccion::-webkit-scrollbar{display:none}
 body.parrafo #texto.cortado{-webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
 body.parrafo #texto .fr{display:inline}
 #texto span.dicho{opacity:1;color:#fff}
-#puntos{display:none;justify-content:center;gap:8px;padding:8px 0 2px}
-body.parrafo #puntos.varios{display:flex}
-#puntos i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.28;transition:opacity .2s}
-#puntos i.aqui{opacity:.95}
 .seccion #sugs{justify-content:flex-start;padding:14px 0 6px}
 /* Tres botones (escribir, micro y voz) en lugar de la barra: opción del menú */
 #botones{display:none;justify-content:center;align-items:center;gap:26px;padding:10px 16px 0}
@@ -136,7 +132,7 @@ body[data-vista=entrada] #sonido{display:none}
 </div>
 </section>
 <div id="zona">
-<section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div><div id="puntos" aria-hidden="true"></div></section>
+<section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div></section>
 <div id="sugs" aria-label="Preguntas sugeridas"></div>
 </div>
 <form id="barra" autocomplete="off">
@@ -264,12 +260,8 @@ function capacidad(){
   const cs = getComputedStyle(texto), fs = parseFloat(cs.fontSize) || 24, lh = parseFloat(cs.lineHeight) || fs * 1.32;
   return Math.max(90, Math.floor(texto.clientWidth / (fs * .46)) * Math.max(2, Math.floor((texto.clientHeight - 10) / lh)) * .92);
 }
-function pintaPuntos(){
-  const n = texto.querySelectorAll('.seccion').length, p = $('puntos'), i = enSeccion();
-  p.classList.toggle('varios', n > 1);
-  while(p.children.length < n) p.appendChild(document.createElement('i'));
-  while(p.children.length > n) p.lastElementChild.remove();
-  [...p.children].forEach((d, k) => d.classList.toggle('aqui', k === i));
+function pintaPuntos(){   // difumina el texto por arriba cuando la sección no cabe entera
+  const i = enSeccion();
   const c = texto.children[i]; texto.classList.toggle('cortado', !!c && texto.scrollTop > c.offsetTop + 4);
 }
 function nuevaSeccion(){ const s = document.createElement('div'); s.className = 'seccion'; texto.appendChild(s); pintaPuntos(); return s; }
