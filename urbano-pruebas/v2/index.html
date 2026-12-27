@@ -50,7 +50,7 @@ button:focus-visible{outline:3px solid rgba(var(--halo),1);outline-offset:3px}
 .cuento small{font:13px/1.4 Inter,system-ui,sans-serif;opacity:.75}
 #cierra{float:right;font:500 14px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
 #entrada{text-align:center;padding:4px 20px 0}
-#lema{margin:0 0 14px;font:italic 400 clamp(20px,5.4vw,24px)/1.3 'Instrument Serif',Georgia,serif;opacity:.85}
+#lema{margin:0 0 14px;font:italic 400 clamp(20px,5.4vw,24px)/1.3 'Instrument Serif',Georgia,serif;color:#fff}
 #entrada .botones{display:flex;flex-direction:column;gap:10px;align-items:center}
 #entrada button{width:min(100%,320px);font:500 16px Inter,system-ui,sans-serif;border-radius:999px;padding:14px 22px;min-height:52px;cursor:pointer}
 #ir-hablar{color:var(--fondo);background:#fff;border:0}
@@ -68,9 +68,27 @@ body[data-vista=hablar] #pie{display:none}
 /* Párrafo que aparece: las frases se van añadiendo y las anteriores suben; ocupa el hueco de abajo, nunca la estatua */
 body.parrafo #lectura{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 body.parrafo #zona{justify-content:flex-start}
-body.parrafo #texto{flex:1 1 auto;height:auto;overflow:hidden;padding-top:6px;font-size:clamp(23px,6.3vw,28px);line-height:1.32;text-align:left}
-body.parrafo #texto.lleno{-webkit-mask-image:linear-gradient(transparent,#000 18%);mask-image:linear-gradient(transparent,#000 18%)}
+/* En párrafo, el texto va por secciones (una por párrafo) que se pasan deslizando con el dedo */
+body.parrafo #texto{flex:1 1 auto;height:auto;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding-top:6px;font-size:clamp(23px,6.3vw,28px);line-height:1.32;text-align:left}
+body.parrafo #texto::-webkit-scrollbar,.seccion::-webkit-scrollbar{display:none}
+.seccion{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;scrollbar-width:none}
 body.parrafo #texto .fr{display:inline}
+#texto span.dicho{opacity:1;color:#fff}
+#puntos{display:none;justify-content:center;gap:8px;padding:8px 0 2px}
+body.parrafo #puntos.varios{display:flex}
+#puntos i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.28;transition:opacity .2s}
+#puntos i.aqui{opacity:.95}
+.seccion #sugs{justify-content:flex-start;padding:14px 0 6px}
+/* Tres botones (escribir, micro y voz) en lugar de la barra: opción del menú */
+#botones{display:none;justify-content:center;align-items:center;gap:26px;padding:10px 16px 0}
+body.botones[data-vista=hablar]:not(.escribiendo) #botones{display:flex}
+body.botones[data-vista=hablar]:not(.escribiendo) #barra{display:none}
+body.botones #sonido{display:none}
+#botones .red{width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.1);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+#b-micro{width:84px;height:84px;border-radius:50%;border:0;background:#fff;color:var(--fondo);display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s}
+#b-micro.on{background:rgb(var(--halo));color:#fff}
+#botones svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#b-micro svg{width:32px;height:32px;stroke-width:1.6}
+#b-sonido .tachado{display:none}#b-sonido[aria-pressed=true] .tachado{display:inline}#b-sonido[aria-pressed=true] .ondas{display:none}
 body[data-vista=entrada] #lectura,body[data-vista=entrada] #sugs,body[data-vista=entrada] #pie{display:none}
 body:not([data-vista=entrada]) #entrada{display:none}
 body[data-vista=hablar] #abre-cuentos,body[data-vista=cuentos] #sugs{display:none}
@@ -87,7 +105,7 @@ body[data-vista=hablar] #hablar{display:none}
 #sonido{right:64px}
 body[data-vista=entrada] #sonido{display:none}
 #sonido .tachado{display:none}#sonido[aria-pressed=true] .tachado{display:inline}#sonido[aria-pressed=true] .ondas{display:none}
-@media(max-height:640px){#sugs button{font-size:15px;padding:6px 12px;min-height:38px}#pie{padding-top:6px}}
+@media(max-height:640px){#b-micro{width:70px;height:70px}#botones .red{width:50px;height:50px}#botones{padding-top:6px}#sugs button{font-size:15px;padding:6px 12px;min-height:38px}#pie{padding-top:6px}}
 @media(prefers-reduced-motion:reduce){#halo,#hoja,#escena,h1{transition:none}}
 </style>
 </head>
@@ -104,18 +122,20 @@ body[data-vista=entrada] #sonido{display:none}
 <div class="seg" id="seg-texto"><button type="button" data-v="sub">Subtítulos</button><button type="button" data-v="parrafo">Párrafo</button></div>
 <p>Voz</p>
 <div class="seg" id="seg-voz"><button type="button" data-v="si">Con voz</button><button type="button" data-v="no">Sin voz</button></div>
+<p>Para preguntar</p>
+<div class="seg" id="seg-ctl"><button type="button" data-v="barra">Barra</button><button type="button" data-v="botones">Botones</button></div>
 </div>
 <button id="sonido" class="esquina" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </main>
 <section id="entrada" class="zona-entrada">
-<p id="lema"></p>
+<p id="lema" role="note"></p>
 <div class="botones">
 <button id="ir-hablar" type="button">Habla conmigo</button>
 <button id="ir-cuentos" type="button" hidden>Cuéntame un cuento</button>
 </div>
 </section>
 <div id="zona">
-<section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div></section>
+<section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div><div id="puntos" aria-hidden="true"></div></section>
 <div id="sugs" aria-label="Preguntas sugeridas"></div>
 </div>
 <form id="barra" autocomplete="off">
@@ -123,6 +143,11 @@ body[data-vista=entrada] #sonido{display:none}
 <button id="enviar" type="submit" aria-label="Enviar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
 <button id="micro" type="button" aria-label="Hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 </form>
+<div id="botones">
+<button id="b-teclado" class="red" type="button" aria-label="Escribir la pregunta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
+<button id="b-micro" type="button" aria-label="Hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button id="b-sonido" class="red" type="button" aria-label="Silenciar la voz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+</div>
 <div id="pie">
 <button id="hablar" type="button">Escúchame</button>
 <button id="abre-cuentos" type="button">Otros cuentos</button>
@@ -146,7 +171,10 @@ const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
 const {OrbitControls} = await import('three/addons/controls/OrbitControls.js');
 
 const $ = id => document.getElementById(id);
-const frases = t => t.trim().split(/\n\s*\n/).flatMap(p => p.replace(/\s+/g, ' ').split(/(?<=[.?!»…])\s+(?=[¿¡«—A-ZÁÉÍÓÚÑ0-9])/)).filter(Boolean);
+// Frases de un texto; «inicios» guarda dónde empieza cada párrafo (en modo párrafo, cada uno es una sección)
+const frases = t => { const out = []; out.inicios = new Set();
+  t.trim().split(/\n\s*\n/).forEach(p => { const fs = p.replace(/\s+/g, ' ').trim().split(/(?<=[.?!»…])\s+(?=[¿¡«—A-ZÁÉÍÓÚÑ0-9])/).filter(Boolean); if(fs.length){ out.inicios.add(out.length); out.push(...fs); } });
+  return out; };
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const texto2 = s => String(s ?? '');
 
@@ -154,7 +182,7 @@ const PIEZAS = await fetch('piezas.json').then(r => r.json());
 const pedida = new URLSearchParams(location.search).get('pieza');
 const P = PIEZAS.find(p => p.id === pedida) || PIEZAS[0];
 const PREGUNTAS = P.preguntas || [], PRIMERAS = P.primeras || PREGUNTAS.slice(0, 3).map(p => p.n);
-$('nombre').textContent = P.nombre || P.corto; $('lema').textContent = P.lema || ''; document.title = 'Habla con ' + P.corto;
+$('nombre').textContent = P.nombre || P.corto; $('lema').textContent = P.aviso || 'Recreación con inteligencia artificial'; document.title = 'Habla con ' + P.corto;
 if(P.halo) document.documentElement.style.setProperty('--halo', P.halo);
 $('creditos').innerHTML = '';
 (P.creditos || []).forEach((c, i) => {
@@ -181,17 +209,24 @@ let silenciado = false;
 function marcaMenu(){
   $('seg-texto').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'parrafo') === modoParrafo)));
   $('seg-voz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'no') === silenciado)));
+  $('seg-ctl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'botones') === conBotones)));
 }
+let conBotones = false; try{ conBotones = localStorage.getItem('v2.controles') === 'botones'; }catch(e){}
+document.body.classList.toggle('botones', conBotones);
+$('seg-ctl').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+  conBotones = b.dataset.v === 'botones'; document.body.classList.toggle('botones', conBotones); document.body.classList.remove('escribiendo');
+  try{ localStorage.setItem('v2.controles', b.dataset.v); }catch(e){} marcaMenu(); });
 let modoParrafo = false; try{ modoParrafo = localStorage.getItem('v2.texto') === 'parrafo'; }catch(e){}
 document.body.classList.toggle('parrafo', modoParrafo);
 $('menu-btn').addEventListener('click', () => { const m = $('menu'); m.hidden = !m.hidden; $('menu-btn').setAttribute('aria-expanded', String(!m.hidden)); marcaMenu(); });
 document.addEventListener('pointerdown', e => { if(!$('menu').hidden && !e.target.closest('#menu,#menu-btn')){ $('menu').hidden = true; $('menu-btn').setAttribute('aria-expanded', 'false'); } });
 $('seg-texto').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
-  modoParrafo = b.dataset.v === 'parrafo'; document.body.classList.toggle('parrafo', modoParrafo); texto.innerHTML = ''; try{ localStorage.setItem('v2.texto', b.dataset.v); }catch(e){} marcaMenu(); });
+  modoParrafo = b.dataset.v === 'parrafo'; document.body.classList.toggle('parrafo', modoParrafo); limpiaTexto(); try{ localStorage.setItem('v2.texto', b.dataset.v); }catch(e){} marcaMenu(); });
 $('seg-voz').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if((b.dataset.v === 'no') !== silenciado) $('sonido').click(); marcaMenu(); });
 $('sonido').addEventListener('click', () => {
   silenciado = !silenciado; $('sonido').setAttribute('aria-pressed', String(silenciado)); marcaMenu();
   $('sonido').setAttribute('aria-label', silenciado ? 'Activar la voz' : 'Silenciar la voz');
+  $('b-sonido').setAttribute('aria-pressed', String(silenciado)); $('b-sonido').setAttribute('aria-label', $('sonido').getAttribute('aria-label'));
   if(audioActual) audioActual.muted = silenciado;
   if(silenciado) try{ speechSynthesis.cancel(); }catch(e){}
 });
@@ -219,16 +254,47 @@ const texto = $('texto'), boton = $('hablar');
 function guarda(){ if(actual && actual.cuento){ try{ localStorage.setItem('v2.cuento.' + actual.id, String(actual.pos)); }catch(e){} } }
 function leido(id){ try{ return +(localStorage.getItem('v2.cuento.' + id) || 0); }catch(e){ return 0; } }
 const LARGO_SUB = 58;   // caracteres por subtítulo (dos líneas en un móvil)
-function pintaFrase(f){
+/* Secciones del modo párrafo. Avanzan solas con la voz; si la persona desliza para releer, no se la devuelve a la fuerza
+   hasta que vuelve a la última o pasan 8 s sin tocar */
+let libreHasta = 0, tocando = false;
+const enSeccion = () => Math.round(texto.scrollLeft / Math.max(1, texto.clientWidth));
+const siguiendo = () => !tocando && (performance.now() > libreHasta || enSeccion() >= texto.children.length - 1);
+function capacidad(){
+  const cs = getComputedStyle(texto), fs = parseFloat(cs.fontSize) || 24, lh = parseFloat(cs.lineHeight) || fs * 1.32;
+  return Math.max(90, Math.floor(texto.clientWidth / (fs * .46)) * Math.max(2, Math.floor((texto.clientHeight - 10) / lh)) * .92);
+}
+function pintaPuntos(){
+  const n = texto.querySelectorAll('.seccion').length, p = $('puntos'), i = enSeccion();
+  p.classList.toggle('varios', n > 1);
+  while(p.children.length < n) p.appendChild(document.createElement('i'));
+  while(p.children.length > n) p.lastElementChild.remove();
+  [...p.children].forEach((d, k) => d.classList.toggle('aqui', k === i));
+}
+function nuevaSeccion(){ const s = document.createElement('div'); s.className = 'seccion'; texto.appendChild(s); pintaPuntos(); return s; }
+function sigueSeccion(){
+  if(!modoParrafo || !siguiendo()) return;
+  const ult = texto.children.length - 1, sec = texto.lastElementChild; if(!sec) return;
+  if(enSeccion() !== ult) texto.scrollTo({left: ult * texto.clientWidth, behavior: quieto ? 'auto' : 'smooth'});
+  if(sec.scrollHeight > sec.clientHeight + 2) sec.scrollTop = sec.scrollHeight;
+}
+function limpiaTexto(){ $('zona').appendChild($('sugs')); texto.innerHTML = ''; texto.scrollLeft = 0; pintaPuntos(); }
+texto.addEventListener('scroll', () => { pintaPuntos(); if(tocando) libreHasta = performance.now() + 8000; }, {passive: true});
+texto.addEventListener('touchstart', () => { tocando = true; libreHasta = performance.now() + 8000; }, {passive: true});
+texto.addEventListener('touchend', () => setTimeout(() => { tocando = false; }, 400), {passive: true});
+texto.addEventListener('wheel', () => { libreHasta = performance.now() + 8000; }, {passive: true});
+addEventListener('resize', () => { if(modoParrafo) texto.scrollLeft = enSeccion() * texto.clientWidth; });
+function pintaFrase(f, nuevo){
   const trozos = []; let t = '', i0 = 0, i = 0;
   f.split(' ').forEach(p => { if(t && t.length + p.length + 1 > LARGO_SUB){ trozos.push({i: i0, t}); t = ''; i0 = i; } t += (t ? ' ' : '') + p; i += p.length + 1; });
   if(t) trozos.push({i: i0, t});
   if(modoParrafo){
+    let sec = texto.lastElementChild;
+    if(!sec || nuevo || (+sec.dataset.n || 0) + f.length > capacidad()) sec = nuevaSeccion();
+    sec.dataset.n = (+sec.dataset.n || 0) + f.length + 1;
     const fr = document.createElement('span'); fr.className = 'fr';
     const sp = f.split(' ').map(p => { const s = document.createElement('span'); s.textContent = p + ' '; fr.appendChild(s); return s; });
-    texto.appendChild(fr); while(texto.children.length > 14) texto.firstElementChild.remove();
-    const baja = () => { texto.scrollTop = texto.scrollHeight; texto.classList.toggle('lleno', texto.scrollHeight > texto.clientHeight + 2); }; baja();
-    return {en(pos){ let c = 0; sp.forEach(s => { if(c <= pos) s.className = 'dicho'; c += s.textContent.length; }); baja(); }};
+    sec.appendChild(fr); sigueSeccion();
+    return {en(pos){ let c = 0; sp.forEach(s => { if(c <= pos) s.className = 'dicho'; c += s.textContent.length; }); sigueSeccion(); }};
   }
   let k = -1, sp = [];
   return {en(pos){
@@ -256,12 +322,12 @@ function sigueAudio(a){
     if(el.duration > 0){
       const pos = el.currentTime / el.duration * todo.length;
       let j = ini.length - 1; while(j > 0 && ini[j] > pos) j--;
-      if(j !== k){ k = j; sub = pintaFrase(a.frases[j]); }
+      if(j !== k){ if(sub) sub.en(1e9); k = j; sub = pintaFrase(a.frases[j], (a.frases.inicios || new Set()).has(j) && j > 0); }
       sub.en(pos - ini[j]);
     }
     requestAnimationFrame(paso);
   };
-  el.onended = () => { if(mio === turno) termina(a); };
+  el.onended = () => { if(mio !== turno) return; if(sub) sub.en(1e9); termina(a); };
   audioActual = el;
   el.play().then(() => requestAnimationFrame(paso)).catch(() => { a.audio = null; a.el = null; audioActual = null; sigue(); });
 }
@@ -271,7 +337,7 @@ function sigue(){
   const mio = ++turno;
   if(!a || a.pos >= a.frases.length) return termina(a);
   hablando = true; boton.textContent = 'Parar'; rotulo();
-  const f = a.frases[a.pos], sub = pintaFrase(f), t0 = performance.now(); let avisos = false;
+  const f = a.frases[a.pos], sub = pintaFrase(f, (a.frases.inicios || new Set()).has(a.pos) && texto.children.length > 0), t0 = performance.now(); let avisos = false;
   sub.en(0);
   // Si la voz no avisa de cada palabra, el subtítulo avanza a ritmo estimado (unos 14 caracteres por segundo)
   const reloj = setInterval(() => { if(mio !== turno){ clearInterval(reloj); return; } if(!avisos) sub.en((performance.now() - t0) / 1000 * 14); }, 150);
@@ -279,7 +345,7 @@ function sigue(){
     () => { clearInterval(reloj); if(mio !== turno) return; sub.en(1e9); a.pos++; guarda(); setTimeout(() => { if(mio === turno) sigue(); }, 250); });
 }
 function callaTodo(){ voz.parar(); if(audioActual) audioActual.pause(); audioActual = null; turno++; if(typeof IA !== 'undefined' && IA.ctl){ IA.ctl.abort(); IA.ctl = null; } }
-function lee(item){ callaTodo(); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); texto.innerHTML = ''; ocultaBarra(); actual = item; sigue(); }
+function lee(item){ callaTodo(); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); libreHasta = 0; ocultaBarra(); actual = item; sigue(); }
 function para(){
   callaTodo(); hablando = false; guarda(); boton.textContent = actual ? 'Seguir' : 'Escúchame';
   if(actual && actual.sugiere && !$('sugs').children.length) actual.sugiere();   // al parar, ya se puede preguntar
@@ -288,7 +354,7 @@ const monologo = () => ({titulo: '', frases: frases(P.monologo.texto), pos: 0, a
   alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
 const vista = () => document.body.dataset.vista;
 function irA(v){
-  callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); texto.innerHTML = ''; rotulo(); cierraHoja();
+  callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); rotulo(); cierraHoja(); document.body.classList.remove('escribiendo');
   document.body.dataset.vista = v; boton.textContent = 'Escúchame';
   if(v === 'hablar') lee(monologo());
   if(v === 'cuentos'){ boton.textContent = 'Elegir cuento'; abreHoja(); }
@@ -311,7 +377,10 @@ if((P.cuentos || []).length){
   fetch('cuentos.json').then(r => r.json()).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); $('ir-cuentos').hidden = !CUENTOS.length; });
 }
 function sugiere(nums, cuentos, deIA){
-  const s = $('sugs'); s.innerHTML = ''; muestraBarra(); $('zona').classList.add('con-sugs');
+  const s = $('sugs'); s.innerHTML = ''; muestraBarra();
+  const ult = modoParrafo && texto.querySelector('.seccion:last-child');
+  if(ult){ ult.appendChild(s); $('zona').classList.remove('con-sugs'); requestAnimationFrame(() => { libreHasta = 0; sigueSeccion(); }); }
+  else { $('zona').appendChild(s); $('zona').classList.add('con-sugs'); }
   (deIA || []).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => preguntaIA(q); s.appendChild(b); });
   if(deIA && deIA.length) return;
   cuentos.forEach(id => { const c = CUENTOS.find(x => x.id === id); if(!c) return;
@@ -326,7 +395,8 @@ function responde(n){
 }
 function leeCuento(id){
   const c = CUENTOS.find(x => x.id === id); if(!c) return; cierraHoja();
-  const fr = [c.titulo + '.'].concat(frases(c.texto)), pos = Math.min(leido(id), fr.length - 1);
+  const cuerpo = frases(c.texto), fr = [c.titulo + '.', ...cuerpo], pos = Math.min(leido(id), fr.length - 1);
+  fr.inicios = new Set([0, ...[...cuerpo.inicios].filter(i => i > 0).map(i => i + 1)]);
   const enCuentos = document.body.dataset.vista === 'cuentos';
   lee({id, cuento: true, titulo: c.titulo, frases: fr, pos, alAcabar: () => enCuentos ? abreHoja() : sugiere(PRIMERAS, []), sugiere: () => { if(!enCuentos) sugiere(PRIMERAS, []); }});
 }
@@ -375,7 +445,7 @@ async function preguntaIA(q){
   if(!IA.u){ lee({titulo: q, frases: frases(P.libre || 'Eso todavía no sé contestártelo. Prueba con una de estas.'), pos: 0, alAcabar: () => sugiere(PRIMERAS, []), sugiere: () => sugiere(PRIMERAS, [])}); return; }
   if(IA.ctl) IA.ctl.abort();
   callaTodo(); actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); ocultaBarra();
-  $('que').textContent = q; texto.textContent = '…'; hablando = true; boton.textContent = 'Parar';
+  $('que').textContent = q; limpiaTexto(); texto.textContent = '…'; hablando = true; boton.textContent = 'Parar';
   const u = IA.u, ctl = IA.ctl = new AbortController(), mio = turno;
   const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
     instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}),
@@ -387,7 +457,7 @@ async function preguntaIA(q){
     resp = await r.text(); if(!r.ok) throw new Error(resp);
   }catch(e){
     if(e && e.name === 'AbortError') return;
-    IA.ctl = null; hablando = false; boton.textContent = 'Escúchame'; texto.textContent = 'No he podido responder. Prueba otra vez.'; sugiere(PRIMERAS, []); return;
+    IA.ctl = null; hablando = false; boton.textContent = 'Escúchame'; limpiaTexto(); texto.textContent = 'No he podido responder. Prueba otra vez.'; sugiere(PRIMERAS, []); return;
   }
   if(IA.ctl !== ctl || mio !== turno) return; IA.ctl = null;
   const sep = AM_UNIDAD.separarPreguntas(resp), ver = AM_UNIDAD.textoParaVer(sep.texto).trim();
@@ -396,7 +466,7 @@ async function preguntaIA(q){
   const fin = () => sugiere(PRIMERAS, [], sep.preguntas);
   lee({titulo: q, frases: frases(ver || '…'), pos: 0, alAcabar: fin, sugiere: fin});
 }
-$('barra').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q) return; $('q').value = ''; $('enviar').hidden = true; $('micro').hidden = !Reconocedor; preguntaIA(q); });
+$('barra').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q) return; document.body.classList.remove('escribiendo'); $('q').blur(); $('q').value = ''; $('enviar').hidden = true; $('micro').hidden = !Reconocedor; preguntaIA(q); });
 $('q').addEventListener('focus', interrumpe);
 $('q').addEventListener('pointerdown', interrumpe);
 $('q').addEventListener('input', () => { const hay = !!$('q').value.trim(); $('enviar').hidden = !hay; $('micro').hidden = hay || !Reconocedor; });
@@ -404,15 +474,22 @@ $('q').addEventListener('input', () => { const hay = !!$('q').value.trim(); $('e
 const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
 if(!Reconocedor) $('micro').hidden = true;
 let rec = null, oido = '';
+function marcaMicro(on){ $('micro').classList.toggle('on', on); $('b-micro').classList.toggle('on', on); $('b-micro').setAttribute('aria-label', on ? 'Te escucho. Toca para enviar' : 'Hablar'); }
+// Tres botones: escribir abre la barra; el micro grande hace lo mismo que el de la barra; la voz, lo mismo que el altavoz de arriba
+const escribe = () => { interrumpe(); document.body.classList.add('escribiendo'); $('q').focus(); };
+$('b-teclado').addEventListener('click', escribe);
+$('b-micro').addEventListener('click', () => Reconocedor ? $('micro').click() : escribe());
+$('b-sonido').addEventListener('click', () => $('sonido').click());
+$('q').addEventListener('blur', () => setTimeout(() => { if(!$('q').value.trim() && !rec) document.body.classList.remove('escribiendo'); }, 200));
 $('micro').addEventListener('click', () => {
   if(rec){ try{ rec.stop(); }catch(e){} return; }
   interrumpe(); callaTodo(); hablando = false;
   oido = ''; rec = new Reconocedor(); rec.lang = 'es-ES'; rec.interimResults = true;
-  $('micro').classList.add('on'); $('q').placeholder = 'Te escucho…';
+  marcaMicro(true); $('q').placeholder = 'Te escucho…';
   rec.onresult = e => { oido = [...e.results].map(r => r[0].transcript).join(' ').trim(); $('q').value = oido; };
   rec.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') $('q').placeholder = 'Sin permiso para el micro: escribe'; };
-  rec.onend = () => { rec = null; $('micro').classList.remove('on'); $('q').placeholder = 'Pregúntale lo que quieras'; if(oido){ $('q').value = ''; preguntaIA(oido); } };
-  try{ rec.start(); }catch(e){ rec = null; $('micro').classList.remove('on'); }
+  rec.onend = () => { rec = null; marcaMicro(false); $('q').placeholder = 'Pregúntale lo que quieras'; if(oido){ $('q').value = ''; preguntaIA(oido); } };
+  try{ rec.start(); }catch(e){ rec = null; marcaMicro(false); }
 });
 
 /* ================= ESCENA 3D ================= */
