@@ -50,7 +50,8 @@ body[data-vista=entrada] #lectura,body[data-vista=entrada] #sugs,body[data-vista
 body:not([data-vista=entrada]) #entrada{display:none}
 body[data-vista=hablar] #abre-cuentos,body[data-vista=cuentos] #sugs{display:none}
 #barra{display:none;margin:10px 16px 0;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 4px 4px 16px}
-body.con-barra[data-vista=hablar] #barra{display:flex}
+body[data-vista=hablar] #barra{display:flex}
+body[data-vista=hablar] #hablar{display:none}
 #barra input{flex:1;font:16px Inter,system-ui,sans-serif;color:#fff;background:none;border:0;outline:0;min-height:40px}
 #barra input::placeholder{color:rgba(255,255,255,.6)}
 #barra button{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer}
@@ -288,8 +289,10 @@ $('cierra').addEventListener('click', () => { cierraHoja(); if(!actual && docume
 const API = 'https://artmedium-ia.alberto-studio76.workers.dev';
 const IA = {u: null, chat: [], ctl: null, conversacion: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now())};
 let barraLista = true;   // con IA contesta ella; sin IA, solo las respuestas escritas
-function muestraBarra(){ document.body.classList.toggle('con-barra', barraLista); }
-function ocultaBarra(){ document.body.classList.remove('con-barra'); }
+// La barra está siempre en la pantalla de hablar: tocarla calla a la estatua y salen las preguntas
+function muestraBarra(){}
+function ocultaBarra(){}
+function interrumpe(){ if(hablando) para(); }
 if(P.unidad && window.AM_UNIDAD){
   fetch(API + '/unidad?id=' + encodeURIComponent(P.unidad), {cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(u => { IA.u = u; barraLista = true; if($('sugs').children.length) muestraBarra(); })
@@ -332,6 +335,8 @@ async function preguntaIA(q){
   lee({titulo: q, frases: frases(ver || '…'), pos: 0, alAcabar: fin, sugiere: fin});
 }
 $('barra').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if(!q) return; $('q').value = ''; $('enviar').hidden = true; $('micro').hidden = !Reconocedor; preguntaIA(q); });
+$('q').addEventListener('focus', interrumpe);
+$('q').addEventListener('pointerdown', interrumpe);
 $('q').addEventListener('input', () => { const hay = !!$('q').value.trim(); $('enviar').hidden = !hay; $('micro').hidden = hay || !Reconocedor; });
 // Micro: toca para hablar y vuelve a tocar para enviar (si se calla, se envía solo)
 const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -339,7 +344,7 @@ if(!Reconocedor) $('micro').hidden = true;
 let rec = null, oido = '';
 $('micro').addEventListener('click', () => {
   if(rec){ try{ rec.stop(); }catch(e){} return; }
-  callaTodo(); hablando = false;
+  interrumpe(); callaTodo(); hablando = false;
   oido = ''; rec = new Reconocedor(); rec.lang = 'es-ES'; rec.interimResults = true;
   $('micro').classList.add('on'); $('q').placeholder = 'Te escucho…';
   rec.onresult = e => { oido = [...e.results].map(r => r[0].transcript).join(' ').trim(); $('q').value = oido; };
