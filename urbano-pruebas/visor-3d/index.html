@@ -13,13 +13,16 @@
 :root{--luz:#c98b6b;--papel:#f7f4ee;--tinta:#2d2a27;--avena:#e8dfd3;--salvia:#b8bfae;--linea:rgba(45,42,39,.28);--serif:"EB Garamond",Garamond,"Cormorant Garamond",Georgia,serif;--sans:"Jost","Helvetica Neue",Helvetica,Arial,sans-serif}
 :root.oscuro{--papel:#1a1612;--tinta:#efe8dc;--linea:rgba(239,232,220,.3);color-scheme:dark}
 :root.oscuro #cuenco{box-shadow:inset 0 0 14px rgba(0,0,0,.25),0 0 0 1px var(--linea),0 0 0 7px rgba(239,232,220,.05)}
-:root.cartel{--f1:#4b6674;--f2:#3a525e;--f3:#2b3d47;--f4:#1f2e36;--halo:150,184,198;--papel:#2f434d;--tinta:#ffffff;--linea:rgba(255,255,255,.32);--serif:"Instrument Serif","EB Garamond",Georgia,serif;--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:dark}
+:root.cartel{--f1:#3d5561;--f2:#2f434d;--f3:#273840;--f4:#1f2d34;--halo:150,190,170;--papel:#2f434d;--tinta:#ffffff;--linea:rgba(255,255,255,.32);--serif:"Instrument Serif","EB Garamond",Georgia,serif;--sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:dark}
 :root.cartel.tono-1{--f1:#4a5f57;--f2:#374a44;--f3:#283833;--f4:#1b2724;--halo:160,190,175;--papel:#2c3d38}
 :root.cartel.tono-3{--f1:#3b3d3f;--f2:#2e3032;--f3:#232527;--f4:#18191b;--papel:#27292b}
 :root.cartel.tono-2{--f1:#5e4652;--f2:#4a3541;--f3:#382731;--f4:#261a21;--halo:205,170,185;--papel:#3e2c36}
 :root.cartel body{background:radial-gradient(ellipse 120% 85% at 50% 38%,var(--f1) 0%,var(--f2) 38%,var(--f3) 70%,var(--f4) 100%)}
 :root.cartel .cap,:root.cartel #estado,:root.cartel .fila>span,:root.cartel .b,:root.cartel #titulo b,:root.cartel #titulo span{text-transform:none;letter-spacing:.01em;font-size:.82rem}
 :root.cartel #inicio{background:radial-gradient(ellipse 120% 85% at 50% 38%,color-mix(in srgb,var(--f1) 97%,transparent) 0%,color-mix(in srgb,var(--f3) 97%,transparent) 70%,color-mix(in srgb,var(--f4) 98%,transparent) 100%)}
+/* Pizarra (tono 0) = el mismo fondo que la v2 y la prueba de Bratislava (decisión de Alberto, 27 dic) */
+:root.cartel:not(.tono-1):not(.tono-2):not(.tono-3) body{background:radial-gradient(120% 80% at 50% 28%,#3d5561 0%,#2f434d 45%,#1f2d34 100%)}
+:root.cartel:not(.tono-1):not(.tono-2):not(.tono-3) #inicio{background:radial-gradient(120% 80% at 50% 28%,color-mix(in srgb,#3d5561 97%,transparent) 0%,color-mix(in srgb,#2f434d 97%,transparent) 45%,color-mix(in srgb,#1f2d34 98%,transparent) 100%)}
 :root.cartel #inicio h1 em{font-style:italic}
 :root.cartel #inicio h1 .recta{font-style:normal}
 :root.cartel #parrafo,:root.cartel #sub{font-family:"Instrument Serif",Georgia,serif}
