@@ -188,6 +188,67 @@
   }
  },
  {
+  "id": "andersen-hablamos",
+  "base": "andersen-mixto",
+  "frase": "¿Hablamos?",
+  "boton": "Hablemos",
+  "charla": true,
+  "monologo": {
+   "texto": "¡Ah, hola! Sí, hablemos. Perdona que no me levante: llevo sentado en este banco desde 1956. Te cuento algo mío, y tú córtame cuando quieras.\n\nFui un chico pobre de Odense, torpe y narigudo. Me pasé media vida sintiéndome como ese patito que tengo a los pies. Hasta que descubrí que contar historias era mi manera de volar.\n\nMira el libro. Está siempre abierto por la misma página, y nunca he terminado de leerla. Es que un cuento no está completo hasta que alguien lo dice en voz alta.\n\nAhora te toca a ti. ¿Cuál es el primer cuento que recuerdas?",
+   "respuestas": [
+    "El patito feo",
+    "Caperucita Roja",
+    "No me acuerdo de ninguno",
+    "¿Qué pasó cuando visitaste a Dickens?"
+   ],
+   "cuentos": []
+  },
+  "creditos": [
+   {
+    "texto": "Modelo 3D: Rigsters (Sketchfab), CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/hans-christian-andersen-74f1cba24216401b9d843111ebae3737"
+   }
+  ],
+  "idiomas": {
+   "en": {
+    "monologo": {
+     "texto": "Oh, hello! Yes, let's talk. Forgive me for not getting up: I've been sitting on this bench since 1956. I'll tell you something about myself, and you can stop me whenever you like.\n\nI was a poor boy from Odense, clumsy and big-nosed. I spent half my life feeling like that duckling at my feet. Until I found out that telling stories was my way of flying.\n\nLook at my book. It's always open at the same page, and I've never finished reading it. You see, a story isn't complete until someone says it out loud.\n\nNow it's your turn. What's the first story you remember?",
+     "respuestas": [
+      "The Ugly Duckling",
+      "Little Red Riding Hood",
+      "I don't remember any",
+      "What happened when you visited Dickens?"
+     ]
+    },
+    "preguntas": [
+     {
+      "n": 1,
+      "q": "Is it true you were afraid of fire?",
+      "r": "Terribly. I always travelled with a rope in my suitcase, to escape through the window if the hotel caught fire. That rope is still kept in my museum in Odense."
+     },
+     {
+      "n": 2,
+      "q": "How did you come up with the naked emperor?",
+      "r": "I changed the ending when the text was already at the printer's. I added a child who shouts that the emperor has nothing on. In the story, nobody else dared to say it."
+     },
+     {
+      "n": 3,
+      "q": "What happened when you visited Dickens?",
+      "r": "I went to his house for a fortnight at most and stayed five weeks. Afterwards he put up a note saying those weeks had felt like ages to his family. He never wrote to me again."
+     }
+    ],
+    "creditos": [
+     {
+      "texto": "3D model: Rigsters (Sketchfab), CC BY 4.0",
+      "url": "https://sketchfab.com/3d-models/hans-christian-andersen-74f1cba24216401b9d843111ebae3737"
+     }
+    ],
+    "frase": "Let's talk",
+    "boton": "Yes, let's"
+   }
+  }
+ },
+ {
   "id": "maman",
   "corto": "Maman",
   "nombre": "Maman",
