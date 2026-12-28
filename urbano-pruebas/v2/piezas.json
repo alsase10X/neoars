@@ -194,7 +194,7 @@
   "boton": "Hablemos",
   "charla": true,
   "monologo": {
-   "texto": "¡Ah, hola! Sí, hablemos. Perdona que no me levante: llevo sentado en este banco desde 1956. Te cuento algo mío, y tú córtame cuando quieras.\n\nFui un chico pobre de Odense, torpe y narigudo. Me pasé media vida sintiéndome como ese patito que tengo a los pies. Hasta que descubrí que contar historias era mi manera de volar.\n\nMira el libro. Está siempre abierto por la misma página, y nunca he terminado de leerla. Es que un cuento no está completo hasta que alguien lo dice en voz alta.\n\nAhora te toca a ti. ¿Cuál es el primer cuento que recuerdas?",
+   "texto": "¡Ah, hola! Sí, hablemos. Perdona que no me levante: llevo sentado en este banco desde 1956. Te cuento algo mío, y córtame cuando quieras.\n\nFui un chico pobre de Odense, torpe y narigudo, y me pasé media vida sintiéndome como ese patito de mis pies. Hasta que descubrí que contar historias era mi manera de volar.\n\nMira el libro: siempre la misma página, y nunca he terminado de leerla. Un cuento no está completo hasta que alguien lo dice en voz alta.\n\nAhora te toca a ti. ¿Cuál es el primer cuento que recuerdas?",
    "respuestas": [
     "El patito feo",
     "Caperucita Roja",
@@ -212,7 +212,7 @@
   "idiomas": {
    "en": {
     "monologo": {
-     "texto": "Oh, hello! Yes, let's talk. Forgive me for not getting up: I've been sitting on this bench since 1956. I'll tell you something about myself, and you can stop me whenever you like.\n\nI was a poor boy from Odense, clumsy and big-nosed. I spent half my life feeling like that duckling at my feet. Until I found out that telling stories was my way of flying.\n\nLook at my book. It's always open at the same page, and I've never finished reading it. You see, a story isn't complete until someone says it out loud.\n\nNow it's your turn. What's the first story you remember?",
+     "texto": "Oh, hello! Yes, let's talk. Forgive me for not getting up: I've been sitting on this bench since 1956. I'll tell you something about myself, and do stop me whenever you like.\n\nI was a poor boy from Odense, clumsy and big-nosed, and I spent half my life feeling like that duckling at my feet. Until I found out that telling stories was my way of flying.\n\nLook at my book: always the same page, and I've never finished reading it. A story isn't complete until someone says it out loud.\n\nNow it's your turn. What's the first story you remember?",
      "respuestas": [
       "The Ugly Duckling",
       "Little Red Riding Hood",
