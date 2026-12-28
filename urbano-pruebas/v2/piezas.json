@@ -4,6 +4,13 @@
   "corto": "Andersen",
   "nombre": "Hans Christian Andersen",
   "archivo": "../visor-3d/modelos/andersen.glb",
+  "frase": "Perdona que no me levante.",
+  "cara": {
+   "angulo": 25,
+   "x": 0.06,
+   "y": 0.556,
+   "alto": 1.78
+  },
   "monologo": {
    "texto": "¡Ah! Has encontrado la placa. Perdona que no me levante. Llevo setenta años sentado en este banco de bronce… y mis rodillas ya no son lo que eran.\n\nMira bien lo que tengo. Un libro abierto sobre las rodillas. Y a mis pies, ahí, junto a la bota, un patito feo. Dicen que el escultor, Georg Lober, me quiso así a propósito: sin corona ni espada, sino con un libro y un pato. Los niños de Nueva York ayudaron a pagarme con sus monedas, ¿lo sabías? Por eso no tengo pedestal. Puedes acercarte y tocarme la mano. Casi todos lo hacen.\n\nYo fui un chico pobre de Odense, torpe, narigudo, el hazmerreír de la clase. Me pasé media vida sintiéndome ese patito, convencido de que no encajaba en ningún estanque. Y un día descubrí que contar historias era mi manera de volar.\n\nFíjate en el libro. Está abierto por una página, siempre la misma, y siempre a medias. Nunca he terminado de leerla. Es que un cuento no está completo hasta que alguien lo dice en voz alta… y mi bronce no tiene voz. Solo tengo la tuya.",
    "audio": "../visor-3d/modelos/andersen/lectura-h.mp3",
@@ -80,6 +87,7 @@
   "unidad": "andersen-v2",
   "idiomas": {
    "en": {
+    "frase": "Forgive me for not getting up.",
     "monologo": {
      "texto": "Ah! You've found the plaque. Forgive me for not getting up. I've been sitting on this bronze bench for seventy years… and my knees aren't what they used to be.\n\nTake a good look at what I've got. An open book on my knees. And at my feet, right there by my boot, an ugly duckling. They say the sculptor, Georg Lober, wanted me like this on purpose: no crown, no sword, just a book and a duck. The children of New York helped pay for me with their coins, did you know? That's why I have no pedestal. You can come closer and touch my hand. Almost everyone does.\n\nI was a poor boy from Odense, clumsy, big-nosed, the laughing stock of the class. I spent half my life feeling like that duckling, sure I didn't fit in any pond. And one day I discovered that telling stories was my way of flying.\n\nLook at the book. It's open at one page, always the same one, and always half-read. I've never finished reading it. You see, a story isn't complete until someone says it out loud… and my bronze has no voice. I only have yours."
     },
@@ -178,5 +186,69 @@
     ]
    }
   }
+ },
+ {
+  "id": "maman",
+  "corto": "Maman",
+  "nombre": "Maman",
+  "archivo": "../visor-3d/modelos/maman/maman-v2.webp",
+  "frase": "Ven, no te asustes.",
+  "cara": {
+   "y": 0.14,
+   "alto": 2.43
+  },
+  "monologo": {
+   "texto": "Ah… has leído la placa. Ven, no te asustes. Todos se detienen un segundo y se preguntan si deben tener miedo. Mírame bien. Mis patas son largas y finas, y aun así aguantan todo esto: el bronce, el acero, el mármol, casi nueve metros de cuerpo. ¿Ves? No soy tan frágil como parezco.\n\nMe llamo Maman. Mamá. Louise me hizo así por la suya.\n\nSu madre restauraba tapices. Pasaba el día con aguja e hilo, remendando lo roto, tejiendo en silencio. Louise decía que era lista, paciente, protectora… como una araña. Y lo decía con admiración, no con miedo. Una araña teje su casa con su propio cuerpo. Cuida. Espera. Y se come los mosquitos que nos molestan.\n\nFíjate debajo de mí. Ahí, en este saco, llevo huevos de mármol. Los llevo conmigo a todas partes. Una madre nunca camina sola: carga con lo que ha creado, aunque pese, aunque no se lo agradezcan.\n\nLouise la perdió con veintiún años. Y se pasó la vida tejiendo para volver a encontrarla. Eso soy yo: un abrazo con forma de jaula, o una jaula con forma de abrazo. Todavía no lo he decidido.\n\nQuédate un momento aquí abajo. Entre mis patas. Se está bien, ¿verdad? Hay sombra. Nadie te pide nada.\n\nDime… ¿qué hacían las manos de tu madre en tu infancia? ¿Qué tarareaba mientras cocinaba, o mientras fingía no estar preocupada? ¿Qué cosa rota arregló sin que tú lo supieras?\n\nNo me contestes a mí.\n\nYa puedes seguir. El museo es precioso, y la ría también. Pero esta noche, cuando pienses en ella, o si suena el teléfono y es su voz… quizá la escuches distinto.\n\nAnda. Ve.",
+   "cuentos": []
+  },
+  "preguntas": [
+   {
+    "n": 1,
+    "q": "¿Por qué una araña?",
+    "r": "Porque Louise veía a su madre como una araña: tejedora, lista, protectora y útil. Decía que yo soy una oda a ella, que fue su mejor amiga.",
+    "despues": [
+     2,
+     3
+    ],
+    "cuentos": []
+   },
+   {
+    "n": 2,
+    "q": "¿Qué llevas en el saco?",
+    "r": "Huevos de mármol, en un saco bajo el vientre. Son lo que una madre lleva consigo a todas partes: lo que ha creado y protege.",
+    "despues": [
+     1,
+     3
+    ],
+    "cuentos": []
+   },
+   {
+    "n": 3,
+    "q": "¿De qué estás hecha y cuánto mides?",
+    "r": "De bronce, acero inoxidable y mármol, y mido casi nueve metros de alto. Louise me ideó en 1999 para la Tate Modern de Londres, y de mí se hicieron varias copias. Esta vive junto al Guggenheim de Bilbao.",
+    "despues": [
+     1,
+     2
+    ],
+    "cuentos": []
+   }
+  ],
+  "primeras": [
+   1,
+   2,
+   3
+  ],
+  "peticion": 1,
+  "unidad": "maman",
+  "info": [
+   "Maman no dijo estas palabras. Es una recreación: los textos se han escrito con ayuda de inteligencia artificial a partir de la obra y de lo que contó Louise Bourgeois. No son citas suyas. La imagen también está generada con inteligencia artificial.",
+   "Si le preguntas algo que no tiene preparado, contesta en el momento una inteligencia artificial, y puede equivocarse.",
+   "Todo lo lee la voz de tu teléfono."
+  ],
+  "creditos": [
+   {
+    "texto": "Escultura: Louise Bourgeois, «Maman» (1999)"
+   }
+  ]
  }
 ]

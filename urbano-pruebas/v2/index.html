@@ -12,25 +12,20 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:radial-gradient(120% 80% at 50% 28%,#3d5561 0%,var(--fondo) 45%,#1f2d34 100%);color:var(--tinta);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
-h1{margin:0;padding:14px 20px 0;font:400 clamp(32px,8.5vw,46px)/1.05 'Instrument Serif',Georgia,serif;text-align:center}
-h1 em{font-style:italic}
-h1{max-height:150px;overflow:hidden;transition:opacity .45s ease,max-height .7s ease,padding .7s ease}
-#nombre{display:block}
-body:not([data-vista=entrada]) h1{opacity:0;max-height:0;padding-top:0}
 #escena{position:relative;flex:0 0 auto;height:min(50dvh,calc(100dvh - 370px));min-height:180px}
-#escena{transition:height .7s ease}
 canvas{-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}   /* nada se corta en seco por abajo (sombra incluida) */
 body:not([data-vista=entrada]) #escena{height:min(55dvh,calc(100dvh - 330px))}
 body.parrafo:not([data-vista=entrada]) #escena{height:min(46dvh,calc(100dvh - 350px))}
 #zona{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 #zona.con-sugs #lectura{display:none}
 body[data-vista=entrada] #zona{display:none}
-#entrada{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
-/* Portada alternativa («Nombre abajo»): sin «Habla con», solo el nombre bajo la estatua; la estatua sube y crece */
-#nombre-pie{display:none;margin:0 0 16px;font:400 clamp(30px,8.4vw,42px)/1.05 'Instrument Serif',Georgia,serif;text-wrap:balance}
-body.portada-nombre[data-vista=entrada] h1{display:none}
-body.portada-nombre #nombre-pie{display:block}
-body.portada-nombre[data-vista=entrada] #escena{margin-top:40px;height:min(60dvh,calc(100dvh - 350px))}
+/* Portada «Cara a cara»: la estatua, de cerca, llena la pantalla; debajo, su frase y los botones.
+   La frase la dice la estatua; los botones los dice el visitante */
+body[data-vista=entrada]{justify-content:flex-end}
+body[data-vista=entrada] #escena{position:absolute;inset:0;height:auto;overflow:hidden}
+body[data-vista=entrada] #escena::after{content:'';position:absolute;inset:auto 0 0 0;height:62%;background:linear-gradient(rgba(27,42,50,0),rgba(27,42,50,.88) 48%,#1b2a32 80%);pointer-events:none}
+body[data-vista=entrada] canvas{-webkit-mask-image:none;mask-image:none}
+body[data-vista=entrada] #halo{top:36%;width:min(145vw,78vh)}
 #halo{position:absolute;left:50%;top:46%;width:min(92vw,62vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(var(--s,1));border-radius:50%;background:radial-gradient(circle,rgba(var(--halo),.7) 0%,rgba(var(--halo),.32) 38%,rgba(var(--halo),0) 70%);pointer-events:none;transition:transform .08s linear}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #carga{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:14px;opacity:.8}
@@ -46,7 +41,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #hablar{font:500 16px Inter,system-ui,sans-serif;color:var(--fondo);background:#fff;border:0;border-radius:999px;padding:13px 26px;min-height:48px;cursor:pointer}
 #abre-cuentos{font:500 15px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:12px 18px;min-height:48px;cursor:pointer}
 button:focus-visible{outline:3px solid rgba(var(--halo),1);outline-offset:3px}
-#info-btn{display:flex;align-items:center;gap:6px;margin:6px auto calc(16px + env(safe-area-inset-bottom));padding:6px 12px;min-height:36px;font:500 13px Inter,system-ui,sans-serif;color:rgba(255,255,255,.85);background:none;border:0;border-radius:999px;cursor:pointer}
+#info-btn{position:relative;z-index:1;display:flex;align-items:center;gap:6px;margin:0 auto calc(6px + env(safe-area-inset-bottom));padding:6px 12px;min-height:44px;font:500 13px Inter,system-ui,sans-serif;color:rgba(255,255,255,.85);background:none;border:0;border-radius:999px;cursor:pointer}
 #info-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 body:not([data-vista=entrada]) #info-btn{display:none}
 #info{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:70dvh;overflow:auto;background:#24343c;border-radius:18px 18px 0 0;padding:14px 20px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.35)}
@@ -63,13 +58,17 @@ body:not([data-vista=entrada]) #info-btn{display:none}
 .cuento b{display:block;font:italic 400 22px/1.15 'Instrument Serif',Georgia,serif}
 .cuento small{font:13px/1.4 Inter,system-ui,sans-serif;opacity:.75}
 #cierra{float:right;font:500 14px Inter,system-ui,sans-serif;color:#fff;background:none;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
-#entrada{text-align:center;padding:4px 20px 0}
-#entrada .botones{display:flex;flex-direction:column;gap:10px;align-items:center}
-#entrada button{width:min(100%,320px);font:500 16px Inter,system-ui,sans-serif;border-radius:999px;padding:14px 22px;min-height:52px;cursor:pointer}
-#logo{display:block;margin:20px auto 0;height:36px;width:auto;max-width:60vw;object-fit:contain;opacity:.92}#logo[hidden]{display:none}
-@media(max-height:640px){#logo{height:28px;margin-top:12px}}
-#ir-hablar{color:var(--fondo);background:#fff;border:0}
-#ir-cuentos{color:#fff;background:none;border:1px solid rgba(255,255,255,.55)}
+#entrada{position:relative;z-index:1;width:min(100%,480px);margin:0 auto;padding:0 24px;pointer-events:none}
+#entrada button{pointer-events:auto}
+#nombre{margin:0 0 8px;font:500 16px/1.3 Inter,system-ui,sans-serif}
+#frase{margin:0 0 24px;font:italic 400 clamp(40px,13.3vw,56px)/1 'Instrument Serif',Georgia,serif;text-wrap:balance}
+#ir-hablar,#ir-otra{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;cursor:pointer;font-family:Inter,system-ui,sans-serif}
+#ir-hablar{min-height:58px;border-radius:999px;background:#f6f1e6;color:var(--fondo);font-size:18px;font-weight:600}
+#ir-hablar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#ir-otra{min-height:46px;background:none;color:#fff;font-size:16px;font-weight:500;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:5px}
+#ir-otra[hidden]{display:none}
+#logo{position:absolute;left:24px;top:20px;z-index:3;height:32px;width:auto;max-width:45vw;object-fit:contain}#logo[hidden],body:not([data-vista=entrada]) #logo{display:none}
+@media(max-height:640px){#frase{font-size:38px;margin-bottom:16px}#ir-hablar{min-height:52px}}
 .esquina{position:absolute;top:8px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.12);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 .esquina svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #volver{left:12px}#menu-btn{right:12px}
@@ -135,17 +134,15 @@ body[data-vista=entrada] #sonido{display:none}
 #luz-enlace{width:100%;margin-top:6px;font:12px Inter,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px}
 #luz-enlace[hidden]{display:none}
 body.luz-abierta #barra,body.luz-abierta #botones,body.luz-abierta #sugs{visibility:hidden}
-#idioma{position:absolute;top:10px;right:12px;z-index:3;display:flex;align-items:center;gap:2px;font:500 13px Inter,system-ui,sans-serif}
+#idioma{position:absolute;top:14px;right:12px;z-index:3;display:flex}
 body:not([data-vista=entrada]) #idioma{display:none}
-#idioma button{font:inherit;color:#fff;background:none;border:0;min-width:36px;min-height:36px;padding:0 6px;opacity:.6;cursor:pointer;letter-spacing:.04em}
-#idioma button[aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:4px}
-#idioma span{opacity:.45}
-@media(prefers-reduced-motion:reduce){#halo,#hoja,#escena,h1{transition:none}}
+#idioma button{font:500 14px Inter,system-ui,sans-serif;color:#fff;background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#halo,#hoja{transition:none}}
 </style>
 </head>
 <body data-vista="entrada">
-<h1><em data-t="t1">Habla</em> <span data-t="t2">con</span> <span id="nombre"></span></h1>
-<div id="idioma" role="group" aria-label="Idioma" data-ta="aria-label:idioma"></div>
+<div id="idioma"></div>
+<img id="logo" alt="" hidden>
 <main id="escena">
 <div id="halo"></div>
 <canvas id="c" aria-label="Estatua en 3D. Arrastra para girarla." data-ta="aria-label:lienzo"></canvas>
@@ -159,20 +156,16 @@ body:not([data-vista=entrada]) #idioma{display:none}
 <div class="seg" id="seg-voz"><button type="button" data-v="si" data-t="conVoz">Con voz</button><button type="button" data-v="no" data-t="sinVoz">Sin voz</button></div>
 <p data-t="mPreg">Para preguntar</p>
 <div class="seg" id="seg-ctl"><button type="button" data-v="barra" data-t="barra">Barra</button><button type="button" data-v="botones" data-t="botones">Botones</button></div>
-<p data-t="mPortada">Portada</p>
-<div class="seg" id="seg-portada"><button type="button" data-v="titulo" data-t="pTitulo">Título arriba</button><button type="button" data-v="nombre" data-t="pNombre">Nombre abajo</button></div>
 <p data-t="mLuz">Luz de la estatua</p>
 <button type="button" class="mas" id="abre-luz" data-t="ajLuz">Ajustar la luz</button>
 </div>
 <button id="sonido" class="esquina" type="button" aria-label="Silenciar la voz" data-ta="aria-label:silenciar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="tachado" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </main>
-<section id="entrada" class="zona-entrada">
-<p id="nombre-pie"></p>
-<div class="botones">
-<button id="ir-hablar" type="button" data-t="hablaConmigo">Habla conmigo</button>
-<button id="ir-cuentos" type="button" hidden data-t="cuentame">Cuéntame un cuento</button>
-</div>
-<img id="logo" alt="" hidden>
+<section id="entrada">
+<h1 id="nombre"></h1>
+<p id="frase"></p>
+<button id="ir-hablar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/></svg><span data-t="teOigo">Te escucho</span></button>
+<button id="ir-otra" type="button" hidden></button>
 </section>
 <div id="zona">
 <section id="lectura" aria-live="polite"><div id="que"></div><div id="texto"></div></section>
@@ -233,34 +226,34 @@ const texto2 = s => String(s ?? '');
    Textos de la página en UI; los de cada estatua, en piezas.json → "idiomas": {"en": {…}} (lo que falte se queda como en castellano,
    salvo el audio grabado, que solo vale para su idioma) y los cuentos en cuentos.<idioma>.json. Para añadir un idioma: otra entrada en UI. */
 const UI = {
-  es: {nombreIdioma: 'ES', habla: 'es-ES', t1: 'Habla', t2: 'con', titulo: 'Habla con ', idioma: 'Idioma', lienzo: 'Estatua en 3D. Arrastra para girarla.',
+  es: {nombreIdioma: 'Español', habla: 'es-ES', titulo: 'Habla con ', lienzo: 'Estatua en 3D. Arrastra para girarla.',
     cargando: 'Cargando la estatua…', volver: 'Volver al inicio', opciones: 'Opciones', mTexto: 'Texto', sub: 'Subtítulos', parr: 'Párrafo',
     mVoz: 'Voz', conVoz: 'Con voz', sinVoz: 'Sin voz', mPreg: 'Para preguntar', barra: 'Barra', botones: 'Botones', mLuz: 'Luz de la estatua',
-    ajLuz: 'Ajustar la luz', silenciar: 'Silenciar la voz', activar: 'Activar la voz', hablaConmigo: 'Habla conmigo', cuentame: 'Cuéntame un cuento',
+    ajLuz: 'Ajustar la luz', silenciar: 'Silenciar la voz', activar: 'Activar la voz', teOigo: 'Te escucho', cuentame: 'Cuéntame un cuento',
     sugs: 'Preguntas sugeridas', pregunta: 'Pregúntale lo que quieras', tuPregunta: 'Tu pregunta', enviar: 'Enviar', hablar: 'Hablar',
     escribir: 'Escribir la pregunta', escuchame: 'Escúchame', otros: 'Otros cuentos', luz: 'Luz', copiar: 'Copiar enlace', copiado: 'Copiado',
     listo: 'Listo', enlaceLuz: 'Enlace con esta luz', cuentosAria: 'Cuentos', cerrar: 'Cerrar', susCuentos: 'Sus cuentos', elegir: 'Elegir cuento',
     seguir: 'Seguir', parar: 'Parar', leeme: (t, m) => 'Léeme «' + t + '» · ' + m + ' min', unos: m => 'unos ' + m + ' min', vasPor: p => ' · vas por el ' + p + ' %',
     libre: 'Eso todavía no sé contestártelo. Prueba con una de estas.', errorIA: 'No he podido responder. Prueba otra vez.',
     teEscucho: 'Te escucho…', teEscuchoAria: 'Te escucho. Toca para enviar', sinPermiso: 'Sin permiso para el micro: escribe',
-    noAbre: 'No he podido abrir la estatua.', noBaja: 'No he podido descargar la estatua.', aviso: 'Recreación con IA', mPortada: 'Portada', pTitulo: 'Título arriba', pNombre: 'Nombre abajo', infoTit: 'Sobre esta experiencia',
+    noAbre: 'No he podido abrir la estatua.', noBaja: 'No he podido descargar la estatua.', aviso: 'Recreación con IA', infoTit: 'Sobre esta experiencia',
     info: (n, conIA, audio) => [n + ' no dijo estas palabras. Es una recreación: los textos se han escrito con ayuda de inteligencia artificial a partir de su vida, su obra y esta estatua. No son citas suyas.',
       conIA ? 'Si le preguntas algo que no tiene preparado, contesta en el momento una inteligencia artificial, y puede equivocarse.' : 'Solo contesta a las preguntas que tiene preparadas.',
       audio ? 'La voz del saludo está creada con inteligencia artificial; el resto lo lee la voz de tu teléfono.' : 'Todo lo lee la voz de tu teléfono.',
       'Los cuentos sí son suyos, traducidos.'],
     barrasLuz: ['Dirección', 'Altura', 'Luz principal', 'Tono', 'Contraluz', 'Contraluz frío', 'Relleno'], lucesNombres: ['La de antes', 'Lateral', 'Suave', 'Dramática'],
     vacias: 'el la los las un una unos unas de del al a y o que qué en con por para es tu tus te me mi se lo le su sus eres has hay como cómo', ia: ''},
-  en: {nombreIdioma: 'EN', habla: 'en-GB', t1: 'Talk', t2: 'to', titulo: 'Talk to ', idioma: 'Language', lienzo: '3D statue. Drag to turn it.',
+  en: {nombreIdioma: 'English', habla: 'en-GB', titulo: 'Talk to ', lienzo: '3D statue. Drag to turn it.',
     cargando: 'Loading the statue…', volver: 'Back to the start', opciones: 'Options', mTexto: 'Text', sub: 'Subtitles', parr: 'Paragraph',
     mVoz: 'Voice', conVoz: 'Voice on', sinVoz: 'Voice off', mPreg: 'To ask', barra: 'Bar', botones: 'Buttons', mLuz: 'Statue lighting',
-    ajLuz: 'Adjust the light', silenciar: 'Mute the voice', activar: 'Turn the voice on', hablaConmigo: 'Talk to me', cuentame: 'Tell me a story',
+    ajLuz: 'Adjust the light', silenciar: 'Mute the voice', activar: 'Turn the voice on', teOigo: "I'm listening", cuentame: 'Tell me a story',
     sugs: 'Suggested questions', pregunta: 'Ask me anything', tuPregunta: 'Your question', enviar: 'Send', hablar: 'Speak',
     escribir: 'Type your question', escuchame: 'Listen to me', otros: 'More stories', luz: 'Light', copiar: 'Copy link', copiado: 'Copied',
     listo: 'Done', enlaceLuz: 'Link with this lighting', cuentosAria: 'Stories', cerrar: 'Close', susCuentos: 'His stories', elegir: 'Choose a story',
     seguir: 'Continue', parar: 'Stop', leeme: (t, m) => 'Read me “' + t + '” · ' + m + ' min', unos: m => 'about ' + m + ' min', vasPor: p => ' · ' + p + ' % read',
     libre: "I can't answer that one yet. Try one of these.", errorIA: "I couldn't answer. Please try again.",
     teEscucho: 'Listening…', teEscuchoAria: 'Listening. Tap to send', sinPermiso: 'No microphone permission: type instead',
-    noAbre: "I couldn't open the statue.", noBaja: "I couldn't download the statue.", aviso: 'Recreated with AI', mPortada: 'Home screen', pTitulo: 'Title on top', pNombre: 'Name below', infoTit: 'About this experience',
+    noAbre: "I couldn't open the statue.", noBaja: "I couldn't download the statue.", aviso: 'Recreated with AI', infoTit: 'About this experience',
     info: (n, conIA, audio) => [n + ' never said these words. This is a recreation: the texts were written with the help of artificial intelligence, based on his life, his work and this statue. They are not his quotes.',
       conIA ? 'If you ask something it has no prepared answer for, an artificial intelligence replies on the spot, and it can get things wrong.' : 'It only answers the questions it has prepared.',
       audio ? 'The voice of the greeting was created with artificial intelligence; everything else is read by your phone\'s voice.' : 'Everything is read by your phone\'s voice.',
@@ -291,15 +284,13 @@ const P = mezclaIdioma(P0, L);
 const CLAVE_CUENTO = 'v2.cuento.' + (L === 'es' ? '' : L + '.');   // por dónde va cada cuento, aparte en cada idioma
 document.querySelectorAll('[data-t]').forEach(e => { const v = T[e.dataset.t]; if(typeof v === 'string') e.textContent = v; });
 document.querySelectorAll('[data-ta]').forEach(e => e.dataset.ta.split(';').forEach(par => { const [a, k] = par.split(':'); if(typeof T[k] === 'string') e.setAttribute(a, T[k]); }));
-if(IDIOMAS.length > 1) IDIOMAS.forEach((l, i) => {
-  if(i) { const sep = document.createElement('span'); sep.textContent = '·'; sep.setAttribute('aria-hidden', 'true'); $('idioma').appendChild(sep); }
+IDIOMAS.filter(l => l !== L).forEach(l => {   // en la portada, un botón por cada idioma que no es el que se ve
   const b = document.createElement('button'); b.type = 'button'; b.textContent = UI[l].nombreIdioma; b.lang = l;
-  b.setAttribute('aria-pressed', String(l === L)); b.setAttribute('aria-label', {es: 'Español', en: 'English'}[l] || UI[l].nombreIdioma);
-  b.onclick = () => { if(l === L) return; try{ localStorage.setItem('v2.idioma', l); }catch(e){} const u = new URL(location.href); u.searchParams.set('lang', l); location.replace(u.toString()); };
+  b.onclick = () => { try{ localStorage.setItem('v2.idioma', l); }catch(e){} const u = new URL(location.href); u.searchParams.set('lang', l); location.replace(u.toString()); };
   $('idioma').appendChild(b);
 });
 const PREGUNTAS = P.preguntas || [], PRIMERAS = P.primeras || PREGUNTAS.slice(0, 3).map(p => p.n);
-$('nombre').textContent = P.nombre || P.corto; $('nombre-pie').textContent = P.nombre || P.corto; $('info-corto').textContent = P.aviso || T.aviso;
+$('nombre').textContent = P.nombre || P.corto; $('frase').textContent = P.frase || frases(P.monologo.texto)[0]; $('info-corto').textContent = P.aviso || T.aviso;
 // Panel ⓘ: qué es recreación y qué hace la IA (cada pieza puede traer su propio texto en "info": ["párrafo", …]), y los créditos
 $('info-texto').innerHTML = '';
 (P.info || T.info(P.corto, !!(P.unidad && window.AM_UNIDAD), !!(P.monologo && P.monologo.audio)).slice(0, (P.cuentos || []).length ? 4 : 3))
@@ -335,15 +326,7 @@ function marcaMenu(){
   $('seg-texto').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'parrafo') === modoParrafo)));
   $('seg-voz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'no') === silenciado)));
   $('seg-ctl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'botones') === conBotones)));
-  $('seg-portada').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'nombre') === portadaNombre)));
 }
-// Portada: «Título arriba» (Habla con…, por defecto) o «Nombre abajo» (solo el nombre bajo la estatua). &portada=nombre|titulo la fuerza
-let portadaNombre = false; try{ portadaNombre = localStorage.getItem('v2.portada') === 'nombre'; }catch(e){}
-{ const q = new URLSearchParams(location.search).get('portada'); if(q === 'nombre' || q === 'titulo') portadaNombre = q === 'nombre'; }
-document.body.classList.toggle('portada-nombre', portadaNombre);
-$('seg-portada').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
-  portadaNombre = b.dataset.v === 'nombre'; document.body.classList.toggle('portada-nombre', portadaNombre);
-  try{ localStorage.setItem('v2.portada', b.dataset.v); }catch(e){} marcaMenu(); });
 let conBotones = false; try{ conBotones = localStorage.getItem('v2.controles') === 'botones'; }catch(e){}
 document.body.classList.toggle('botones', conBotones);
 $('seg-ctl').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
@@ -510,12 +493,13 @@ function para(){
 const monologo = () => ({titulo: '', hilo: 'monologo', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null, miradas: P.monologo.miradas || null,
   alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
 const vista = () => document.body.dataset.vista;
-function irA(v){
+function irA(v, primero){   // primero: con qué empieza al hablar (por defecto, el monólogo)
   manual = false; if(mirando) vuela(null);
   $('luz').hidden = true; document.body.classList.remove('luz-abierta');
   callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); rotulo(); cierraHoja(); document.body.classList.remove('escribiendo');
   document.body.dataset.vista = v; boton.textContent = T.escuchame;
-  if(v === 'hablar') lee(monologo());
+  cambiaPlano();
+  if(v === 'hablar') primero ? primero() : lee(monologo());
   if(v === 'cuentos'){ boton.textContent = T.elegir; abreHoja(); }
 }
 boton.addEventListener('click', () => {
@@ -525,15 +509,17 @@ boton.addEventListener('click', () => {
   lee(monologo());
 });
 $('ir-hablar').addEventListener('click', () => irA('hablar'));
-$('ir-cuentos').addEventListener('click', () => irA('cuentos'));
 $('volver').addEventListener('click', () => irA('entrada'));
 
 /* ================= PREGUNTAS Y CUENTOS ================= */
 let CUENTOS = [];
+// Segunda opción de la portada, también en boca del visitante: pedir un cuento si los hay, o la pregunta «peticion» de la pieza
+function segunda(t, alTocar){ $('ir-otra').textContent = t; $('ir-otra').onclick = alTocar; $('ir-otra').hidden = false; }
+{ const p = PREGUNTAS.find(x => x.n === P.peticion); if(p) segunda(p.q, () => irA('hablar', () => responde(p.n))); }
 const oidas = new Set();
 const donde = id => ((P.cuentos || []).find(c => c.id === id) || {}).donde;
 if((P.cuentos || []).length){
-  fetch(L === 'es' ? 'cuentos.json' : 'cuentos.' + L + '.json').then(r => r.ok ? r.json() : []).catch(() => []).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); $('ir-cuentos').hidden = !CUENTOS.length; });
+  fetch(L === 'es' ? 'cuentos.json' : 'cuentos.' + L + '.json').then(r => r.ok ? r.json() : []).catch(() => []).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); if(CUENTOS.length) segunda(T.cuentame, () => irA('cuentos')); });
 }
 function sugiere(nums, cuentos, deIA){
   const s = $('sugs'); s.innerHTML = ''; muestraBarra();
@@ -697,7 +683,7 @@ const LUCES = {
   'Lateral':   {dir: 78, alt: 24, fuerza: 3.2, tono: .25, contra: 2.8, frio: .8, relleno: 1},
   'Suave':     {dir: 20, alt: 35, fuerza: 1.9, tono: .15, contra: 1.2, frio: .4, relleno: 2.2},
   'Dramática': {dir: 100, alt: 14, fuerza: 3.8, tono: .4, contra: 3.4, frio: 1, relleno: .5}};
-let luz = {...LUCES.Actual};
+let luz = {...LUCES.Actual, ...P.luz};
 try{ const g = JSON.parse(localStorage.getItem('v2.luz') || 'null'); if(g) luz = {...luz, ...g}; }catch(e){}
 { const q = new URLSearchParams(location.search).get('luz');
   if(q){ q.split(',').forEach((v, i) => { const b = BARRAS_LUZ[i]; if(b && v !== '' && isFinite(+v)) luz[b.k] = Math.min(b.max, Math.max(b.min, +v)); }); } }
@@ -740,6 +726,8 @@ const camera = new THREE.PerspectiveCamera(32, 1, .01, 100);
 const controls = new OrbitControls(camera, lienzo);
 controls.enableDamping = true; controls.enablePan = false; controls.minPolarAngle = Math.PI * .28; controls.maxPolarAngle = Math.PI * .58;
 const pivote = new THREE.Group(); scene.add(pivote);
+const PLANA = /\.(png|webp|jpe?g)$/i.test(P.archivo);   // foto recortada en vez de 3D: casi no gira, para que no se note plana
+if(PLANA){ controls.minAzimuthAngle = -.3; controls.maxAzimuthAngle = .3; }
 let alto = 2, ancho = 1, tocado = -1e9, colocada = false;
 controls.addEventListener('start', () => { tocado = performance.now(); manual = true; tween = null; });   // si la persona gira la estatua, manda ella
 /* ===== MIRADAS: el monólogo lleva la vista a lo que nombra (piezas.json → monologo.miradas) =====
@@ -763,13 +751,28 @@ function vuela(m){
   } else { obj = new THREE.Vector3(0, 0, 0); pos = new THREE.Vector3(0, alto * .05, dBase); }
   tween = {pos0: camera.position.clone(), obj0: controls.target.clone(), pos, obj, t0: performance.now(), dur: quieto ? 1 : 2600};
 }
+/* PORTADA: la cámara, de cerca. piezas.json → "cara": {y, x: centro del encuadre; alto: cuánta estatua cabe en la pantalla; angulo}
+   (en la escala de siempre: 2,6 de alto, centrada). Sin «cara», la mitad de arriba */
+const enPortada = () => document.body.dataset.vista === 'entrada';
+function planoCara(){
+  const c = {x: 0, y: alto * .22, alto: alto * .68, angulo: 0, ...P.cara}, az = c.angulo * Math.PI / 180;
+  const d = c.alto / (2 * Math.tan(camera.fov * Math.PI / 360)), obj = new THREE.Vector3(Math.cos(az) * c.x, c.y, -Math.sin(az) * c.x);
+  controls.target.copy(obj); camera.position.copy(obj).add(new THREE.Vector3(Math.sin(az), .03, Math.cos(az)).multiplyScalar(d));
+}
+function cambiaPlano(){   // al cambiar de vista cambia el tamaño del lienzo: un fundido corto lo tapa y la cámara se aparta hasta verla entera
+  ajusta(); if(!colocada) return;
+  if(enPortada()){ tween = null; planoCara(); }
+  else { controls.target.set(0, alto * .12, 0); camera.position.set(0, alto * .17, dBase * .72); vuela(null); }
+  if(!quieto) lienzo.animate([{opacity: 0}, {opacity: 1}], {duration: 500, easing: 'ease-out'});
+}
 if(new URLSearchParams(location.search).has('depurar')) window.__v2 = {THREE, camera, controls, pivote, scene, vuela, get dBase(){ return dBase; }};
 function ajusta(){
   const w = escena.clientWidth, h = escena.clientHeight; if(!w || !h) return;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   const tg = 2 * Math.tan(camera.fov * Math.PI / 360), d = Math.max(alto / (tg * .9), ancho / (tg * camera.aspect * .92)) + ancho * .3;
-  dBase = d; controls.minDistance = d * .35; controls.maxDistance = d * 1.3;
-  if(!colocada){ camera.position.set(0, alto * .05, d); controls.target.set(0, 0, 0); }
+  dBase = d; controls.minDistance = d * .2; controls.maxDistance = d * 1.3;
+  if(enPortada()){ if(!manual) planoCara(); }
+  else if(!colocada){ camera.position.set(0, alto * .05, d); controls.target.set(0, 0, 0); }
 }
 new ResizeObserver(ajusta).observe(escena);
 fetch(P.archivo).then(async r => {
@@ -777,8 +780,7 @@ fetch(P.archivo).then(async r => {
   const total = +r.headers.get('Content-Length') || 3e6, lector = r.body.getReader(), trozos = []; let n = 0;
   for(;;){ const {done, value} = await lector.read(); if(done) break; trozos.push(value); n += value.length; $('carga').textContent = T.cargando + ' ' + Math.min(99, Math.round(n / total * 100)) + ' %'; }
   const datos = new Uint8Array(n); let o = 0; for(const t of trozos){ datos.set(t, o); o += t.length; }
-  new GLTFLoader().parse(datos.buffer, '', g => {
-    const m = g.scene;
+  const alAbrir = m => {
     if(P.giro) m.rotation.y = P.giro;
     // Cada modelo viene en su escala (metros, centímetros…): se lleva a 2,6 unidades de alto
     const t0 = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); m.scale.setScalar(2.6 / Math.max(t0.x, t0.y, t0.z)); m.updateMatrixWorld(true);
@@ -791,7 +793,13 @@ fetch(P.archivo).then(async r => {
     const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(lz), transparent: true, depthWrite: false, toneMapped: false}));
     sombra.rotation.x = -Math.PI / 2; sombra.scale.set(tam.x * 1.15, tam.z * 1.35 + tam.x * .15, 1); sombra.position.y = -tam.y / 2 + .005; sombra.renderOrder = -1; pivote.add(sombra);
     $('carga').hidden = true;
-  }, () => { $('carga').textContent = T.noAbre; });
+  }, noAbre = () => { $('carga').textContent = T.noAbre; };
+  if(PLANA) new THREE.TextureLoader().load(URL.createObjectURL(new Blob([datos])), tx => {   // foto recortada: una lámina de frente
+    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const mat = new THREE.MeshBasicMaterial({map: tx, transparent: true, toneMapped: false});
+    alAbrir(new THREE.Mesh(new THREE.PlaneGeometry(tx.image.width, tx.image.height), mat));
+  }, undefined, noAbre);
+  else new GLTFLoader().parse(datos.buffer, '', g => alAbrir(g.scene), noAbre);
 }).catch(() => { $('carga').textContent = T.noBaja; });
 
 let amp = 0, calor = 0; const t0 = performance.now(); let antes = t0;
@@ -802,7 +810,7 @@ function frame(ahora){
   const libre = quieto || mirando || tween ? 0 : Math.min(1, Math.max(0, (ahora - tocado - 4000) / 1500));
   if(tween){ const k = Math.min(1, (ahora - tween.t0) / tween.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     camera.position.lerpVectors(tween.pos0, tween.pos, e); controls.target.lerpVectors(tween.obj0, tween.obj, e); if(k >= 1) tween = null; }
-  pivote.rotation.y += ((Math.sin(t * .45) * .32) * libre - pivote.rotation.y) * .04;
+  pivote.rotation.y += (Math.sin(t * .45) * (PLANA ? .06 : enPortada() ? .14 : .32) * libre - pivote.rotation.y) * .04;
   pulso *= Math.pow(.9, dt * 60);
   const real = hablando && audioActual ? volumenAudio() : null;
   const conPalabras = ahora - ultimaPalabra < 900;
