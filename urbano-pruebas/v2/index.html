@@ -18,6 +18,7 @@ body:not([data-vista=entrada]) #escena{height:min(55dvh,calc(100dvh - 330px))}
 body.parrafo:not([data-vista=entrada]) #escena{height:min(46dvh,calc(100dvh - 350px))}
 #zona{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 #zona.con-sugs #lectura{display:none}
+#sugs .suya{flex:0 0 100%;width:100%;margin:0 0 10px;text-align:center;font:400 27px/1.2 'Instrument Serif',Georgia,serif;text-wrap:balance}
 body[data-vista=entrada] #zona{display:none}
 /* Portada «Cara a cara»: la estatua, de cerca, llena la pantalla; debajo, su frase y los botones.
    La frase la dice la estatua; los botones los dice el visitante */
@@ -229,7 +230,7 @@ const UI = {
   es: {nombreIdioma: 'Español', habla: 'es-ES', titulo: 'Habla con ', lienzo: 'Estatua en 3D. Arrastra para girarla.',
     cargando: 'Cargando la estatua…', volver: 'Volver al inicio', opciones: 'Opciones', mTexto: 'Texto', sub: 'Subtítulos', parr: 'Párrafo',
     mVoz: 'Voz', conVoz: 'Con voz', sinVoz: 'Sin voz', mPreg: 'Para preguntar', barra: 'Barra', botones: 'Botones', mLuz: 'Luz de la estatua',
-    ajLuz: 'Ajustar la luz', silenciar: 'Silenciar la voz', activar: 'Activar la voz', teOigo: 'Te escucho', cuentame: 'Cuéntame un cuento',
+    ajLuz: 'Ajustar la luz', silenciar: 'Silenciar la voz', activar: 'Activar la voz', teOigo: 'Te escucho', cortame: 'Interrúmpeme cuando quieras', contesta: 'Contesta o pregunta', cuentame: 'Cuéntame un cuento',
     sugs: 'Preguntas sugeridas', pregunta: 'Pregúntale lo que quieras', tuPregunta: 'Tu pregunta', enviar: 'Enviar', hablar: 'Hablar',
     escribir: 'Escribir la pregunta', escuchame: 'Escúchame', otros: 'Otros cuentos', luz: 'Luz', copiar: 'Copiar enlace', copiado: 'Copiado',
     listo: 'Listo', enlaceLuz: 'Enlace con esta luz', cuentosAria: 'Cuentos', cerrar: 'Cerrar', susCuentos: 'Sus cuentos', elegir: 'Elegir cuento',
@@ -246,7 +247,7 @@ const UI = {
   en: {nombreIdioma: 'English', habla: 'en-GB', titulo: 'Talk to ', lienzo: '3D statue. Drag to turn it.',
     cargando: 'Loading the statue…', volver: 'Back to the start', opciones: 'Options', mTexto: 'Text', sub: 'Subtitles', parr: 'Paragraph',
     mVoz: 'Voice', conVoz: 'Voice on', sinVoz: 'Voice off', mPreg: 'To ask', barra: 'Bar', botones: 'Buttons', mLuz: 'Statue lighting',
-    ajLuz: 'Adjust the light', silenciar: 'Mute the voice', activar: 'Turn the voice on', teOigo: "I'm listening", cuentame: 'Tell me a story',
+    ajLuz: 'Adjust the light', silenciar: 'Mute the voice', activar: 'Turn the voice on', teOigo: "I'm listening", cortame: 'Interrupt me any time', contesta: 'Answer or ask', cuentame: 'Tell me a story',
     sugs: 'Suggested questions', pregunta: 'Ask me anything', tuPregunta: 'Your question', enviar: 'Send', hablar: 'Speak',
     escribir: 'Type your question', escuchame: 'Listen to me', otros: 'More stories', luz: 'Light', copiar: 'Copy link', copiado: 'Copied',
     listo: 'Done', enlaceLuz: 'Link with this lighting', cuentosAria: 'Stories', cerrar: 'Close', susCuentos: 'His stories', elegir: 'Choose a story',
@@ -264,7 +265,7 @@ const UI = {
 };
 const PIEZAS = await fetch('piezas.json').then(r => r.json());
 const pedida = new URLSearchParams(location.search).get('pieza');
-const P1 = PIEZAS.find(p => p.id === pedida) || PIEZAS[0], P0 = P1.base ? {...PIEZAS.find(p => p.id === P1.base), ...P1} : P1;   // con «base», hereda de otra y cambia solo lo suyo
+const P1 = PIEZAS.find(p => p.id === pedida) || PIEZAS[0], conBase = p => p.base ? {...conBase(PIEZAS.find(x => x.id === p.base)), ...p} : p, P0 = conBase(P1);   // con «base», hereda de otra y cambia solo lo suyo
 const IDIOMAS = ['es', ...Object.keys(P0.idiomas || {})].filter(l => UI[l]);
 let L = new URLSearchParams(location.search).get('lang');
 try{ if(!L) L = localStorage.getItem('v2.idioma'); }catch(e){}
@@ -291,6 +292,7 @@ IDIOMAS.filter(l => l !== L).forEach(l => {   // en la portada, un botón por ca
 });
 const PREGUNTAS = P.preguntas || [], PRIMERAS = P.primeras || PREGUNTAS.slice(0, 3).map(p => p.n);
 $('nombre').textContent = P.nombre || P.corto; $('frase').textContent = P.frase || frases(P.monologo.texto)[0]; $('info-corto').textContent = P.aviso || T.aviso;
+if(P.boton) $('ir-hablar').querySelector('span').textContent = P.boton;
 // Panel ⓘ: qué es recreación y qué hace la IA (cada pieza puede traer su propio texto en "info": ["párrafo", …]), y los créditos
 $('info-texto').innerHTML = '';
 (P.info || T.info(P.corto, !!(P.unidad && window.AM_UNIDAD), !!(P.monologo && P.monologo.audio)).slice(0, (P.cuentos || []).length ? 4 : 3))
@@ -440,7 +442,10 @@ function pintaFrase(f, nuevo){
     let c = trozos[j].i; sp.forEach(s => { if(c <= pos) s.className = 'dicho'; c += s.textContent.length; });
   }};
 }
+// Con «charla», la barra dice que se le puede interrumpir mientras habla, y que se le puede contestar cuando calla
+const marcador = () => P.charla ? (hablando ? T.cortame : T.contesta) : T.pregunta;
 function rotulo(){
+  if(!rec) $('q').placeholder = marcador();
   $('que').textContent = !actual ? '' : actual.cuento ? actual.titulo + ' · ' + Math.round(actual.pos / actual.frases.length * 100) + ' %' : actual.titulo || '';
 }
 function termina(a){
@@ -487,11 +492,11 @@ function sigue(){
 function callaTodo(){ voz.parar(); if(audioActual) audioActual.pause(); audioActual = null; turno++; if(typeof IA !== 'undefined' && IA.ctl){ IA.ctl.abort(); IA.ctl = null; } }
 function lee(item){ callaTodo(); if(P.hilo && item.hilo) IA.sonado.push(item); manual = false; if(mirando && !item.miradas) vuela(null); $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); libreHasta = 0; ocultaBarra(); actual = item; sigue(); }
 function para(){
-  callaTodo(); hablando = false; guarda(); boton.textContent = actual ? T.seguir : T.escuchame;
+  callaTodo(); hablando = false; guarda(); rotulo(); boton.textContent = actual ? T.seguir : T.escuchame;
   if(actual && actual.sugiere && !$('sugs').children.length) actual.sugiere();   // al parar, ya se puede preguntar
 }
 const monologo = () => ({titulo: '', hilo: 'monologo', frases: frases(P.monologo.texto), pos: 0, audio: P.monologo.audio || null, miradas: P.monologo.miradas || null,
-  alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || []), sugiere: () => sugiere(PRIMERAS, [])});
+  alAcabar: () => sugiere(PRIMERAS, P.monologo.cuentos || [], P.monologo.respuestas), sugiere: () => sugiere(PRIMERAS, [], actual && !actual.audio && actual.pos >= actual.frases.length - 1 ? P.monologo.respuestas : null)});   // respuestas: lo que puede contestar el visitante si el monólogo acaba preguntándole
 const vista = () => document.body.dataset.vista;
 function irA(v, primero){   // primero: con qué empieza al hablar (por defecto, el monólogo)
   manual = false; if(mirando) vuela(null);
@@ -526,6 +531,7 @@ function sugiere(nums, cuentos, deIA){
   const ult = modoParrafo && texto.querySelector('.seccion:last-child');
   if(ult){ ult.appendChild(s); $('zona').classList.remove('con-sugs'); requestAnimationFrame(() => { libreHasta = 0; sigueSeccion(); }); }
   else { $('zona').appendChild(s); $('zona').classList.add('con-sugs'); }
+  if(deIA && deIA === P.monologo.respuestas && !ult){ const p = document.createElement('p'); p.className = 'suya'; p.textContent = frases(P.monologo.texto).at(-1); s.appendChild(p); }   // su pregunta sigue a la vista mientras se le contesta
   (deIA || []).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => preguntaIA(q); s.appendChild(b); });
   if(deIA && deIA.length) return;
   cuentos.forEach(id => { const c = CUENTOS.find(x => x.id === id); if(!c) return;
@@ -655,7 +661,7 @@ $('micro').addEventListener('click', () => {
   marcaMicro(true); $('q').placeholder = T.teEscucho;
   rec.onresult = e => { oido = [...e.results].map(r => r[0].transcript).join(' ').trim(); $('q').value = oido; };
   rec.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') $('q').placeholder = T.sinPermiso; };
-  rec.onend = () => { rec = null; marcaMicro(false); $('q').placeholder = T.pregunta; if(oido){ $('q').value = ''; preguntaIA(oido); } };
+  rec.onend = () => { rec = null; marcaMicro(false); $('q').placeholder = marcador(); if(oido){ $('q').value = ''; preguntaIA(oido); } };
   try{ rec.start(); }catch(e){ rec = null; marcaMicro(false); }
 });
 

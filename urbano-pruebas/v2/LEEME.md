@@ -16,6 +16,10 @@ Portada nueva, nacida de la prueba del Andersen de Bratislava (27 dic 2026). No 
   - `base`: el `id` de otra estatua de la que hereda todo lo que no se repita.
   - `hilo`: true en el formato mixto (monólogo fijo y conversación). La IA recibe como dicho por ella el monólogo, hasta donde se ha oído, y las respuestas escritas.
 - `?pieza=andersen-mixto`: prueba del formato mixto, con la unidad `andersen-mixto`.
+- `?pieza=andersen-hablamos`: el mixto con arranque de charla, para la señal «¿Hablamos?» / «Let's talk». Usa la unidad `andersen-mixto`. Campos que estrena:
+  - `boton`: el texto del botón de la portada (sin él, «Te escucho»).
+  - `charla`: true para que la barra diga «Interrúmpeme cuando quieras» mientras habla y «Contesta o pregunta» cuando calla.
+  - `monologo.respuestas`: si el monólogo acaba preguntando, lo que salen son respuestas del visitante en vez de `primeras`. Van a la IA, salvo que se parezcan a una pregunta escrita.
 - `cuentos.json`: los cuentos completos, traducidos del danés para el proyecto. Andersen es dominio público.
 - Voz: la del móvil, frase a frase. Todo pasa por el objeto `voz` (`decir`, `parar`), así que para usar otra voz basta con cambiar ese objeto. Si un monólogo trae `audio`, suena el mp3 y el halo late con su volumen real.
 - Las preguntas salen al terminar el monólogo o al pararlo. Los cuentos se pueden parar, y el móvil recuerda por dónde ibas.
