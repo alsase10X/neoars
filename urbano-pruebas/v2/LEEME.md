@@ -4,14 +4,14 @@ Portada nueva, nacida de la prueba del Andersen de Bratislava (27 dic 2026). No 
 
 - `index.html?pieza=andersen`: una página para cada estatua. Sin `?pieza=`, sale la primera de la lista.
 - `piezas.json`: lo de cada estatua.
-  - `corto`: el nombre que va en «Habla con …».
-  - `archivo`: el GLB.
+  - `corto`: el nombre corto; `nombre`, el que se ve en la portada.
+  - `archivo`: el GLB o una foto recortada.
   - `monologo`: `texto`; `audio` (opcional, mp3 grabado); `cuentos` que ofrece al terminar.
   - `preguntas`: `n`, `q`, `r` (la respuesta cerrada), `despues` (las dos siguientes) y `cuentos`.
   - `primeras`: las preguntas que salen al terminar el monólogo.
   - `cuentos`: los que hay en la lista; con `donde`, el sitio de la escultura donde está el personaje.
   - `creditos`: una línea al pie.
-  - Opcionales: `halo` (r,g,b), `exposicion`, `giro`.
+  - Opcionales: `halo` (r,g,b), `exposicion`, `giro`, `luz` (valores de partida de «Ajustar la luz»: `dir`, `alt`, `fuerza`, `tono`, `contra`, `frio`, `relleno`).
   - `unidad`: la IA que contesta. La de Andersen es `andersen-v2`, que solo ofrece los cuentos de esta pantalla. Cuando cuenta uno escribe `[cuento: id]` y la página lo lee después de sus palabras, así que los `id` de su prompt tienen que ser los de `cuentos.json`.
   - `base`: el `id` de otra estatua de la que hereda todo lo que no se repita.
   - `hilo`: true en el formato mixto (monólogo fijo y conversación). La IA recibe como dicho por ella el monólogo, hasta donde se ha oído, y las respuestas escritas.
@@ -29,10 +29,19 @@ El modelo 3D es de noe-3d.at (Sketchfab), con licencia CC BY-NC 4.0, que no perm
 
 ## Idiomas
 
-La portada lleva un selector («ES · EN») si la pieza tiene traducciones. Los textos de la página están en `UI`, dentro de index.html; para añadir un idioma, otra entrada allí.
+La portada lleva un botón con el otro idioma si la pieza tiene traducciones. Los textos de la página están en `UI`, dentro de index.html; para añadir un idioma, otra entrada allí.
 Los de cada estatua van en piezas.json, en `"idiomas": {"en": {…}}`: `monologo.texto`, `preguntas` (por `n`, solo `q` y `r`), `cuentos` (por `id`, p. ej. `donde`), `creditos`, `aviso`, `logo`… Lo que falte queda como en castellano; el audio grabado no pasa a otro idioma (se usa la voz del móvil).
 Los cuentos de cada idioma van en `cuentos.<idioma>.json` (p. ej. cuentos.en.json). La IA contesta en el idioma elegido. Se puede forzar con `&lang=en`.
 
-## Portada
+## Portada («Cara a cara», elegida por Alberto el 28 dic 2026)
 
-Dos versiones para comparar: «Título arriba» (Habla con… + nombre, por defecto) y «Nombre abajo» (solo el nombre bajo la estatua, que sube y crece). Se elige en el menú (Portada) y se guarda en el móvil; `&portada=nombre` o `&portada=titulo` la fuerza.
+La misma para todas las estatuas: la estatua, de cerca, llena la pantalla; debajo, su nombre, su frase y los botones. La regla: **la frase la dice la estatua; los botones los dice el visitante**. Al pulsar «Te escucho», la cámara se aparta hasta verla entera y empieza el monólogo. De una estatua a otra solo cambia, en piezas.json:
+
+- `frase`: dos líneas como mucho, sacada del monólogo. Sin ella sale la primera frase del monólogo. Va también en `idiomas`.
+- `cara`: el encuadre, `{angulo, x, y, alto}`. `x` e `y`, el centro; `alto`, cuánta estatua cabe en la pantalla (la estatua mide 2,6 y está centrada en 0); `angulo`, desde qué lado se mira, en grados. Sin él, la mitad de arriba, de frente.
+- La segunda opción: «Cuéntame un cuento» si la pieza tiene `cuentos`; si no, la pregunta cuyo número está en `peticion`.
+- `logo` (opcional): arriba a la izquierda.
+
+## Fotos en vez de 3D
+
+`archivo` admite también una foto recortada con fondo transparente (png o webp), como la de Maman. Se ve de frente y casi no gira. Conviene que tenga 1000 px de lado o más, porque la portada la enseña de cerca.
