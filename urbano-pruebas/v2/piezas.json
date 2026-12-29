@@ -249,6 +249,11 @@
   }
  },
  {
+  "id": "andersen-regalo",
+  "base": "andersen-hablamos",
+  "despedida": true
+ },
+ {
   "id": "maman",
   "corto": "Maman",
   "nombre": "Maman",
