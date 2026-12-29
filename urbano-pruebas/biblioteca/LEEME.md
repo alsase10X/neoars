@@ -22,3 +22,7 @@ Fuentes de los datos 40 a 42 de la ficha larga (añadidos el 27 dic 2026):
 - 40, la madre: su autobiografía, *El cuento de mi vida* («que yo no fui capaz de mitigar»), y la carta a Henriette Wulff del 16 de diciembre de 1833, en andersen.sdu.dk/liv/tidstavle/vis_e.html?aar=1833.
 - 41, la familia de alcurnia: *El cuento de mi vida*, en los recuerdos del colegio.
 - 42, La sirenita: publicada el 7 de abril de 1837, en andersen.sdu.dk/liv/tidstavle/vis_e.html?aar=1837.
+
+## Edith Cowan
+
+- `edith-cowan/ficha.md`: los 26 datos de la unidad `edith-cowan`. Fuentes: Ciudad de Greater Geraldton y ABC (la estatua), Parlamento de Australia Occidental, Australian Dictionary of Biography, biblioteca de Geraldton, National Museum of Australia y CBS (el billete). Los enlaces están en el doc «La receta en tres ciudades».

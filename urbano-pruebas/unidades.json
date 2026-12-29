@@ -352,6 +352,16 @@
    "cliente": "",
    "guardada": "2026-12-25T21:00:00Z",
    "publicada": "2026-12-25T21:00:00Z"
+  },
+  {
+   "id": "edith-cowan",
+   "nombre": "Edith Cowan · Geraldton, monólogo y conversación (prueba)",
+   "avatar": "",
+   "modelo": "openrouter:anthropic/claude-sonnet-5.5",
+   "ubicada": true,
+   "cliente": "",
+   "guardada": "2026-12-29T09:00:00Z",
+   "publicada": "2026-12-29T09:00:00Z"
   }
  ]
 }
