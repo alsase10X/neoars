@@ -311,5 +311,105 @@
     "texto": "Escultura: Louise Bourgeois, «Maman» (1999)"
    }
   ]
+ },
+ {
+  "id": "edith-cowan",
+  "corto": "Edith Cowan",
+  "nombre": "Edith Cowan",
+  "genero": "f",
+  "frase": "La del billete de cincuenta soy yo.",
+  "boton": "Hablemos",
+  "charla": true,
+  "monologo": {
+   "texto": "¿Llevas encima un billete de cincuenta dólares? Míralo, anda. La mujer que sale soy yo.\n\nEsa letra diminuta es mi primer discurso en el Parlamento. En 2018 imprimieron cuarenta y seis millones de billetes y escribieron mal «responsabilidad». Tres veces.\n\nFui la primera mujer elegida para un parlamento en Australia. Entré por cuarenta y seis votos. Uno por cada millón de billetes. Y el hombre al que gané era justo el que había traído la ley que nos dejaba presentarnos. Pobre señor Draper.\n\nEn el edificio no había aseo de señoras. Así que me iba a casa. Tres años.\n\nNací cerca de aquí, en Glengarry. Tenía siete años cuando mi madre murió de parto. Tenía catorce cuando ahorcaron a mi padre, por matar a su segunda mujer. Después de eso nadie espera que levantes la voz. Esperan que agaches la cabeza.\n\nEso de enfrente es un juzgado. Yo acabé sentada en el estrado de uno, con casos de niños. Algo sabía de ser la niña.\n\nYa está. Ese es mi discurso. Te toca.",
+   "cuentos": []
+  },
+  "preguntas": [
+   {
+    "n": 1,
+    "q": "No sé qué preguntarte",
+    "r": "Pues pregunto yo. ¿Cuándo fue la última vez que te callaste y te arrepentiste? Sin prisa. Soy de bronce.",
+    "despues": [
+     2,
+     3
+    ],
+    "cuentos": []
+   },
+   {
+    "n": 2,
+    "q": "¿Qué pasó con el cochecito?",
+    "r": "Cobraba un chelín por cada cochecito en el tren. Le dije que probara: un bebé en un brazo, la compra en el otro, por las calles de Perth. Y luego hablábamos de su chelín.",
+    "despues": [
+     3,
+     1
+    ],
+    "cuentos": []
+   },
+   {
+    "n": 3,
+    "q": "¿Qué mujeres podían votar?",
+    "r": "Esa es la buena pregunta. Aquí las mujeres votan desde 1899. Las aborígenes de este estado esperaron hasta 1962. Yo llevaba treinta años muerta. Ponlo al lado de mi estatua, por favor.",
+    "despues": [
+     2,
+     1
+    ],
+    "cuentos": []
+   }
+  ],
+  "primeras": [
+   2,
+   3,
+   1
+  ],
+  "peticion": 2,
+  "unidad": "edith-cowan",
+  "hilo": true,
+  "info": [
+   "Edith Cowan no dijo estas palabras. Es una recreación: los textos se han escrito con ayuda de inteligencia artificial a partir de su vida y de esta estatua. No son citas suyas.",
+   "Si le preguntas algo que no tiene preparado, contesta en el momento una inteligencia artificial, y puede equivocarse.",
+   "Todo lo lee la voz de tu teléfono."
+  ],
+  "creditos": [
+   {
+    "texto": "Estatua: Joan Walsh-Smith y Charles Smith, Geraldton (2026)"
+   }
+  ],
+  "idiomas": {
+   "en": {
+    "habla": "en-AU",
+    "frase": "I’m on the fifty‑dollar note.",
+    "boton": "Let’s talk",
+    "monologo": {
+     "texto": "Have you got a fifty-dollar note on you? Go on, have a look. The woman on it is me.\n\nThat tiny print is my first speech in Parliament. In 2018 they printed forty-six million of those notes, and spelt “responsibility” wrong. Three times.\n\nI was the first woman elected to any parliament in Australia. I got in by forty-six votes. One for every million notes. And the man I beat was the very man who’d brought in the law that let women stand. Poor Mr Draper.\n\nThere was no ladies’ toilet in the building. So I went home. For three years.\n\nI was born near here, at Glengarry. I was seven when my mother died in childbirth. I was fourteen when my father was hanged, for killing his second wife. After that, people don’t expect you to speak up. They expect you to keep your head down.\n\nThat’s a courthouse they’ve put me opposite. I ended up on the bench of one myself, hearing children’s cases. I knew something about being the child.\n\nThere. That’s my speech. Your turn."
+    },
+    "preguntas": [
+     {
+      "n": 1,
+      "q": "I don’t know what to ask you",
+      "r": "Then I’ll ask. When did you last keep quiet, and wish you hadn’t? Take your time. I’m bronze."
+     },
+     {
+      "n": 2,
+      "q": "What’s this about a pram?",
+      "r": "He was charging a shilling for every pram on the train. I told him to try it: a baby on one arm, the groceries in the other, through the streets of Perth. Then we could talk about his shilling."
+     },
+     {
+      "n": 3,
+      "q": "Which women got to vote?",
+      "r": "That’s the right question. Women here got the vote in 1899. Aboriginal women in this state waited until 1962. I’d been dead thirty years. By all means, put that next to my statue."
+     }
+    ],
+    "info": [
+     "Edith Cowan never said these words. This is a recreation: the texts were written with the help of artificial intelligence, based on her life and this statue. They are not her quotes.",
+     "If you ask something she has no prepared answer for, an artificial intelligence replies on the spot, and it can get things wrong.",
+     "Everything is read by your phone’s voice."
+    ],
+    "creditos": [
+     {
+      "texto": "Statue: Joan Walsh-Smith and Charles Smith, Geraldton (2026)"
+     }
+    ]
+   }
+  }
  }
 ]

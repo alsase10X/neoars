@@ -49,3 +49,7 @@ La misma para todas las estatuas: la estatua, de cerca, llena la pantalla; debaj
 ## Fotos en vez de 3D
 
 `archivo` admite también una foto recortada con fondo transparente (png o webp), como la de Maman. Se ve de frente y casi no gira. Conviene que tenga 1000 px de lado o más, porque la portada la enseña de cerca.
+
+## Sin imagen de la estatua
+
+Si la pieza no trae `archivo`, en pantalla solo está el halo, que late con la voz: quien está delante ya ve la estatua. Sirve para montar una ciudad nueva antes de tener una foto con licencia. `?pieza=edith-cowan` (Geraldton, Australia) es la primera; con `&lang=en`, en inglés. Campos que estrena: `habla` (el acento, p. ej. `en-AU`) y `genero: "f"` (busca una voz de mujer en el móvil).

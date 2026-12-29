@@ -312,11 +312,14 @@ $('creditos').innerHTML = '';
 /* ================= VOZ =================
    Todo lo que se dice frase a frase pasa por aquí: decir(frase, alPalabra(i), alFin) y parar().
    Para cambiar a otra voz (Gemini, ElevenLabs…), basta con otra implementación con esos dos métodos. */
+// «habla» (por idioma) elige el acento, p. ej. en-AU; con genero: 'f' se busca una voz de mujer entre las del móvil, si se reconoce por el nombre
+const HABLA = P.habla || T.habla, MUJER = /female|mujer|m[oó]nica|paulina|elvira|helena|laura|sabina|karen|catherine|natasha|olivia|matilda|samantha|martha|kate|serena|hazel|susan|sonia|libby|zira|jenny|aria/i;
 const VOZ_MOVIL = {
   decir(frase, alPalabra, alFin){
     if(silenciado || !('speechSynthesis' in window)){ this._t = setTimeout(alFin, 900 + frase.length * 55); return; }
-    const u = new SpeechSynthesisUtterance(frase); u.lang = T.habla; u.rate = .95;
-    const vs = speechSynthesis.getVoices(), v = vs.find(x => x.lang === T.habla) || vs.find(x => x.lang && x.lang.startsWith(L)); if(v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(frase); u.lang = HABLA; u.rate = .95;
+    const vs = speechSynthesis.getVoices(), deAqui = vs.filter(x => (x.lang || '').replace('_', '-') === HABLA), deL = vs.filter(x => (x.lang || '').startsWith(L)),
+      v = (P.genero === 'f' && (deAqui.find(x => MUJER.test(x.name)) || deL.find(x => MUJER.test(x.name)))) || deAqui[0] || deL[0]; if(v) u.voice = v;
     u.onboundary = e => alPalabra(e.charIndex); u.onend = alFin; u.onerror = alFin;
     speechSynthesis.speak(u);
   },
@@ -657,7 +660,7 @@ $('q').addEventListener('blur', () => setTimeout(() => { if(!$('q').value.trim()
 $('micro').addEventListener('click', () => {
   if(rec){ try{ rec.stop(); }catch(e){} return; }
   interrumpe(); callaTodo(); hablando = false;
-  oido = ''; rec = new Reconocedor(); rec.lang = T.habla; rec.interimResults = true;
+  oido = ''; rec = new Reconocedor(); rec.lang = HABLA; rec.interimResults = true;
   marcaMicro(true); $('q').placeholder = T.teEscucho;
   rec.onresult = e => { oido = [...e.results].map(r => r[0].transcript).join(' ').trim(); $('q').value = oido; };
   rec.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') $('q').placeholder = T.sinPermiso; };
@@ -781,7 +784,9 @@ function ajusta(){
   else if(!colocada){ camera.position.set(0, alto * .05, d); controls.target.set(0, 0, 0); }
 }
 new ResizeObserver(ajusta).observe(escena);
-fetch(P.archivo).then(async r => {
+// Sin «archivo» no hay estatua en pantalla: solo el halo, que late con la voz (quien está delante ya la está viendo)
+if(!P.archivo){ $('carga').hidden = true; lienzo.style.display = 'none'; document.body.classList.add('sin-estatua'); }
+else fetch(P.archivo).then(async r => {
   if(!r.ok) throw new Error(r.status);
   const total = +r.headers.get('Content-Length') || 3e6, lector = r.body.getReader(), trozos = []; let n = 0;
   for(;;){ const {done, value} = await lector.read(); if(done) break; trozos.push(value); n += value.length; $('carga').textContent = T.cargando + ' ' + Math.min(99, Math.round(n / total * 100)) + ' %'; }
