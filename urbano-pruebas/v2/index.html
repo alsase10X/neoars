@@ -161,6 +161,14 @@ body:not([data-vista=entrada]) #idioma{display:none}
 #libro h2{margin-top:28px;margin-bottom:4px;font:italic 400 42px/1.05 'Instrument Serif',Georgia,serif;text-wrap:balance}
 #l-autor{margin-top:0;margin-bottom:28px;font-size:14px;opacity:.75}
 #l-texto p{margin:0 0 1em;font:400 21px/1.5 'Instrument Serif',Georgia,serif}
+/* Una obra para mirar: a pantalla completa, con su autor y de dónde sale */
+#cuadro{position:fixed;inset:0;z-index:6;overflow:auto;background:#1f2d34;padding:12px 20px calc(28px + env(safe-area-inset-bottom))}#cuadro[hidden]{display:none}
+#cuadro>*{max-width:600px;margin-left:auto;margin-right:auto}#cuadro .cab{display:flex;justify-content:flex-end;position:sticky;top:0;z-index:1;padding:4px 0}
+#cuadro .cab button{font:500 14px Inter,system-ui,sans-serif;color:#fff;background:#24343c;border:1px solid rgba(255,255,255,.35);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+#c-img{display:block;max-width:100%;max-height:66dvh;margin-top:10px;margin-bottom:18px;border-radius:6px}
+#cuadro h2{margin-top:0;margin-bottom:4px;font:italic 400 34px/1.08 'Instrument Serif',Georgia,serif;text-wrap:balance}
+#cuadro p{margin-top:0;margin-bottom:10px;font-size:14px;line-height:1.45;opacity:.8}#cuadro a{color:inherit}
+#f-img{display:block;max-width:100%;max-height:30dvh;margin-top:10px;border-radius:6px}
 body.regalo #frase{font-size:clamp(34px,10.5vw,46px)}
 </style>
 </head>
@@ -230,6 +238,7 @@ body.regalo #frase{font-size:clamp(34px,10.5vw,46px)}
 
 <section id="final" hidden role="dialog" aria-labelledby="f-titulo">
 <div class="cab"><span data-t="teLlevas">Para que te lo lleves</span><button type="button" id="f-cierra" data-t="cerrar">Cerrar</button></div>
+<img id="f-img" alt="" hidden>
 <h2 id="f-titulo"></h2>
 <p id="f-min"></p>
 <div id="f-acciones">
@@ -251,6 +260,14 @@ body.regalo #frase{font-size:clamp(34px,10.5vw,46px)}
 <h2 id="l-titulo"></h2>
 <p id="l-autor"></p>
 <div id="l-texto"></div>
+</section>
+
+<section id="cuadro" hidden role="dialog" aria-labelledby="c-titulo">
+<div class="cab"><button type="button" id="c-cierra" data-t="cerrar">Cerrar</button></div>
+<img id="c-img" alt="">
+<h2 id="c-titulo"></h2>
+<p id="c-autor"></p>
+<p id="c-origen"></p>
 </section>
 
 <script src="../comun/unidad.js"></script>
@@ -298,6 +315,16 @@ const UI = {
       conIA ? 'Si le preguntas algo que no tiene preparado, contesta en el momento una inteligencia artificial, y puede equivocarse.' : 'Solo contesta a las preguntas que tiene preparadas.',
       audio ? 'La voz del saludo está creada con inteligencia artificial; el resto lo lee la voz de tu teléfono.' : 'Todo lo lee la voz de tu teléfono.',
       'Los cuentos sí son suyos, traducidos.'],
+    // Lo que cambia cuando la obra se escucha o se mira en vez de leerse; lo que no esté aquí sale de los textos de arriba
+    tipos: {
+      escuchar: {leerAhora: 'Escucharlo ahora', cuentamelo: 'Quiero oírlo', tuCuento: 'Aquí tienes lo que te llevaste.', paraTi: para => (para ? para + ', tengo' : 'Tengo') + ' algo para que lo escuches.',
+        dedica: (para, de) => (para ? para + ', tengo' : 'Tengo') + ' algo para que lo escuches. ' + (de || 'Alguien') + ' ha estado hablando conmigo y me ha pedido que te lo ponga.',
+        textoRegalo: (t, n, para, de) => (para ? para + ', ' : '') + n + ' tiene algo para que lo escuches: «' + t + '».' + (de ? ' De parte de ' + de + '.' : '')},
+      mirar: {leerAhora: 'Verlo ahora', cuentamelo: 'Enséñamelo', tuCuento: 'Aquí tienes lo que te llevaste.', paraTi: para => (para ? para + ', tengo' : 'Tengo') + ' algo que enseñarte.',
+        dedica: (para, de) => (para ? para + ', tengo' : 'Tengo') + ' algo que enseñarte. ' + (de || 'Alguien') + ' ha estado hablando conmigo y me ha pedido que te lo enseñe.',
+        textoRegalo: (t, n, para, de) => (para ? para + ', ' : '') + n + ' tiene algo que enseñarte: «' + t + '».' + (de ? ' De parte de ' + de + '.' : '')}},
+    regalarObra: 'Regalar', adiosObra: t => 'Gracias por pararte a hablar conmigo. Llévate esto para luego: «' + t + '».', suObra: 'Su obra', otrasObras: 'Su obra', elegirObra: 'Elegir', paraMirar: 'para mirar', tocaOir: 'Toca para escuchar', noSuena: 'No he podido ponértela. Prueba otra vez.',
+    volverA: {escuchar: t => 'Escuchar «' + t + '»', mirar: t => 'Ver «' + t + '»'}, origen: 'De dónde sale', infoObra: 'Lo que enseña o hace sonar es obra de verdad, no recreada. En los créditos está de dónde sale.',
     barrasLuz: ['Dirección', 'Altura', 'Luz principal', 'Tono', 'Contraluz', 'Contraluz frío', 'Relleno'], lucesNombres: ['La de antes', 'Lateral', 'Suave', 'Dramática'],
     vacias: 'el la los las un una unos unas de del al a y o que qué en con por para es tu tus te me mi se lo le su sus eres has hay como cómo', ia: ''},
   en: {nombreIdioma: 'English', habla: 'en-GB', titulo: 'Talk to ', lienzo: '3D statue. Drag to turn it.',
@@ -323,6 +350,15 @@ const UI = {
       conIA ? 'If you ask something it has no prepared answer for, an artificial intelligence replies on the spot, and it can get things wrong.' : 'It only answers the questions it has prepared.',
       audio ? 'The voice of the greeting was created with artificial intelligence; everything else is read by your phone\'s voice.' : 'Everything is read by your phone\'s voice.',
       'The stories really are his, in translation.'],
+    tipos: {
+      escuchar: {leerAhora: 'Listen now', cuentamelo: 'Let me hear it', tuCuento: "Here's what you took away.", paraTi: para => (para ? para + ', I' : 'I') + ' have something for you to hear.',
+        dedica: (para, de) => (para ? para + ', I' : 'I') + ' have something for you to hear. ' + (de || 'Someone') + ' has been talking with me and asked me to play it for you.',
+        textoRegalo: (t, n, para, de) => (para ? para + ', ' : '') + n + ' has something for you to hear: “' + t + '”.' + (de ? ' From ' + de + '.' : '')},
+      mirar: {leerAhora: 'See it now', cuentamelo: 'Show me', tuCuento: "Here's what you took away.", paraTi: para => (para ? para + ', I' : 'I') + ' have something to show you.',
+        dedica: (para, de) => (para ? para + ', I' : 'I') + ' have something to show you. ' + (de || 'Someone') + ' has been talking with me and asked me to show it to you.',
+        textoRegalo: (t, n, para, de) => (para ? para + ', ' : '') + n + ' has something to show you: “' + t + '”.' + (de ? ' From ' + de + '.' : '')}},
+    regalarObra: 'Give it', adiosObra: t => 'Thank you for stopping to talk with me. Take this for later: “' + t + '”.', suObra: 'His work', otrasObras: 'His work', elegirObra: 'Choose', paraMirar: 'to look at', tocaOir: 'Tap to listen', noSuena: "I couldn't play it. Please try again.",
+    volverA: {escuchar: t => 'Listen to “' + t + '”', mirar: t => 'See “' + t + '”'}, origen: 'Where it comes from', infoObra: 'What he shows or plays is real work, not recreated. The credits say where it comes from.',
     barrasLuz: ['Direction', 'Height', 'Key light', 'Warmth', 'Backlight', 'Cool backlight', 'Fill'], lucesNombres: ['Original', 'Side', 'Soft', 'Dramatic'],
     vacias: 'the a an of to in on at and or is are was were be you your yours me my i it its that this what how why who whom did do does with for about from have has had there',
     ia: '\n\nIDIOMA: el visitante usa la versión en inglés. Contesta SIEMPRE en inglés, también las preguntas sugeridas, aunque estas instrucciones estén en castellano.'}
@@ -342,10 +378,15 @@ function mezclaIdioma(p, l){
   const r = {...p, ...o};
   r.monologo = {...p.monologo, audio: null, ...(o.monologo || {})};
   r.preguntas = (p.preguntas || []).map(q => ({...q, ...((o.preguntas || []).find(x => x.n === q.n) || {})}));
+  if(p.obras) r.obras = p.obras.map(c => ({...c, ...((o.obras || []).find(x => x.id === c.id) || {})}));
   r.cuentos = (p.cuentos || []).map(c => ({...c, ...((o.cuentos || []).find(x => x.id === c.id) || {})}));
   return r;
 }
 const P = mezclaIdioma(P0, L);
+/* La obra («obras» en la pieza): además de los cuentos, lo que se escucha (audio) o se mira (imagen). Una pieza sin «obras» no cambia en nada */
+const OBRAS = (P.obras || []).filter(o => o && o.id && o.archivo && T.tipos[o.tipo]);
+const di = (k, c) => (c && c.tipo && T.tipos[c.tipo][k]) || T[k];   // el texto que toca según se lea, se escuche o se mire
+if(OBRAS.length) Object.assign(T, {regalar: T.regalarObra, otros: T.otrasObras, susCuentos: T.suObra, cuentosAria: T.suObra, elegir: T.elegirObra});
 const CLAVE_CUENTO = 'v2.cuento.' + (L === 'es' ? '' : L + '.');   // por dónde va cada cuento, aparte en cada idioma
 document.querySelectorAll('[data-t]').forEach(e => { const v = T[e.dataset.t]; if(typeof v === 'string') e.textContent = v; });
 document.querySelectorAll('[data-ta]').forEach(e => e.dataset.ta.split(';').forEach(par => { const [a, k] = par.split(':'); if(typeof T[k] === 'string') e.setAttribute(a, T[k]); }));
@@ -359,7 +400,7 @@ $('nombre').textContent = P.nombre || P.corto; $('frase').textContent = P.frase 
 if(P.boton) $('ir-hablar').querySelector('span').textContent = P.boton;
 // Panel ⓘ: qué es recreación y qué hace la IA (cada pieza puede traer su propio texto en "info": ["párrafo", …]), y los créditos
 $('info-texto').innerHTML = '';
-(P.info || T.info(P.corto, !!(P.unidad && window.AM_UNIDAD), !!(P.monologo && P.monologo.audio)).slice(0, (P.cuentos || []).length ? 4 : 3))
+(P.info || T.info(P.corto, !!(P.unidad && window.AM_UNIDAD), !!(P.monologo && P.monologo.audio)).slice(0, (P.cuentos || []).length ? 4 : 3).concat(OBRAS.length ? T.infoObra : []))
   .forEach(t => { const e = document.createElement('p'); e.textContent = t; $('info-texto').append(e); });
 $('info-btn').addEventListener('click', () => { $('info').hidden = false; $('info-cierra').focus(); });
 $('info-cierra').addEventListener('click', () => { $('info').hidden = true; $('info-btn').focus(); }); document.title = T.titulo + P.corto;
@@ -367,7 +408,7 @@ $('info-cierra').addEventListener('click', () => { $('info').hidden = true; $('i
 if(P.logo && P.logo.src){ $('logo').src = P.logo.src; $('logo').alt = P.logo.alt || ''; $('logo').hidden = false; }
 if(P.halo) document.documentElement.style.setProperty('--halo', P.halo);
 $('creditos').innerHTML = '';
-(P.creditos || []).forEach((c, i) => {
+[...(P.creditos || []), ...OBRAS.map(o => o.origen).filter(Boolean)].forEach((c, i) => {
   if(i) $('creditos').append(' · ');
   if(c.url){ const a = document.createElement('a'); a.href = c.url; a.textContent = c.texto; $('creditos').append(a); }
   else $('creditos').append(texto2(c.texto));
@@ -511,9 +552,10 @@ function pintaFrase(f, nuevo){
 }
 // Con «charla», la barra dice que se le puede interrumpir mientras habla, y que se le puede contestar cuando calla
 const marcador = () => P.charla ? (hablando ? T.cortame : T.contesta) : T.pregunta;
+const reloj = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function rotulo(){
   if(!rec) $('q').placeholder = marcador();
-  $('que').textContent = !actual ? '' : actual.cuento ? actual.titulo + ' · ' + Math.round(actual.pos / actual.frases.length * 100) + ' %' : actual.titulo || '';
+  $('que').textContent = !actual ? '' : actual.obra ? actual.titulo + (actual.el && actual.el.duration > 0 ? ' · ' + reloj(actual.el.duration - actual.el.currentTime) : '') : actual.cuento ? actual.titulo + ' · ' + Math.round(actual.pos / actual.frases.length * 100) + ' %' : actual.titulo || '';
 }
 function termina(a){
   if(mirando && !manual) vuela(null);
@@ -534,13 +576,15 @@ function sigueAudio(a){
       const pos = el.currentTime / el.duration * todo.length;
       let j = ini.length - 1; while(j > 0 && ini[j] > pos) j--;
       if(j !== k){ if(sub) sub.en(1e9); k = j; mira(a, j); sub = pintaFrase(a.frases[j], (a.frases.inicios || new Set()).has(j) && j > 0); }
-      sub.en(pos - ini[j]);
+      sub.en(a.obra ? 1e9 : pos - ini[j]); if(a.obra) rotulo();
     }
     requestAnimationFrame(paso);
   };
   el.onended = () => { if(mio !== turno) return; if(sub) sub.en(1e9); termina(a); };
   audioActual = el;
-  el.play().then(() => requestAnimationFrame(paso)).catch(() => { a.audio = null; a.el = null; audioActual = null; sigue(); });
+  el.play().then(() => requestAnimationFrame(paso)).catch(e => {
+    if(a.obra){ if(mio === turno) noSuena(a, e); return; }   // una grabación no se sustituye por la voz del móvil
+    a.audio = null; a.el = null; audioActual = null; sigue(); });
 }
 function sigue(){
   const a = actual;
@@ -571,6 +615,7 @@ function irA(v, primero){   // primero: con qué empieza al hablar (por defecto,
   callaTodo(); hablando = false; actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); limpiaTexto(); rotulo(); cierraHoja(); document.body.classList.remove('escribiendo');
   document.body.dataset.vista = v; boton.textContent = T.escuchame;
   cambiaPlano();
+  $('cuadro').hidden = true;
   if(v === 'hablar') primero ? primero() : lee(monologo());
   if(v === 'cuentos'){ boton.textContent = T.elegir; abreHoja(); }
 }
@@ -584,31 +629,33 @@ $('ir-hablar').addEventListener('click', () => irA('hablar', REGALO && CUENTOS.l
 $('volver').addEventListener('click', () => irA('entrada'));
 
 /* ================= PREGUNTAS Y CUENTOS ================= */
-let CUENTOS = [];
+let CUENTOS = [...OBRAS];   // los cuentos se añaden delante cuando llegan
 const elCuento = id => CUENTOS.find(x => x.id === id);
 /* Un cuento que llega por enlace: #cuento=patito (para uno mismo) o #cuento=patito&para=Lucía&de=Alberto (regalado).
    Va detrás de «#» para que los nombres no salgan del móvil: esa parte del enlace no se envía al servidor */
+const obraDe = id => OBRAS.find(o => o.id === id);
 const nombreLimpio = s => String(s || '').replace(/[^\p{L}\p{M} .,'’&-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-const REGALO = (() => { if(!P.despedida) return null; const h = new URLSearchParams(location.hash.slice(1)), id = h.get('cuento');
-  return (P.cuentos || []).some(c => c.id === id) ? {cuento: id, para: nombreLimpio(h.get('para')), de: nombreLimpio(h.get('de'))} : null; })();
+const REGALO = (() => { if(!P.despedida) return null; const h = new URLSearchParams(location.hash.slice(1)), id = h.get('obra') || h.get('cuento');
+  return [...(P.cuentos || []), ...OBRAS].some(c => c.id === id) ? {cuento: id, para: nombreLimpio(h.get('para')), de: nombreLimpio(h.get('de'))} : null; })();
 window.addEventListener('hashchange', () => { if(P.despedida) location.reload(); });
 if(REGALO){
   const regalado = REGALO.para || REGALO.de;
   document.body.classList.add('regalo');
-  $('nombre').textContent = T.departe(P.nombre || P.corto, REGALO.de); $('frase').textContent = regalado ? T.paraTi(REGALO.para) : T.tuCuento;
-  $('ir-hablar').querySelector('span').textContent = T.cuentamelo;
+  $('nombre').textContent = T.departe(P.nombre || P.corto, REGALO.de); $('frase').textContent = regalado ? di('paraTi', obraDe(REGALO.cuento))(REGALO.para) : di('tuCuento', obraDe(REGALO.cuento));
+  $('ir-hablar').querySelector('span').textContent = di('cuentamelo', obraDe(REGALO.cuento));
 }
 function suenaRegalo(){   // la dedicatoria no pasa a la IA (sin «hilo»): los nombres no salen de aquí
   if(!(REGALO.para || REGALO.de)) return leeCuento(REGALO.cuento);
-  lee({titulo: '', frases: frases(T.dedica(REGALO.para, REGALO.de)), pos: 0, alAcabar: () => leeCuento(REGALO.cuento), sugiere: () => sugiere(PRIMERAS, [REGALO.cuento])});
+  lee({titulo: '', frases: frases(di('dedica', obraDe(REGALO.cuento))(REGALO.para, REGALO.de)), pos: 0, alAcabar: () => leeCuento(REGALO.cuento), sugiere: () => sugiere(PRIMERAS, [REGALO.cuento])});
 }
 // Segunda opción de la portada, también en boca del visitante: pedir un cuento si los hay, o la pregunta «peticion» de la pieza
 function segunda(t, alTocar){ $('ir-otra').textContent = t; $('ir-otra').onclick = alTocar; $('ir-otra').hidden = false; }
 { const p = PREGUNTAS.find(x => x.n === P.peticion); if(p) segunda(p.q, () => irA('hablar', () => responde(p.n))); }
+{ const o = !REGALO && !(P.cuentos || []).length && OBRAS.find(x => x.pedir); if(o) segunda(o.pedir, () => irA('hablar', () => presenta(o))); }
 const oidas = new Set();
 const donde = id => ((P.cuentos || []).find(c => c.id === id) || {}).donde;
 if((P.cuentos || []).length){
-  fetch(L === 'es' ? 'cuentos.json' : 'cuentos.' + L + '.json').then(r => r.ok ? r.json() : []).catch(() => []).then(c => { CUENTOS = P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean); if(REGALO && elCuento(REGALO.cuento)) segunda(T.prefieroLeer, () => abreLibro(elCuento(REGALO.cuento))); else if(CUENTOS.length) segunda(T.cuentame, () => irA('cuentos')); });
+  fetch(L === 'es' ? 'cuentos.json' : 'cuentos.' + L + '.json').then(r => r.ok ? r.json() : []).catch(() => []).then(c => { CUENTOS = [...P.cuentos.map(y => c.find(x => x.id === y.id)).filter(Boolean), ...OBRAS]; if(REGALO && obraDe(REGALO.cuento)) return; if(REGALO && elCuento(REGALO.cuento)) segunda(T.prefieroLeer, () => abreLibro(elCuento(REGALO.cuento))); else if(CUENTOS.length) segunda(T.cuentame, () => irA('cuentos')); });
 }
 function sugiere(nums, cuentos, deIA){
   const s = $('sugs'); s.innerHTML = ''; muestraBarra();
@@ -620,8 +667,10 @@ function sugiere(nums, cuentos, deIA){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lee'; b.textContent = T.meVoy; b.onclick = () => preguntaIA(T.meVoy); s.appendChild(b); };
   (deIA || []).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => preguntaIA(q); s.appendChild(b); });
   if(deIA && deIA.length) return adios();
+  if(nums === PRIMERAS) OBRAS.filter(o => o.pedir && !ensenadas.has(o.id) && !cuentos.includes(o.id)).slice(0, 1).forEach(o => {   // pedírsela, en boca del visitante
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = o.pedir; b.onclick = () => presenta(o); s.appendChild(b); });
   cuentos.forEach(id => { const c = CUENTOS.find(x => x.id === id); if(!c) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lee'; b.textContent = T.leeme(c.titulo, c.min); b.onclick = () => leeCuento(id); s.appendChild(b); });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lee'; b.textContent = c.tipo ? T.volverA[c.tipo](c.titulo) : T.leeme(c.titulo, c.min); b.onclick = () => leeCuento(id); s.appendChild(b); });
   let lista = nums.filter(n => !oidas.has(n)); if(!lista.length) lista = PREGUNTAS.map(p => p.n).filter(n => !oidas.has(n)).slice(0, 2);
   lista.forEach(n => { const p = PREGUNTAS.find(x => x.n === n); if(!p) return;
     const b = document.createElement('button'); b.type = 'button'; b.textContent = p.q; b.onclick = () => responde(n); s.appendChild(b); });
@@ -631,8 +680,48 @@ function responde(n){
   const p = PREGUNTAS.find(x => x.n === n); oidas.add(n);
   lee({titulo: p.q, hilo: 'escrita', frases: frases(p.r), pos: 0, alAcabar: () => sugiere(p.despues || [], p.cuentos || []), sugiere: () => sugiere(p.despues || [], p.cuentos || [])});
 }
+/* ================= LA OBRA QUE SE ESCUCHA O SE MIRA ================= */
+const ensenadas = new Set();
+const medida = c => !c.tipo ? T.unos(c.min) : c.tipo === 'mirar' ? T.paraMirar : c.dura || '';
+// Primero lo dice con sus palabras («entrega») y después la enseña o la hace sonar
+function presenta(o){ if(!o.entrega) return leeCuento(o.id); lee({titulo: '', hilo: 'escrita', pide: o.pedir, frases: frases(o.entrega), pos: 0, alAcabar: () => leeCuento(o.id), sugiere: () => sugiere(PRIMERAS, [o.id])}); }
+function ensena(o){
+  ensenadas.add(o.id);
+  if(o.tipo === 'mirar'){ callaTodo(); hablando = false; actual = null; boton.textContent = T.escuchame; rotulo(); IA.oido = {cuento: o, entero: true}; if(vista() === 'hablar') sugiere(PRIMERAS, []); return abreCuadro(o); }
+  const enCuentos = vista() === 'cuentos', sigueCharla = entero => { IA.oido = {cuento: o, entero}; };
+  lee({id: o.id, obra: true, titulo: o.titulo, audio: o.archivo, frases: [o.pie || o.titulo + '.'], pos: 0,
+    alAcabar: () => { sigueCharla(true); enCuentos ? abreHoja() : sugiere(PRIMERAS, []); }, sugiere: () => { sigueCharla(false); if(!enCuentos) sugiere(PRIMERAS, []); }});
+}
+// Si el móvil no deja sonar sin tocar (pasa en iPhone cuando la voz ha hablado antes), un botón; si no hay grabación, se dice
+function noSuena(a, e){
+  hablando = false; boton.textContent = T.escuchame; const toca = e && e.name === 'NotAllowedError'; limpiaTexto(); texto.textContent = toca ? a.frases[0] : T.noSuena;
+  if(toca){ boton.textContent = T.seguir; $('sugs').innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.className = 'lee'; b.textContent = T.tocaOir; b.onclick = () => { $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); sigue(); }; $('sugs').appendChild(b); $('zona').classList.add('con-sugs'); }
+  else { actual = null; rotulo(); sugiere(PRIMERAS, []); }
+}
+function pintaOrigen(p, o){ p.textContent = ''; if(!o) return; p.append(T.origen + ': '); const a = document.createElement(o.url ? 'a' : 'span'); a.textContent = o.texto; if(o.url){ a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; } p.append(a); }
+function abreCuadro(o){
+  $('c-img').src = o.archivo; $('c-img').alt = o.alt || o.titulo; $('c-titulo').textContent = o.titulo; $('c-autor').textContent = [o.autor, o.pie].filter(Boolean).join('. '); pintaOrigen($('c-origen'), o.origen);
+  $('cuadro').hidden = false; $('cuadro').scrollTop = 0; $('c-cierra').focus({preventScroll: true});
+}
+$('c-cierra').addEventListener('click', () => { $('cuadro').hidden = true; });
+/* ¿Está pidiendo la obra? Un verbo de pedirla y, o bien nada más («enséñamelo», «cántame algo»), o bien una palabra de las suyas («claves») */
+const PIDE = /(?:^|[\s¿¡])(ens[eé][ñn]\p{L}*|mu[eé]str\p{L}*|ver(?:l[oa]s?)?|o[ií]r(?:te|l[oa]s?)?|escuchar(?:te|l[oa]s?)?|c[aá]nta\p{L}*|cantar|canci[oó]n|ponme\p{L}*|pon(?:l[oa])?|suena|toca\p{L}*|show|see|hear|listen|play|sing)(?=$|[\s,.!?])/giu;
+const SOBRA = new Set((T.vacias + ' algo nada puedes puedo podrias quiero quisiera gustaria deja dejame favor venga anda obra trozo poco ahora aqui please can could want would like let something work some').split(' '));
+function pideObra(q){
+  if(!OBRAS.length || !q.match(PIDE)) return null;
+  const suyas = [...palabras(q.replace(PIDE, ' '))].filter(w => !SOBRA.has(w)), claves = o => palabras([o.titulo, o.claves, o.pedir].join(' ').replace(PIDE, ' '));
+  if(!suyas.length) return OBRAS.length === 1 && !(P.cuentos || []).length ? OBRAS[0] : null;
+  let mejor = null, n = 0; OBRAS.forEach(o => { const k = claves(o), c = suyas.filter(w => k.has(w)).length; if(c > n){ n = c; mejor = o; } });
+  return n / suyas.length >= .5 ? mejor : null;
+}
+// Con IA decide ella: se le dice qué tiene y cómo se pide que salga en pantalla
+const reglaObra = () => OBRAS.length ? '\n\nTU OBRA, EN SU MÓVIL: puedes enseñársela o hacérsela sonar de verdad. Tienes: ' + OBRAS.map(o => '«' + o.titulo + '» (' + (o.tipo === 'mirar' ? 'una imagen' : 'una grabación') + (o.explica ? ': ' + o.explica : '') + ') [obra: ' + o.id + ']').join('; ')
+  + '. Si el visitante te pide verla u oírla, di una o dos frases y acaba con su marca, tal cual: le sale en cuanto calles. No digas que no puedes. Si no la pide, ofrécesela solo cuando venga a cuento. Como mucho una marca en cada respuesta.' : '';
+const marcada = t => { const m = OBRAS.length && String(t).match(/\[(?:obra|cuento):\s*([\w-]+)\s*\]/i); return (m && obraDe(m[1].toLowerCase())) || AM_UNIDAD.cuentoDe({cuentos: CUENTOS.filter(c => !c.tipo)}, t); };
+const avisoDe = ({cuento: c, entero}) => !c.tipo ? AM_UNIDAD.AVISO_CUENTO(c, entero) : c.tipo === 'mirar' ? `(Le has enseñado «${c.titulo}» en la pantalla.)` : entero ? `(Ha sonado entera «${c.titulo}».)` : `(El visitante ha parado «${c.titulo}» antes del final.)`;
+
 function leeCuento(id){
-  const c = CUENTOS.find(x => x.id === id); if(!c) return; cierraHoja(); IA.ultimo = c;
+  const c = CUENTOS.find(x => x.id === id); if(!c) return; cierraHoja(); IA.ultimo = c; if(c.tipo) return ensena(c);
   const cuerpo = frases(c.texto), fr = [c.titulo + '.', ...cuerpo], pos = Math.min(leido(id), fr.length - 1);
   fr.inicios = new Set([0, ...[...cuerpo.inicios].filter(i => i > 0).map(i => i + 1)]);
   const enCuentos = document.body.dataset.vista === 'cuentos';
@@ -643,8 +732,8 @@ function pintaCuentos(){
   CUENTOS.forEach(c => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'cuento';
     const t = document.createElement('b'); t.textContent = c.titulo;
-    const total = frases(c.texto).length + 1, ya = leido(c.id), d = donde(c.id);
-    const s = document.createElement('small'); s.textContent = (d ? d + ' · ' : '') + T.unos(c.min) + (ya ? T.vasPor(Math.round(ya / total * 100)) : '');
+    const total = c.tipo ? 1 : frases(c.texto).length + 1, ya = c.tipo ? 0 : leido(c.id), d = c.tipo ? '' : donde(c.id);
+    const s = document.createElement('small'); s.textContent = c.tipo ? [c.autor, medida(c)].filter(Boolean).join(' · ') : (d ? d + ' · ' : '') + T.unos(c.min) + (ya ? T.vasPor(Math.round(ya / total * 100)) : '');
     b.append(t, s); b.onclick = () => leeCuento(c.id); $('lista-cuentos').appendChild(b);
   });
 }
@@ -671,7 +760,7 @@ function loOido(a){
 function recogeHilo(){
   let cortado = false;
   IA.sonado.forEach(a => { const n = loOido(a); if(!n) return;
-    IA.chat.push({role: 'user', content: a.hilo === 'escrita' ? a.titulo : IA.chat.length ? '(El visitante vuelve a escucharte desde el principio.)' : AM_UNIDAD.primerMensaje()},
+    IA.chat.push({role: 'user', content: a.hilo === 'escrita' ? a.titulo || a.pide : IA.chat.length ? '(El visitante vuelve a escucharte desde el principio.)' : AM_UNIDAD.primerMensaje()},
       {role: 'assistant', content: a.frases.slice(0, n).join(' ')});
     cortado = n < a.frases.length; });
   IA.sonado = [];
@@ -702,11 +791,12 @@ const esAdios = q => q === T.meVoy || (q.length < 60 && !q.includes('?') && /(^|
 let elegido = null;
 function abreFinal(c){
   elegido = c; sugiere(PRIMERAS, []);   // si cierra, la conversación sigue
-  $('f-titulo').textContent = c.titulo; $('f-min').textContent = P.nombre + ' · ' + T.unos(c.min); $('f-aviso').textContent = '';
+  $('f-titulo').textContent = c.titulo; $('f-min').textContent = (c.autor || P.nombre) + ' · ' + medida(c); $('f-lee').textContent = di('leerAhora', c);
+  $('f-img').hidden = c.tipo !== 'mirar'; if(c.tipo === 'mirar'){ $('f-img').src = c.archivo; $('f-img').alt = c.alt || ''; } $('f-aviso').textContent = '';
   $('f-acciones').hidden = false; $('f-form').hidden = true; $('f-enlace').hidden = true; $('final').hidden = false; $('f-lleva').focus({preventScroll: true});
 }
 function enlaceCuento(c, para, de){
-  const h = new URLSearchParams({cuento: c.id}); if(para) h.set('para', para); if(de) h.set('de', de);
+  const h = new URLSearchParams({[c.tipo ? 'obra' : 'cuento']: c.id}); if(para) h.set('para', para); if(de) h.set('de', de);
   return location.origin + location.pathname + '?' + new URLSearchParams({pieza: P.id, lang: L}) + '#' + h.toString().replace(/\+/g, '%20');
 }
 async function comparte(text, url){
@@ -721,27 +811,28 @@ function abreLibro(c){
   $('libro').hidden = false; $('libro').scrollTop = 0; $('l-cierra').focus({preventScroll: true});
 }
 $('f-cierra').addEventListener('click', () => { $('final').hidden = true; });
-$('f-lleva').addEventListener('click', () => comparte(T.textoLleva(elegido.titulo, P.nombre), enlaceCuento(elegido)));
+$('f-lleva').addEventListener('click', () => comparte(T.textoLleva(elegido.titulo, elegido.autor || P.nombre), enlaceCuento(elegido)));
 $('f-regala').addEventListener('click', () => { $('f-acciones').hidden = true; $('f-form').hidden = false; $('f-aviso').textContent = ''; $('f-enlace').hidden = true; $('f-para').focus(); });
 $('f-form').addEventListener('submit', e => { e.preventDefault(); const para = nombreLimpio($('f-para').value), de = nombreLimpio($('f-de').value); if(!para) return $('f-para').focus();
-  comparte(T.textoRegalo(elegido.titulo, P.nombre, para, de), enlaceCuento(elegido, para, de)); });
-$('f-lee').addEventListener('click', () => abreLibro(elegido));
+  comparte(di('textoRegalo', elegido)(elegido.titulo, P.nombre, para, de), enlaceCuento(elegido, para, de)); });
+$('f-lee').addEventListener('click', () => { const c = elegido; if(!c.tipo) return abreLibro(c); if(c.tipo === 'escuchar') $('final').hidden = true; leeCuento(c.id); });
 $('l-cierra').addEventListener('click', () => { $('libro').hidden = true; });
 $('l-oye').addEventListener('click', () => { const id = elegido.id; $('libro').hidden = true; $('final').hidden = true; irA('hablar', () => leeCuento(id)); });
 async function preguntaIA(q){
   q = String(q).replace(/\s+/g, ' ').trim().slice(0, 300); if(!q) return;
   const seVa = !!P.despedida && CUENTOS.length > 0 && esAdios(q);
+  const o = !seVa && !IA.u && pideObra(q); if(o) return presenta(o);
   const p = !seVa && escrita(q); if(p) return responde(p.n);
-  const adiosSinIA = () => { const c = IA.ultimo || CUENTOS[0], f = () => abreFinal(c); lee({titulo: '', frases: frases(T.adiosFijo(c.titulo)), pos: 0, alAcabar: f, sugiere: f}); };
+  const adiosSinIA = () => { const c = IA.ultimo || CUENTOS[0], f = () => abreFinal(c); lee({titulo: '', frases: frases((OBRAS.length ? c.adios || T.adiosObra(c.titulo) : T.adiosFijo(c.titulo))), pos: 0, alAcabar: f, sugiere: f}); };
   if(!IA.u && seVa) return adiosSinIA();
   if(!IA.u){ lee({titulo: q, frases: frases(P.libre || T.libre), pos: 0, alAcabar: () => sugiere(PRIMERAS, []), sugiere: () => sugiere(PRIMERAS, [])}); return; }
   if(IA.ctl) IA.ctl.abort();
   callaTodo(); actual = null; $('sugs').innerHTML = ''; $('zona').classList.remove('con-sugs'); ocultaBarra();
   $('que').textContent = q; limpiaTexto(); texto.textContent = '…'; hablando = true; boton.textContent = T.parar;
   const u = IA.u, ctl = IA.ctl = new AbortController(), mio = turno;
-  const dicho = recogeHilo() + (IA.oido ? AM_UNIDAD.AVISO_CUENTO(IA.oido.cuento, IA.oido.entero) + '\n' : '') + q + (seVa ? '\n' + T.acotaAdios(CUENTOS.map(c => '«' + c.titulo + '» [cuento: ' + c.id + ']').join(', ')) : ''); IA.oido = null;
+  const dicho = recogeHilo() + (IA.oido ? avisoDe(IA.oido) + '\n' : '') + q + (seVa ? '\n' + (OBRAS.length ? T.acotaAdios(CUENTOS.map(c => '«' + c.titulo + '» [' + (c.tipo ? 'obra' : 'cuento') + ': ' + c.id + ']').join(', ')).replace('uno de estos cuentos tuyos, el que', 'una de estas obras tuyas, la que').replace('por qué ese', 'por qué esa').replace('buscarlo. No se lo cuentes', 'buscarla. No se la cuentes').replace('se lo lleve', 'se la lleve').replace('del que elijas', 'de la que elijas') : T.acotaAdios(CUENTOS.map(c => '«' + c.titulo + '» [cuento: ' + c.id + ']').join(', '))) : ''); IA.oido = null;
   const cuerpo = {unidad: u.id, registro: {conversacion: IA.conversacion, tipo: 'pieza'},
-    instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}) + T.ia,
+    instrucciones: AM_UNIDAD.instrucciones(u, {ahora: u.ahora ? AM_UNIDAD.situacionDeAhora() : ''}) + reglaObra() + T.ia,
     input: [...IA.chat, {role: 'user', content: dicho}]};
   const temp = AM_UNIDAD.temperatura(u); if(temp != null) cuerpo.temperatura = temp;
   let resp;
@@ -754,11 +845,11 @@ async function preguntaIA(q){
     hablando = false; boton.textContent = T.escuchame; limpiaTexto(); texto.textContent = T.errorIA; sugiere(PRIMERAS, []); return;
   }
   if(IA.ctl !== ctl || mio !== turno) return; IA.ctl = null;
-  const sep = AM_UNIDAD.separarPreguntas(resp), ver = AM_UNIDAD.textoParaVer(sep.texto).trim();
+  const sep = AM_UNIDAD.separarPreguntas(resp), ver = AM_UNIDAD.textoParaVer(OBRAS.length ? sep.texto.replace(/\[obra:[^\]]*\]/gi, ' ') : sep.texto).trim();
   IA.chat.push({role: 'user', content: dicho}, {role: 'assistant', content: sep.texto});
   // Si la pieza escribe la marca de uno de los cuentos de esta pantalla, [cuento: id], suena entero después de sus palabras
-  const cuento = AM_UNIDAD.cuentoDe({cuentos: CUENTOS}, sep.texto); IA.turnos++;
-  if(seVa){ const f = () => abreFinal(cuento || IA.ultimo || CUENTOS[0]); return lee({titulo: '', frases: frases(ver || T.adiosFijo((cuento || CUENTOS[0]).titulo)), pos: 0, alAcabar: f, sugiere: f}); }
+  const cuento = marcada(sep.texto); IA.turnos++;
+  if(seVa){ const f = () => abreFinal(cuento || IA.ultimo || CUENTOS[0]); return lee({titulo: '', frases: frases(ver || (OBRAS.length ? T.adiosObra : T.adiosFijo)((cuento || CUENTOS[0]).titulo)), pos: 0, alAcabar: f, sugiere: f}); }
   // Por ahora, la respuesta de la IA la dice la voz del móvil (sin audios generados)
   const fin = () => sugiere(PRIMERAS, [], sep.preguntas);
   lee({titulo: q, frases: frases(ver || '…'), pos: 0, alAcabar: cuento ? () => leeCuento(cuento.id) : fin, sugiere: fin});
