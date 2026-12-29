@@ -20,6 +20,8 @@ Portada nueva, nacida de la prueba del Andersen de Bratislava (27 dic 2026). No 
   - `boton`: el texto del botón de la portada (sin él, «Te escucho»).
   - `charla`: true para que la barra diga «Interrúmpeme cuando quieras» mientras habla y «Contesta o pregunta» cuando calla.
   - `monologo.respuestas`: si el monólogo acaba preguntando, lo que salen son respuestas del visitante en vez de `primeras`. Van a la IA, salvo que se parezcan a una pregunta escrita.
+- `?pieza=andersen-regalo`: el de «¿Hablamos?» con final. Campo `despedida`: true. Al decir adiós (o tocar «Me tengo que ir», que sale cuando ya se ha hablado algo), la IA elige uno de los `cuentos` por lo hablado y se despide; el visitante se lo lleva, lo lee entero o lo regala con dedicatoria.
+  - El enlace es `?pieza=…&lang=…#cuento=patito&para=…&de=…`. Todo lo personal va detrás de `#`: esa parte no se envía al servidor ni a la IA, y los nombres no se guardan.
 - `cuentos.json`: los cuentos completos, traducidos del danés para el proyecto. Andersen es dominio público.
 - Voz: la del móvil, frase a frase. Todo pasa por el objeto `voz` (`decir`, `parar`), así que para usar otra voz basta con cambiar ese objeto. Si un monólogo trae `audio`, suena el mp3 y el halo late con su volumen real.
 - Las preguntas salen al terminar el monólogo o al pararlo. Los cuentos se pueden parar, y el móvil recuerda por dónde ibas.
