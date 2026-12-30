@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Habla con Andersen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@500;600&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--deep);color:var(--fg);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+/* La pantalla: en el móvil ocupa todo; en un monitor, una columna con proporción de móvil */
+#pantalla{position:relative;width:min(100vw,60vh);width:min(100vw,60dvh);height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:var(--base);container-type:size}
+/* u: un píxel del diseño original (390 × 844), a la escala de esta pantalla */
+#pantalla>*{--u:min(100cqw/390,100cqh/844)}
+@media (max-width:600px){#pantalla{width:100vw}}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#estatua{position:absolute;filter:url(#duo);left:calc(50% + var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:auto}
+#velo{position:absolute;inset:auto 0 0;height:330px;background:linear-gradient(to bottom,var(--deep0),var(--deep8) 38%,var(--deep) 58%)}
+header{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:24px;right:12px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}
+#menu{width:44px;height:44px;padding:0;border:0;border-radius:22px;background:none;display:grid;place-items:center}
+h1{position:absolute;left:0;right:0;top:calc(70*var(--u));margin:0;text-align:center;font:400 calc(82*var(--u))/.9 'Instrument Serif',Georgia,serif;letter-spacing:-.02em}
+#acciones{position:absolute;left:24px;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+#hablar{height:58px;border:0;border-radius:29px;background:var(--btn);color:var(--btnFg);font-size:18px;font-weight:600}
+#cuento{height:54px;border:1.5px solid var(--line);border-radius:29px;background:none;font-size:17px;font-weight:600}
+#ia{padding-top:8px;text-align:center;font-size:14px;font-weight:500;color:var(--sub)}
+#panel{position:absolute;inset:auto 0 0;padding:16px 24px calc(28px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;border-top:1px solid var(--line);background:var(--deep);display:flex;flex-direction:column;gap:14px;font-size:15px;font-weight:600}
+[hidden]{display:none!important}
+#cab{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+#listo{height:44px;padding:0 4px;border:0;background:none;font-size:16px;font-weight:600;margin-left:auto}
+#fondos{display:flex;justify-content:space-between}
+#fondos button{width:48px;height:48px;padding:0;border-radius:24px;border:3px solid transparent;background-clip:padding-box}
+#fondos button[aria-pressed=true]{border-color:var(--fg)}
+.fila{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:4px}
+.fila button{height:44px;border-radius:22px;border:1.5px solid var(--line);background:none;font-weight:600}
+.fila button[aria-pressed=true]{background:var(--btn);color:var(--btnFg)}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <filter id="duo" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+    <feColorMatrix type="matrix" values="0.262 0.883 0.089 0 -0.173 0.262 0.883 0.089 0 -0.173 0.262 0.883 0.089 0 -0.173 0 0 0 1 0"/>
+    <feComponentTransfer><feFuncR type="table" tableValues="0 1"/><feFuncG type="table" tableValues="0 1"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer>
+  </filter>
+</svg>
+<main id="pantalla">
+  <canvas id="cFondo" width="130" height="281" aria-hidden="true"></canvas>
+  <canvas id="cTextura" aria-hidden="true"></canvas>
+  <img id="estatua" alt="">
+  <div id="velo"></div>
+  <header><span>Talking Statues</span>
+    <button id="menu" type="button" aria-expanded="false" aria-controls="panel"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  </header>
+  <h1><em data-t="habla"></em><br>Andersen</h1>
+  <div id="acciones">
+    <button id="hablar" type="button" data-t="hablar"></button>
+    <button id="cuento" type="button" data-t="cuento"></button>
+    <div id="ia" data-t="ia"></div>
+  </div>
+  <section id="panel" hidden>
+    <div id="cab"><span id="nombre"></span><button id="listo" type="button" data-t="listo"></button></div>
+    <div id="fondos"></div>
+    <span id="tTextura" data-t="textura"></span>
+    <div id="texturas" class="fila"></div>
+    <span data-t="idioma"></span>
+    <div id="idiomas" class="fila"></div>
+  </section>
+</main>
+<script>
+// Cada fondo: base, halo tras la cabeza, dos manchas que se mueven, color de abajo, textos y cuatro tonos para la estatua (de sombra a luz)
+const FONDOS = {
+  bronce: {n: {es: 'Bronce', en: 'Bronze'}, base: '#3E7263', halo: '#A3CDB9', m1: '#5C9A86', m2: '#285458', deep: '#142D29', fg: '#F1FBF5', sub: '#C4DDD1', line: '#9CC4B3', btn: '#E8F7EE', btnFg: '#142D29', duo: ['#1E2436', '#4E5D72', '#A3BFB8', '#EDFAF2']},
+  aurora: {n: {es: 'Aurora', en: 'Aurora'}, base: '#234468', halo: '#8FE0CB', m1: '#6A5FC4', m2: '#1F8F8C', deep: '#0E1B33', fg: '#F0FBFA', sub: '#BCD3DF', line: '#86AFC4', btn: '#E4F8F4', btnFg: '#0E1B33', duo: ['#0F1730', '#3E4F86', '#9FC8D6', '#F0FCF8']},
+  atardecer: {n: {es: 'Atardecer', en: 'Sunset'}, base: '#9C4650', halo: '#F8BD8C', m1: '#D9694F', m2: '#6A3468', deep: '#2E1430', fg: '#FFF5EC', sub: '#EBC9C2', line: '#D59C97', btn: '#FFEEDF', btnFg: '#2E1430', duo: ['#2A1230', '#7A3B52', '#E5AD90', '#FFF4E6']},
+  noche: {n: {es: 'Noche', en: 'Night'}, base: '#232B58', halo: '#7F8CD0', m1: '#3A4690', m2: '#45286A', deep: '#0B0E20', fg: '#F5F5FF', sub: '#C2C7E4', line: '#8C94C8', btn: '#ECEDFF', btnFg: '#0B0E20', duo: ['#0C1024', '#3C4678', '#A9B4DE', '#F6F5FF']},
+  oro: {n: {es: 'Oro', en: 'Gold'}, base: '#7A5718', halo: '#F2D488', m1: '#B47F24', m2: '#4E431C', deep: '#271D0B', fg: '#FFF9E8', sub: '#E3D1A6', line: '#C7A863', btn: '#FFF3D2', btnFg: '#271D0B', duo: ['#21180A', '#6E5322', '#DBC080', '#FFF9E6']},
+  niebla: {n: {es: 'Niebla', en: 'Mist'}, base: '#C3D2DA', halo: '#FFFFFF', m1: '#A9C6D3', m2: '#D3C6DD', deep: '#E8EFF2', fg: '#17282F', sub: '#3C525B', line: '#6F8994', btn: '#17282F', btnFg: '#F3F8FA', duo: ['#17282F', '#4C6570', '#A3B8C2', '#FBFDFE']}
+};
+const TEXTURAS = {lisa: {es: 'Lisa', en: 'Smooth'}, grano: {es: 'Grano', en: 'Grain'}, ondas: {es: 'Ondas', en: 'Waves'}};
+const IDIOMAS = {es: 'Español', en: 'English'};
+// x: borde izquierdo desde el centro; y: borde superior; w: ancho. En píxeles del diseño (390 × 844)
+const FIGURAS = {
+  sentado: {src: 'andersen-sentado.webp', x: -382, y: 146, w: 734, alt: {es: 'Estatua de Hans Christian Andersen sentado, con sombrero de copa, bastón y un libro', en: 'Statue of Hans Christian Andersen seated, with a top hat, a cane and a book'}},
+  'de-pie': {src: 'andersen-de-pie.webp', x: -323, y: 232, w: 604, alt: {es: 'Figura en bronce de Hans Christian Andersen de pie, con levita y pajarita', en: 'Bronze figure of Hans Christian Andersen standing, in a frock coat and bow tie'}}
+};
+const TEXTOS = {
+  es: {habla: 'Habla con', hablar: 'Hablar', cuento: 'Cuéntame un cuento', ia: 'Recreación con IA', menu: 'Opciones', fondo: 'Fondo', textura: 'Textura', idioma: 'Idioma', listo: 'Listo'},
+  en: {habla: 'Talk to', hablar: 'Talk', cuento: 'Tell me a story', ia: 'AI recreation', menu: 'Options', fondo: 'Background', textura: 'Texture', idioma: 'Language', listo: 'Done'}
+};
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const elige = (clave, lista, defecto) => Object.hasOwn(lista, q.get(clave) || '') ? q.get(clave) : defecto;
+const e = {figura: elige('figura', FIGURAS, 'sentado'), fondo: elige('fondo', FONDOS, 'bronce'), textura: elige('textura', TEXTURAS, 'grano'), idioma: elige('idioma', IDIOMAS, 'es')};
+const conAjustes = q.get('ajustes') !== '0';   // ?ajustes=0: como lo vería el visitante, solo con el idioma
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const rgba = (c, a) => `rgba(${c.map(Math.round).join(',')},${a})`;
+
+/* ---------- Aspecto y panel ---------- */
+function botones(caja, lista, clave, crear) {
+  caja.replaceChildren(...Object.keys(lista).map((k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; crear(b, k);
+    b.onclick = () => { e[clave] = k; aplica(); guarda(); };
+    return b;
+  }));
+}
+function aplica() {
+  const f = FONDOS[e.fondo], w = TEXTOS[e.idioma], fig = FIGURAS[e.figura], raiz = document.documentElement, deep = rgb(f.deep);
+  for (const k of ['base', 'deep', 'fg', 'sub', 'line', 'btn', 'btnFg']) raiz.style.setProperty('--' + k, f[k]);
+  raiz.style.setProperty('--deep0', rgba(deep, 0)); raiz.style.setProperty('--deep8', rgba(deep, .82));
+  const tonos = f.duo.map(rgb);
+  ['R', 'G', 'B'].forEach((c, i) => document.querySelector('#duo feFunc' + c).setAttribute('tableValues', tonos.map((t) => (t[i] / 255).toFixed(3)).join(' ')));
+  raiz.lang = e.idioma; document.title = w.habla + ' Andersen';
+  document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = w[n.dataset.t]; });
+  $('menu').setAttribute('aria-label', w.menu); $('panel').setAttribute('aria-label', w.menu);
+  $('nombre').textContent = `${w.fondo}: ${f.n[e.idioma]}`;
+  $('estatua').alt = fig.alt[e.idioma];
+  for (const b of $('fondos').children) b.setAttribute('aria-label', FONDOS[b.dataset.k].n[e.idioma]);
+  for (const b of $('texturas').children) b.textContent = TEXTURAS[b.dataset.k][e.idioma];
+  for (const [caja, clave] of [['fondos', 'fondo'], ['texturas', 'textura'], ['idiomas', 'idioma']]) for (const b of $(caja).children) b.setAttribute('aria-pressed', b.dataset.k === e[clave]);
+  texturaLista = null;
+  if (quieto.matches) { colores = null; pinta(4000); }
+}
+// La combinación queda en la dirección: se puede recargar, guardar o mandar
+function guarda() {
+  const p = new URLSearchParams(location.search);
+  for (const k in e) p.set(k, e[k]);
+  history.replaceState(null, '', '?' + p);
+}
+function abre(si) { $('panel').hidden = !si; $('menu').setAttribute('aria-expanded', si); (si ? $('listo') : $('menu')).focus({preventScroll: true}); }
+
+/* ---------- Fondo vivo y textura ---------- */
+const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+let colores = null, texturaLista = null, raf = 0, ultimo = 0;
+const escala = () => Math.min($('pantalla').clientWidth / 390, $('pantalla').clientHeight / 844);
+function pinta(ms) {
+  const f = FONDOS[e.fondo], s = ms / 1000, meta = ['base', 'halo', 'm1', 'm2'].map((k) => rgb(f[k]));
+  // Al cambiar de fondo, los colores se funden en vez de saltar
+  colores = colores ? colores.map((c, i) => c.map((v, j) => v + (meta[i][j] - v) * .12)) : meta;
+  const [base, halo, m1, m2] = colores, g = $('cFondo').getContext('2d'), w = 130, h = 281, cabeza = 360 * escala() / $('pantalla').clientHeight * h;
+  g.fillStyle = rgba(base, 1); g.fillRect(0, 0, w, h);
+  const mancha = (x, y, r, c, a) => { const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, rgba(c, a)); d.addColorStop(.5, rgba(c, a * .45)); d.addColorStop(1, rgba(c, 0)); g.fillStyle = d; g.fillRect(0, 0, w, h); };
+  mancha(18 + 26 * Math.sin(s * .31), 175 + 34 * Math.cos(s * .23), 105, m1, .95);
+  mancha(116 + 24 * Math.cos(s * .27), 85 + 40 * Math.sin(s * .19), 100, m2, .95);
+  mancha(65 + 5 * Math.sin(s * .4), cabeza, 78 + 5 * Math.sin(s * .7), halo, .95);
+  // Velo tras el título, para que se lea
+  const velo = g.createLinearGradient(0, 0, 0, 92); velo.addColorStop(0, rgba(base, .8)); velo.addColorStop(.7, rgba(base, .55)); velo.addColorStop(1, rgba(base, 0)); g.fillStyle = velo; g.fillRect(0, 0, w, 92);
+  textura(s, f);
+}
+function textura(s, f) {
+  const c = $('cTextura'), g = c.getContext('2d'), W = c.width, H = c.height;
+  if (!W || !H) return;
+  if (e.textura === 'ondas') {
+    const k = escala() * c.width / $('pantalla').clientWidth, sep = 17, fase = (s * 4.5) % sep, tono = rgb(f.fg);
+    g.clearRect(0, 0, W, H); g.lineWidth = k;
+    for (let r = 75 + fase; r < 380; r += sep) { g.strokeStyle = rgba(tono, (.3 * Math.min(1, (r - 75) / 45) * (1 - r / 380)).toFixed(3)); g.beginPath(); g.arc(W / 2, 350 * k, r * k, 0, 7); g.stroke(); }
+    return;
+  }
+  if (texturaLista === e.textura) return;
+  texturaLista = e.textura;
+  g.clearRect(0, 0, W, H);
+  if (e.textura === 'grano') {
+    const im = g.createImageData(W, H), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v > 127 ? 255 : 0; d[i + 3] = Math.abs(v - 127) * .15; }
+    g.putImageData(im, 0, 0);
+  }
+}
+function arranca() {
+  cancelAnimationFrame(raf);
+  if (quieto.matches) { colores = null; pinta(4000); return; }
+  const paso = (ms) => { raf = requestAnimationFrame(paso); if (ms - ultimo < 33) return; ultimo = ms; pinta(ms); };
+  raf = requestAnimationFrame(paso);
+}
+function mide() {
+  const d = Math.min(devicePixelRatio || 1, 2), c = $('cTextura');
+  c.width = Math.round($('pantalla').clientWidth * d); c.height = Math.round($('pantalla').clientHeight * d);
+  texturaLista = null; pinta(quieto.matches ? 4000 : performance.now());
+}
+
+/* ---------- Arranque ---------- */
+const fig = FIGURAS[e.figura];
+$('estatua').src = fig.src;
+for (const k of ['x', 'y', 'w']) $('estatua').style.setProperty('--' + k, fig[k]);
+botones($('fondos'), FONDOS, 'fondo', (b, k) => { const f = FONDOS[k]; b.style.backgroundImage = `radial-gradient(circle at 50% 40%, ${f.halo} 0%, ${f.m1} 45%, ${f.m2} 100%)`; });
+botones($('texturas'), TEXTURAS, 'textura', () => {});
+botones($('idiomas'), IDIOMAS, 'idioma', (b, k) => { b.textContent = IDIOMAS[k]; b.lang = k; });
+if (!conAjustes) for (const id of ['nombre', 'fondos', 'tTextura', 'texturas']) $(id).hidden = true;
+$('menu').onclick = () => abre($('panel').hidden);
+$('listo').onclick = () => abre(false);
+$('panel').onkeydown = (ev) => { if (ev.key === 'Escape') abre(false); };
+aplica(); mide(); arranca();
+new ResizeObserver(mide).observe($('pantalla'));
+quieto.addEventListener('change', arranca);
+</script>
+</body>
+</html>
