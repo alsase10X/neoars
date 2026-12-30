@@ -1,0 +1,32 @@
+# Creador de pantallas de inicio
+
+[alsase10x.github.io/neoars/urbano-pruebas/creador/](https://alsase10x.github.io/neoars/urbano-pruebas/creador/)
+
+Una herramienta para diseñar la pantalla de inicio de cualquier estatua, por capas: color, textura, ondas, nombre, estatua y botones. Dos modelos con los mismos datos, Póster y Llamada. La charla que enseña es una muestra, sin voz ni IA.
+
+## Guardar
+
+- **Guardar en GitHub** escribe `urbano-pruebas/piezas/pantalla-<nombre>.json` a través del intermediario de Cloudflare, con la contraseña del panel (la misma de los otros paneles, en `am.panel.clave`). La página no lleva ninguna clave. Van en `piezas/` porque el intermediario ya puede escribir ahí; no están en `pruebas.json`, así que la app no los ve.
+- El repositorio es público: también la imagen que se suba. No subir fotos sin derechos.
+- El desplegable lee los diseños de la API de GitHub, sin esperar a que se actualice la web.
+- **Descargar el diseño** da el mismo `.json`, y se vuelve a abrir desde el mismo cuadro.
+
+## Enlaces
+
+- `?ver=<nombre>`: el diseño a pantalla completa, para el móvil.
+- `?diseno=<nombre>`: abre el diseño para editarlo.
+
+## Del diseño a la app
+
+Un diseño es solo el aspecto. Para que hable de verdad hay que pasarlo a mano a una pieza de `v2/piezas.json` (campo `poster`, ver `v2/LEEME.md`) y unirlo a la unidad de IA de la estatua. `v2` no tiene todavía todas las opciones del creador.
+
+Un archivo solo entra con los valores que el creador conoce: lo filtra `limpia()` en `index.html`. Al añadir una opción nueva, añadirla también ahí.
+
+## Imágenes de `img/`
+
+- `andersen.webp`, `andersen-natural.webp`: hechas con IA a partir de la estatua de Copenhague.
+- `maman.webp`: hecha con IA; escultura de Louise Bourgeois, «Maman» (1999).
+- `gayarre.webp`: foto de Alberto, recortada.
+- `manneken.webp`: Myrabella, 2011, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bruxelles_Manneken_Pis.jpg), CC BY-SA 3.0; reducida.
+
+Cajal y Sarasate, que estaban en la primera versión, se quedaron fuera: sus fotos son del Ayuntamiento de Pamplona.

@@ -21,6 +21,7 @@ Banco de pruebas para encontrar el prompt maestro de las piezas urbanas: una sol
 | `grupos/`, `grupos.json` | Los grupos del panel libre (rutas o conjuntos de piezas con un tema), y su lista con sus piezas. |
 | `clientes/`, `clientes.json` | Los clientes: nombre, logo (en `img/clientes/`) y presentación, y su lista. |
 | `inicio/` | Prueba de diseño de la pantalla de inicio («Habla con Andersen»), con fondos y texturas para elegir. Ver su `README.md`. |
+| `creador/` | Creador de pantallas de inicio por capas (modelos Póster y Llamada). Guarda los diseños en `piezas/pantalla-<nombre>.json`. Ver su `README.md`. |
 | `visor-3d/` | Prototipo de estatua que habla con su modelo 3D y un orbe animado; los modelos se eligen de `visor-3d/modelos/`. Ver su `README.md`. |
 
 ## El panel libre
