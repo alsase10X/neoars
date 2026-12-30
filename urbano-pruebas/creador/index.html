@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Creador de pantallas de inicio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style id="css-poster">
+/* El póster. Este bloque viaja tal cual en la pantalla que se guarda. */
+.escena{position:relative;container-type:size;overflow:hidden;font-family:Inter,system-ui,sans-serif}
+.escena *{box-sizing:border-box}
+.pila,.capa{position:absolute;inset:0}
+.capa{overflow:hidden}
+.mancha{position:absolute;width:640px;height:640px;margin:-320px;border-radius:50%}
+.mueve .m1{animation:vaga1 17s ease-in-out infinite alternate}
+.mueve .m2{animation:vaga2 21s ease-in-out infinite alternate}
+@keyframes vaga1{to{transform:translate(190px,-170px) scale(1.15)}}
+@keyframes vaga2{to{transform:translate(-210px,190px) scale(1.2)}}
+@keyframes late{50%{transform:scale(1.09)}}
+.mueve .luz{animation:late 7s ease-in-out infinite}
+.habla .luz{animation:late .9s ease-in-out infinite}
+.ondas{position:absolute;left:50%;top:calc(var(--n) + 74px);width:900px;height:900px;margin:-450px}
+.nombre{margin:0;position:absolute;left:0;right:0;top:62px;text-align:center;font:400 var(--z)/.78 'Instrument Serif',serif;letter-spacing:-.03em}
+.nombre span{display:block;font:italic 400 36px/1 'Instrument Serif',serif;letter-spacing:-.01em;margin-bottom:6px;min-height:36px}
+.fig{position:absolute;height:var(--h);width:auto;max-width:none;user-select:none;-webkit-user-drag:none}
+.circulo{position:absolute;left:50%;top:calc(var(--n) + var(--aire));height:calc(100cqh - var(--n) - var(--aire) - var(--pie));max-height:78cqw;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;overflow:hidden}
+.lema{margin:0;position:absolute;left:24px;right:24px;top:calc(var(--n) + 46px);text-align:center;font:italic 400 min(58px,8.2cqh)/1 'Instrument Serif',serif;letter-spacing:-.015em;text-wrap:balance}
+.arriba{position:absolute;left:24px;right:10px;top:8px;height:44px;display:flex;align-items:center;justify-content:space-between;font:600 14px Inter,system-ui,sans-serif}
+img{color:transparent}.arriba svg{margin:0 10px}
+.abajo{position:absolute;left:24px;right:24px;bottom:12px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.abajo p{margin:0 0 4px;font:italic 400 27px/1.1 'Instrument Serif',serif;text-wrap:balance}
+.abajo small{font:500 12px/16px Inter,system-ui,sans-serif}
+.boton{display:flex;align-items:center;justify-content:center;min-height:54px;padding:6px 20px;border-radius:30px;font:600 18px/1.15 Inter,system-ui,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.boton+.boton{min-height:48px}
+/* La charla: el nombre y los botones se van, y la estatua se encoge hasta el círculo de abajo */
+.c-nombre,.c-estatua,.c-botones,.c-ondas,.charla{transition:opacity .45s,transform .7s cubic-bezier(.2,.8,.2,1),visibility .7s}
+.charla{visibility:hidden;opacity:0;display:flex;flex-direction:column;z-index:9}
+.charla .sello{transform:translateY(-34cqh) scale(2.7)}
+.hablando .charla{visibility:visible;opacity:1}
+.hablando .charla .sello{transform:none}
+.hablando .c-nombre,.hablando .c-botones,.hablando .c-ondas{opacity:0;visibility:hidden}
+.hablando .c-estatua{opacity:0;visibility:hidden;transform:translateY(22cqh) scale(.34)}
+.charla button{font:500 16px/1.25 Inter,system-ui,sans-serif;color:inherit;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.cima{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 10px;flex:none;font:600 17px/1.2 Inter,system-ui,sans-serif}
+.charla .cima button,.cima i{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.dice{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;scrollbar-width:none;padding:14px 24px 24px;font:500 22px/1.42 Inter,system-ui,sans-serif;-webkit-mask:linear-gradient(#0000,#000 16px calc(100% - 26px),#0000);mask:linear-gradient(#0000,#000 16px calc(100% - 26px),#0000)}
+.dice p{margin:0}.dice .tuya{font-size:16px;opacity:.85;margin-bottom:12px;padding-left:12px;border-left:2px solid currentColor}
+.dice span{opacity:.5;transition:opacity .25s}.dice span.ya{opacity:1}
+.sugiere{display:flex;flex-direction:column;gap:8px;margin-top:20px}.sugiere[hidden]{display:none}
+.charla .sugiere button{justify-content:flex-start;text-align:left;min-height:48px;padding:8px 16px;border-radius:14px}
+.charla .sello{position:relative;width:104px;height:104px;margin:8px auto 0;border-radius:50%;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.sello .disco{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.sello::before{content:'';position:absolute;inset:-9px;border-radius:50%;background:currentColor;opacity:.22}
+.suena .sello::before{animation:pulso .8s ease-in-out infinite alternate}
+@keyframes pulso{to{transform:scale(1.12);opacity:.38}}
+.charla small{text-align:center;font:500 13px/16px Inter,system-ui,sans-serif;margin:16px 0 12px;flex:none}
+.charla small+div+small{font-size:12px;margin:12px 16px}
+.mandos{display:flex;gap:22px;align-items:center;justify-content:center;flex:none}
+.charla .mandos button{width:54px;height:54px;border-radius:50%}.charla .mandos button:nth-child(2){width:68px;height:68px}
+.mandos [aria-pressed=true]{opacity:.5}
+@media(max-height:640px){.charla .sello{width:80px;height:80px}.charla small{margin:12px 0 8px}}
+@media(prefers-reduced-motion:reduce){.escena *{animation:none!important;transition:none!important}}
+</style>
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--fg);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+#app{height:100svh;display:grid;grid-template:auto minmax(0,1fr) auto minmax(0,36svh)/minmax(0,1fr)}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px}
+header h1{font:400 26px/1 'Instrument Serif',serif;margin:0 auto 0 0;display:none}
+header select{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,textarea,input[type=text],input[type=url],input[type=password]{min-height:44px;border:1px solid color-mix(in srgb,var(--fg) 34%,transparent);border-radius:12px;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:0 14px}
+option{color:#111;background:#fff}
+button{cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true],.lleno{background:var(--btn);color:var(--bfg);border-color:var(--btn);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--halo);outline-offset:2px}
+#mesa{position:relative;overflow:hidden;touch-action:none;cursor:grab}
+#mesa.quieta{cursor:default}
+#marco{position:absolute;left:50%;top:50%;width:390px;height:750px;margin:-375px 0 0 -195px}
+#marco .escena{width:100%;height:100%;border-radius:22px;box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 26%,transparent)}
+#marco .pila{transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+#marco .capa{transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .45s,visibility .7s}
+#marco.abierta .charla{display:none}
+#marco.abierta .escena{overflow:visible;box-shadow:none}
+#marco.abierta .pila{transform:perspective(1500px) rotateX(7deg) rotateY(-40deg) scale(.7)}
+#marco.abierta .capa{transform:translateZ(calc((var(--i) - 2.5)*110px));outline:1px solid color-mix(in srgb,var(--fg) 45%,transparent)}
+#marco.abierta .capa.activa{outline:4px solid var(--halo)}
+.lado{position:absolute;left:12px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:2}.lado.der{left:auto;right:12px}.lado button{padding:0 11px;font-size:15px;background-color:var(--deep)}.lado button[aria-pressed=true]{background:var(--btn)}
+.sola nav,.sola #panel,.sola header{display:none}#app.sola{grid-template:minmax(0,1fr)/minmax(0,1fr)}.sola #mesa{grid-area:1/1!important}.sola [aria-label=Modelo]{display:none}.sola .der{top:auto;bottom:10px;opacity:.92}.sola #separar,.sola #verCharla{display:none}
+nav{display:flex;gap:4px;padding:8px 10px;overflow-x:auto;scrollbar-width:none}
+nav button{flex:1 0 auto;padding:0 5px;font-size:14px}
+#panel{overflow-y:auto;padding:6px 16px 24px;display:flex;flex-direction:column;gap:16px}
+#panel fieldset{border:0;margin:0;padding:0}
+#panel legend,#panel label{padding:0;font-weight:500;font-size:15px;display:block;margin-bottom:7px}
+#panel p{margin:0;color:var(--sub);font-size:14px;max-width:60ch}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+.fila>label{flex:1 1 90px;font-size:14px!important}
+.tinta{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--fg) 40%,transparent)}
+.tinta[aria-pressed=true]{outline:3px solid var(--fg);outline-offset:3px}
+textarea{padding:10px 14px!important;resize:vertical;line-height:1.4}textarea,input[type=text],input[type=url],input[type=password]{width:100%}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--btn)}
+input[type=color]{width:100%;height:44px;padding:3px;border-radius:12px;border:1px solid var(--line);background:none}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--fg);color:var(--deep);padding:12px 18px;border-radius:12px;font-weight:500}
+@media(min-width:860px){
+ #app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 440px}
+ header{grid-column:1/-1;padding:14px 24px}header h1{display:block}header select{flex:0 1 260px}
+ #mesa{grid-row:2/4}.lado{left:24px;top:14px}nav{grid-column:2;padding:8px 24px}#panel{grid-column:2;padding:12px 24px 32px}
+}
+@media(prefers-reduced-motion:reduce){#marco .pila,#marco .capa{transition:none}}
+dialog{border:0;border-radius:20px;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--deep);color:var(--fg);box-shadow:0 0 0 1px var(--line)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0;font-size:19px}dialog .cab{display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog p{margin:0;color:var(--sub);font-size:15px;line-height:1.45}#subir{display:grid;gap:10px}#pideClave p{margin-top:7px}
+dialog label{display:block;font-weight:500;font-size:15px;margin-bottom:7px}
+dialog>div{display:grid;gap:16px}dialog hr{width:100%;border:0;border-top:1px solid var(--line);opacity:.5;margin:2px 0}
+dialog a{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;border-radius:22px;border:1px solid var(--line);color:var(--fg);font-weight:500;font-size:15px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Creador de pantallas de inicio</h1>
+  <select id="ejemplo" aria-label="Empezar con una estatua"></select>
+  <button id="deshacer" aria-label="Deshacer" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h10a6 6 0 0 1 0 12h-3M8 5L4 9l4 4"/></svg></button>
+  <button id="guardar" class="lleno">Guardar</button>
+ </header>
+ <div id="mesa"><div id="marco"></div>
+  <div class="lado" role="group" aria-label="Modelo"><button data-modelo="poster" aria-pressed="true">Póster</button><button data-modelo="retrato" aria-pressed="false">Llamada</button></div>
+  <div class="lado der"><button id="separar" aria-pressed="false">Capas</button><button id="verCharla" aria-pressed="false">Charla</button><button id="entera" aria-pressed="false">Ampliar</button></div></div>
+ <nav id="capas" role="tablist" aria-label="Capas, de atrás adelante"></nav>
+ <section id="panel" role="tabpanel" aria-label="Ajustes de la capa"></section>
+</div>
+<dialog id="caja" aria-labelledby="t-caja"><div>
+ <div class="cab"><h2 id="t-caja">Guardar el diseño</h2><button type="button" id="cerrar">Cerrar</button></div>
+ <div><label for="fichero">Nombre del diseño</label><input type="text" id="fichero" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+ <form id="subir" autocomplete="on"><input type="text" name="username" value="panel" autocomplete="username" hidden>
+  <div id="pideClave" hidden><label for="clave">Contraseña del panel</label><input type="password" id="clave" autocomplete="current-password"><p>La misma de tus otros paneles. Se recuerda en este navegador.</p></div>
+  <button class="lleno" id="enviar">Guardar en GitHub</button><p id="cuenta" role="status">Queda en «Tus diseños». El repositorio es público, y la imagen también.</p></form>
+ <a id="movil" target="_blank" rel="noopener" hidden>Ver a pantalla completa</a>
+ <hr>
+ <button type="button" id="bajar">Descargar el diseño</button>
+ <button type="button" id="html">Descargar como página suelta</button>
+ <div><label for="abrir">Abrir un diseño descargado</label><input type="file" id="abrir" accept=".json,application/json"></div>
+</div></dialog>
+<div id="aviso" role="status" hidden></div>
+<script>
+{
+/* ---------- Paletas y ejemplos ---------- */
+// base, halo, mancha 1, mancha 2, fondo de abajo, texto, texto suave, línea, botón, texto del botón, cuatro tonos de la estatua
+const CLAVES=['base','halo','m1','m2','deep','fg','sub','line','btn','bfg'];
+const FONDOS=Object.fromEntries(Object.entries({
+ bronce:['Bronce','#3E7263 #A3CDB9 #5C9A86 #285458 #142D29 #F1FBF5 #C4DDD1 #9CC4B3 #E8F7EE #142D29','#1E2436 #4E5D72 #A3BFB8 #EDFAF2'],
+ aurora:['Aurora','#234468 #8FE0CB #6A5FC4 #1F8F8C #0E1B33 #F0FBFA #BCD3DF #86AFC4 #E4F8F4 #0E1B33','#0F1730 #3E4F86 #9FC8D6 #F0FCF8'],
+ atardecer:['Atardecer','#9C4650 #F8BD8C #D9694F #6A3468 #2E1430 #FFF5EC #EBC9C2 #D59C97 #FFEEDF #2E1430','#2A1230 #7A3B52 #E5AD90 #FFF4E6'],
+ noche:['Noche','#232B58 #7F8CD0 #3A4690 #45286A #0B0E20 #F5F5FF #C2C7E4 #8C94C8 #ECEDFF #0B0E20','#0C1024 #3C4678 #A9B4DE #F6F5FF'],
+ oro:['Oro','#7A5718 #F2D488 #B47F24 #4E431C #271D0B #FFF9E8 #E3D1A6 #C7A863 #FFF3D2 #271D0B','#21180A #6E5322 #DBC080 #FFF9E6'],
+ niebla:['Niebla','#C3D2DA #FFFFFF #A9C6D3 #D3C6DD #E8EFF2 #17282F #3C525B #6F8994 #17282F #F3F8FA','#17282F #4C6570 #A3B8C2 #FBFDFE']
+}).map(([k,[n,c,d]])=>[k,{n,...Object.fromEntries(CLAVES.map((x,i)=>[x,c.split(' ')[i]])),duo:d.split(' ')}]));
+const FIJO={es:{n:'Español',ia:'Recreación con IA',habla:'Habla con',b1:'Hablar',b2:'Cuéntame un cuento',pausa:'Toca la estatua para pausar',sigue:'Toca la estatua para seguir',fin:'Toca el micrófono para preguntar',muestra:'Recreación con IA. Muestra sin conectar',nota:'Aquí contestaría la estatua. En esta muestra todavía no hay IA conectada.',atras:'Volver',tecla:'Escribir',micro:'Hablar',voz:'Sonido'},en:{n:'English',ia:'AI recreation',habla:'Talk to',b1:'Talk',b2:'Tell me a story',pausa:'Tap the statue to pause',sigue:'Tap the statue to continue',fin:'Tap the microphone to ask',muestra:'AI recreation. Sample, not connected',nota:'The statue would answer here. There is no AI connected in this sample yet.',atras:'Back',tecla:'Type',micro:'Talk',voz:'Sound'}};
+// Los datos de la estatua son los mismos en los dos modelos. El modelo solo cambia cómo se colocan
+const MODELOS={poster:{fondo:'mueve',duo:'fondo',ondas:'aros'},retrato:{fondo:'foto',duo:'natural',ondas:'nada'}};
+const COMUN={modelo:'poster',idioma:'es',textos:{},habla:'Habla con',previo:'',color:'bronce',propio:null,fondo:'mueve',sombra:100,textura:'grano',fuerza:50,encima:false,ondas:'aros',ritmo:'calma',delante:'no',modo:'recorte',duo:'fondo',claro:0,zoom:100,dx:0,dy:0,botones:1,b1:'Hablar',u1:'',b2:'Cuéntame un cuento',u2:'',dice:'',p1:'',p2:'',p3:''};
+// foco: lo que tiene que verse (x, y, ancho, alto en partes de la imagen). tono: negro, blanco y brillo medio de la foto
+const EJEMPLOS=[
+ {id:'nueva',nombre:'Nombre',lugar:'',frase:'',modo:'nada',img:null},
+ {id:'andersen',dice:"Perdona que no me levante. Es lo que tiene ser de bronce. Soy Hans Christian Andersen, y llevo aquí sentado con el bastón y un libro, esperando a que alguien se pare. Te has parado tú. ¿Quieres un cuento, o prefieres preguntarme algo?",p1:"¿Qué cuento estás leyendo?",p2:"¿Por qué llevas ese sombrero?",p3:"¿Eras el patito feo?",nombre:'Andersen',lugar:'Copenhague',frase:'Perdona que no me levante.',textos:{en:{dice:"Forgive me for not getting up. That is what being made of bronze does to you. I am Hans Christian Andersen, sitting here with my cane and a book, waiting for someone to stop. And you did. Would you like a story, or do you want to ask me something?",p1:"Which story are you reading?",p2:"Why do you wear that hat?",p3:"Were you the ugly duckling?",lugar:'Copenhagen',frase:'Forgive me for not getting up.'}},botones:2,img:{src:'img/andersen.webp',ar:0.6477,natural:'img/andersen-natural.webp',foco:[.385,0,.24,.16],tono:[0,1,1]}},
+ {id:'maman',dice:"Ven, no te asustes. Pasa por debajo y mira hacia arriba. Llevo un saco lleno de huevos de mármol, y lo protejo. Louise Bourgeois me hizo pensando en su madre, que tejía. Por eso me llamo Maman.",p1:"¿Por qué una araña?",p2:"¿Qué llevas en el saco?",p3:"¿Cómo era la madre de Louise?",nombre:'Maman',lugar:'Museo Guggenheim, Bilbao',frase:'Ven, no te asustes.',textos:{en:{dice:"Come here, don’t be scared. Walk underneath and look up. I carry a sac full of marble eggs, and I protect it. Louise Bourgeois made me thinking of her mother, who was a weaver. That is why I am called Maman.",p1:"Why a spider?",p2:"What is in the sac?",p3:"What was Louise’s mother like?",lugar:'Guggenheim Museum, Bilbao',frase:'Come here, don’t be scared.'}},color:'noche',ondas:'ondas',img:{src:'img/maman.webp',ar:0.9522,foco:[.36,.12,.24,.32],tono:[0.060,0.864,0.61]}},
+ {id:'gayarre',dice:"Levanta la vista. Más. Ahí, encima de la fuente. Ese soy yo. Mírame la boca. Está cerrada. Me hicieron un monumento por cantar, y me pusieron callado.",p1:"¿Cómo cantabas?",p2:"¿Por qué estás tan alto?",p3:"¿Quién te hizo el monumento?",nombre:'Gayarre',lugar:'Pamplona',frase:'Me hicieron un monumento por cantar, y me pusieron callado.',textos:{en:{dice:"Look up. Higher. There, above the fountain. That is me. Look at my mouth. It is closed. They built me a monument for singing, and made me silent.",p1:"How did you sing?",p2:"Why are you up so high?",p3:"Who made your monument?",lugar:'Pamplona',frase:'They built me a monument for singing, and made me silent.'}},color:'niebla',textura:'papel',img:{src:'img/gayarre.webp',ar:0.7600,foco:[.445,0,.1,.2],tono:[0.086,0.845,1.50]}},
+ {id:'manneken',dice:"Sí, soy así de pequeño. Todo el mundo lo dice al llegar. Pero mira cuánta gente se para. Y espera a ver mi armario: tengo más trajes que tú.",p1:"¿Cuántos trajes tienes?",p2:"¿Quién te viste?",p3:"¿Es verdad que te robaron?",nombre:'Manneken Pis',lugar:'Bruselas',frase:'Sí, soy así de pequeño.',textos:{en:{dice:"Yes, I really am this small. Everyone says so when they arrive. But look how many people stop. And wait until you see my wardrobe: I have more outfits than you.",p1:"How many outfits do you have?",p2:"Who dresses you?",p3:"Is it true you were stolen?",lugar:'Brussels',frase:'Yes, I really am this small.'}},color:'oro',modo:'circulo',ondas:'nada',img:{src:'img/manneken.webp',ar:0.6625,foco:[.43,.03,.42,.27],tono:[0.115,0.872,1.60]}},
+ {id:'edith',dice:"Cobraba un chelín por cada cochecito en el tren. Le dije que probara: un bebé en un brazo, la compra en el otro, por las calles de Perth. Y luego hablábamos de su chelín.",p1:"No sé qué preguntarte",p2:"¿Qué pasó con el cochecito?",p3:"¿Qué mujeres podían votar?",nombre:'Edith Cowan',lugar:'Geraldton, Australia',frase:'La del billete de cincuenta soy yo.',textos:{en:{dice:"He charged a shilling for every pram on the train. I told him to try it: a baby on one arm, the shopping on the other, through the streets of Perth. Then we could talk about his shilling.",p1:"I don’t know what to ask you",p2:"What happened with the pram?",p3:"Which women could vote?",lugar:'Geraldton, Australia',frase:'That’s me on the fifty-dollar note.'}},color:'aurora',modo:'nada',img:null}
+];
+const ROTULO={nueva:'Estatua nueva, en blanco',andersen:'Andersen',maman:'Maman, sin cara',gayarre:'Gayarre, figura lejana',manneken:'Manneken Pis, foto sin recortar',edith:'Edith Cowan, sin foto'};
+const CAPAS=['Color','Textura','Ondas','Nombre','Estatua','Botones'];
+
+/* ---------- Color ---------- */
+const $=i=>document.getElementById(i);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const hsl=h=>{const[r,g,b]=rgb(h).map(v=>v/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;let H=0;if(d)H=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[H*60,d?d/(1-Math.abs(2*l-1)):0,l]};
+const hex=(h,s,l)=>{h=(h+360)%360;const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+// De un solo color salen todos los demás, con el texto siempre legible
+function crea({main,halo,otro}){
+ const[h,s0,l0]=hsl(main),s=Math.min(s0,.62),cl=l0>.72,H=(a,b,c)=>hex(h+a,s*b,c);
+ const p=cl?{base:H(0,.7,.82),halo:'#ffffff',m1:H(25,.7,.76),m2:H(-35,.6,.84),deep:H(0,.5,.94),fg:H(0,.8,.13),sub:H(0,.5,.29),line:H(0,.4,.5),btn:H(0,.8,.13),bfg:H(0,.5,.96)}
+ :{base:H(0,.85,Math.min(.38,Math.max(.22,l0))),halo:H(-12,1,.74),m1:H(32,.9,.46),m2:H(-38,.9,.27),deep:H(0,.8,.12),fg:H(0,.6,.97),sub:H(0,.5,.83),line:H(0,.5,.7),btn:H(0,.8,.95),bfg:H(0,.8,.12)};
+ if(halo)p.halo=halo;if(otro)p.m1=otro;
+ return{...p,duo:[H(14,.8,.11),H(8,.6,.35),H(0,.5,.74),H(-6,.7,.96)]};
+}
+const paleta=e=>e.color==='propio'&&e.propio?crea(e.propio):FONDOS[e.color]||FONDOS.bronce;
+
+/* ---------- Póster: una función que convierte los ajustes en capas ---------- */
+const regla=document.createElement('canvas').getContext('2d');
+const ancho=t=>{regla.font='400 100px "Instrument Serif"';return regla.measureText(t).width/100-.03*t.length};
+const RUIDO=(f,o,a)=>`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='${o}' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 T 0 0 0 0 T 0 0 0 0 T ${a}'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")`;
+function textura(e,p){
+ const t=e.fuerza/100,cl=hsl(p.fg)[2]>.5;
+ if(e.textura==='nada')return'';
+ let f,o=t;
+ if(e.textura==='grano')f=`background:${RUIDO('.85',2,'1.6 0 0 0 -.62').replaceAll('T',cl?1:0)}`,o=t*.7;
+ if(e.textura==='papel')f=`background:${RUIDO('.012 .19',4,'2.4 0 0 0 -.95').replaceAll('T',cl?1:0)}`,o=t*.6;
+ if(e.textura==='trama')f=`background:radial-gradient(circle,${p.fg} 1.3px,transparent 1.7px) 0 0/7px 7px;-webkit-mask:linear-gradient(#0003,#000 75%);mask:linear-gradient(#0003,#000 75%)`,o=t*.5;
+ if(e.textura==='rayas')f=`background:repeating-linear-gradient(0deg,${p.fg} 0 1px,transparent 1px 5px)`,o=t*.35;
+ return`<div style="position:absolute;inset:0;${f};opacity:${o.toFixed(2)}"></div>`;
+}
+function poster(e,src){
+ const p=paleta(e),con=e.modo!=='nada'&&e.img;
+ const nom=(e.nombre||' ').trim()||' ',dos=nom.includes(' ')&&ancho(nom)>4.3;
+ let lin=[nom];if(dos){const w=nom.split(' ');let mejor=1e9;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(ancho(a),ancho(b));if(m<mejor)mejor=m,lin=[a,b]}}
+ const k=Math.max(...lin.map(ancho),.5),z=e.modelo==='retrato'?`min(${dos?72:88}px,calc(84cqw/${k.toFixed(3)}))`:dos?`min(112px,calc(88cqw/${k.toFixed(3)}))`:`min(148px,calc(91cqw/${k.toFixed(3)}))`;
+ const cola=/[gjpqyçQ]/.test(lin.at(-1)),ret=e.modelo==='retrato';
+ const pie=128+(e.frase?44:0)+(e.botones>1?58:0);
+ const vars=`--z:${z};--n:calc(94px + var(--z)*${((dos?1.56:.72)+(cola?.2:0)).toFixed(2)});--pie:${pie+(ret?34:0)}px;--aire:${ret?40:24}px`;
+ const oscuro=e.sombra/100,a2=v=>Math.round(v*255).toString(16).padStart(2,'0');
+ // 1. Color
+ const m=(c,x,y,cls)=>`<div class="mancha ${cls}" style="left:${x};top:${y};background:radial-gradient(circle,${c}ee,${c}88 35%,${c}00 70%)"></div>`;
+ const color=e.fondo==='foto'&&e.img?`<img alt="" src="${src(e)}" style="position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;object-position:50% 20%;filter:blur(26px)"><div style="position:absolute;inset:0;background:linear-gradient(${p.base}99,${p.deep}cc)"></div>`:e.fondo==='liso'?'':m(p.m1,'4%','64%','m1')+m(p.m2,'100%','40%','m2')+m(con?p.halo:p.m1,'50%','calc(var(--n) + 74px)','luz');
+ // 5. Estatua
+ let fig='',disco='';const aro=ret?`border:5px solid ${p.fg};outline:1px solid ${p.fg}aa;outline-offset:11px`:`box-shadow:0 0 0 4px ${p.fg},0 0 0 14px ${p.halo}55`;
+ if(con){
+  const[x,y,w,h]=e.img.foco,[lo,hi,g]=e.img.tono,ar=e.img.ar,zo=e.zoom/100;
+  const tonos=(e.duo==='fondo'?p:FONDOS[e.duo]||p).duo.map(rgb),natural=e.duo==='natural',luz=Math.pow(2,-e.claro/50);
+  const s=1/(hi-lo),r=[.299*s,.587*s,.114*s,0,-lo*s].map(v=>v.toFixed(3)).join(' ');
+  const filtro=natural?(e.claro?`filter:brightness(${(1+e.claro/100).toFixed(2)})`:''):'filter:url(#duotono)';
+  if(!natural)fig=`<svg aria-hidden="true" width="0" height="0" style="position:absolute"><filter id="duotono" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="${r} ${r} ${r} 0 0 0 1 0"/><feComponentTransfer>${'RGB'.split('').map(c=>`<feFunc${c} type="gamma" exponent="${(g*luz).toFixed(2)}"/>`).join('')}</feComponentTransfer><feComponentTransfer>${'RGB'.split('').map((c,i)=>`<feFunc${c} type="table" tableValues="${tonos.map(t=>(t[i]/255).toFixed(3)).join(' ')}"/>`).join('')}</feComponentTransfer></filter></svg>`;
+  const alt=`alt="Estatua: ${esc(nom)}" src="${src(e)}" draggable="false"`;
+  const redondo=n=>{const q=h*1.55/zo;return`<img ${alt} style="position:absolute;height:${(100/q).toFixed(1)}%;width:auto;max-width:none;left:calc(50% + ${(e.dx*n).toFixed(1)}px);top:calc(${(50-(y+h*.72)/q*100).toFixed(1)}% + ${(e.dy*n).toFixed(1)}px);transform:translateX(-${((x+w/2)*100).toFixed(1)}%);${filtro}">`};disco=redondo(.35);
+  if(e.modo==='circulo'||ret){fig+=`<div class="circulo" style="background:radial-gradient(circle at 50% 40%,${p.halo},${p.base});${aro}">${redondo(1)}</div>`}
+  // El foco va siempre al mismo sitio, y la figura crece hasta llegar a los botones
+  else fig+=`<img class="fig" ${alt} style="--h:calc(max(${(138/h).toFixed(0)}px,(100cqh - var(--n) - 128px)/${(1-y).toFixed(3)})*${zo});left:calc(50% - var(--h)*${(ar*(x+w/2)).toFixed(4)} + ${e.dx}px);top:calc(var(--n) - var(--h)*${y} + ${e.dy}px);${filtro}">`;
+ }else if(ret)fig=`<div class="circulo" style="background:radial-gradient(circle,${p.halo},${p.m1} 60%,${p.base});${aro}"></div>`;
+ else if(e.frase)fig=`<p class="lema" style="color:${p.fg}">«${esc(e.frase)}»</p>`;
+ const boton=(t,u,s)=>{const c=`class="boton" style="${s}"`;return/^https?:\/\//.test(u)?`<a ${c} href="${esc(u)}">${esc(t)}</a>`:`<button type="button" ${c}>${esc(t)}</button>`};
+ const capas=[
+  {c:e.fondo==='mueve'?'mueve':'',s:`background:${e.fondo==='liso'?p.base:`linear-gradient(${p.base} 45%,${p.deep})`}`,h:color},
+  {h:textura(e,p)},
+  {h:e.ondas==='nada'?'':`<canvas class="ondas" data-tipo="${e.ondas}" data-color="${p.fg}" data-ritmo="${e.ritmo}"></canvas>`},
+  {h:`<h1 class="nombre" style="color:${p.fg}"><span>${esc(e.habla)} ${esc(e.previo)}</span>${lin.map(esc).join('<br>')}</h1>`},
+  {h:fig},
+  {s:`background:linear-gradient(to top,${p.deep}${a2(oscuro)} 118px,${p.deep}${a2(oscuro*.82)} 180px,${p.deep}00 ${ret?250:330}px)`,h:`<div class="arriba" style="color:${p.fg}"><span>${esc(e.lugar)}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></div><div class="abajo">${(con||ret)&&e.frase?`<p style="color:${p.fg}">${esc(e.frase)}</p>`:''}${boton(e.b1,e.u1,`background:${p.btn};color:${p.bfg}`)}${e.botones>1?boton(e.b2,e.u2,`background:${p.deep}66;color:${p.fg};border:1px solid ${p.line}`):''}<small style="color:${p.sub}">${FIJO[e.idioma].ia}</small></div>`}
+ ];
+ const i=d=>`<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,T=FIJO[e.idioma],caja=`background:${p.deep}b0;color:${p.fg};box-shadow:inset 0 0 0 1px ${p.line}55`;
+ const charla={c:'charla',s:`color:${p.fg};background:linear-gradient(${p.deep}99,${p.deep}cc 60%,${p.deep}f2)`,h:`<div class="cima"><button type="button" data-ch="atras" aria-label="${T.atras}">${i('<path d="M19 12H5M11 6l-6 6 6 6"/>')}</button><span>${esc((e.previo+' '+nom).trim())}</span><i>${i('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4"/>')}</i></div>
+<div class="dice" tabindex="0"><p class="tuya" hidden></p><p class="voz-texto" data-dice="${esc(e.dice||e.frase)}"></p><div class="sugiere" hidden>${[e.p1,e.p2,e.p3].filter(Boolean).map(q=>`<button type="button" data-ch="pregunta" style="${caja}">${esc(q)}</button>`).join('')}</div></div>
+<button type="button" class="sello" data-ch="pausa" aria-label="${T.pausa}"><span class="disco" style="border:3px solid ${p.fg};background:radial-gradient(circle at 50% 40%,${p.halo},${p.base})">${disco}</span></button><small class="estado" style="color:${p.sub}" data-pausa="${T.pausa}" data-sigue="${T.sigue}" data-fin="${T.fin}">${T.pausa}</small>
+<div class="mandos"><button type="button" data-ch="nota" aria-label="${T.tecla}" style="${caja}">${i('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>')}</button><button type="button" data-ch="nota" aria-label="${T.micro}" style="background:${p.btn};color:${p.bfg}">${i('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button><button type="button" data-ch="sonido" aria-pressed="false" aria-label="${T.voz}" style="${caja}">${i('<path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}</button></div><small style="color:${p.sub}" data-nota="${T.nota}">${T.muestra}</small>`};
+ // Orden de atrás adelante: la textura y el nombre pueden pasar por encima de la estatua
+ const orden=[0,1,2,3,4,5];
+ if(e.delante==='si')orden.splice(3,2,4,3);
+ if(e.encima){orden.splice(orden.indexOf(1),1);orden.splice(4,0,1)}
+ return{vars,capas,orden,p,charla,habla:e.ritmo==='voz'};
+}
+// Capa de ondas. Viaja también en la pantalla guardada
+function mueveOndas(raiz){
+ const quieto=matchMedia('(prefers-reduced-motion:reduce)');let ult=0;
+ const paso=t=>{requestAnimationFrame(paso);if(t-ult<33)return;ult=t;if(quieto.matches)t=2500;
+  for(const c of raiz.querySelectorAll('canvas.ondas')){
+   const g=c.getContext('2d'),v=c.dataset.ritmo==='voz',s=t/1000;if(c.width!==1350)c.width=c.height=1350;
+   g.setTransform(1.5,0,0,1.5,0,0);g.clearRect(0,0,900,900);g.strokeStyle=c.dataset.color;g.lineWidth=1.2;
+   const voz=v?.6+.4*Math.abs(Math.sin(s*5.1)*Math.sin(s*3.3+1)):.35;
+   if(c.dataset.tipo==='aros')for(let i=0;i<9;i++){const f=((i/9+s*(v?.16:.035))%1),r=120+f*300;g.globalAlpha=Math.sin(Math.PI*Math.min(1,f*1.02))*(v?.65:.45);g.beginPath();g.arc(450,450,r+voz*4*Math.sin(s*7+i),0,7);g.stroke()}
+   else for(let i=0;i<15;i++){const y=230+i*31,d=1-Math.abs(i-7)/8;g.globalAlpha=.12+.4*d;g.beginPath();for(let x=200;x<=700;x+=6){const q=y+Math.sin(x*.016+s*(v?3.4:.8)+i*.55)*(7+34*voz)*d+Math.sin(x*.041-s*(v?4.2:.6))*10*voz*d;x===200?g.moveTo(x,q):g.lineTo(x,q)}g.stroke()}
+  }};requestAnimationFrame(paso);
+}
+
+// Charla de muestra: resalta lo que se va diciendo y al acabar enseña las preguntas. Viaja también en la pantalla guardada
+function mueveCharla(pila){
+ const $=s=>pila.querySelector('.charla '+s);let n=0,pausa=false,reloj=0;
+ const estado=k=>{$('.estado').textContent=$('.estado').dataset[k];pila.classList.toggle('suena',k==='pausa')};
+ const di=(texto,pregunta)=>{
+  const p=$('.voz-texto');n=0;pausa=false;p.replaceChildren(...texto.split(/\s+/).map(w=>{const s=document.createElement('span');s.textContent=w+' ';return s}));
+  $('.tuya').hidden=!pregunta;$('.tuya').textContent=pregunta||'';$('.sugiere').hidden=true;$('.dice').scrollTop=0;estado('pausa');clearInterval(reloj);reloj=setInterval(paso,210);
+ };
+ const paso=()=>{
+  if(pausa||!pila.classList.contains('hablando'))return;const s=$('.voz-texto').children,c=$('.dice');if(!s.length)return;
+  if(n<s.length){const w=s[n++];w.className='ya';c.scrollTop=Math.max(c.scrollTop,w.offsetTop-c.offsetTop-c.clientHeight*.55);return}
+  clearInterval(reloj);reloj=0;$('.sugiere').hidden=false;estado('fin');c.scrollTo({top:c.scrollHeight,behavior:'smooth'});
+ };
+ const abre=()=>{if(!pila.classList.contains('hablando')){pila.classList.add('hablando');di($('.voz-texto').dataset.dice)}};
+ const cierra=()=>{pila.classList.remove('hablando','suena');clearInterval(reloj);reloj=0};
+ pila.addEventListener('click',v=>{
+  const b=v.target.closest('[data-ch],button.boton');if(!b)return;const k=b.dataset.ch;
+  if(!k)abre();
+  if(k==='atras'){cierra();pila.dispatchEvent(new Event('cierra'))}
+  if(k==='pausa'&&reloj){pausa=!pausa;estado(pausa?'sigue':'pausa')}
+  if(k==='pregunta')di(pila.querySelector('[data-nota]').dataset.nota,b.textContent);
+  if(k==='nota')di(pila.querySelector('[data-nota]').dataset.nota);
+  if(k==='sonido')b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+ });
+ return{abre,cierra};
+}
+
+/* ---------- Estado ---------- */
+const parte=x=>({...COMUN,...structuredClone(x)});
+let e=parte(EJEMPLOS[1]),capa='Color',abierta=false,hist=[],marca='',cuando=0;
+const completa=g=>{const x=EJEMPLOS.find(x=>x.id===g.id);return{...COMUN,...(x&&!('dice'in g)?{dice:x.dice,p1:x.p1,p2:x.p2,p3:x.p3}:{}),...g}};
+const LLAVE='creador-pantallas-1';
+const valido=x=>x&&typeof x==='object'&&typeof x.nombre==='string'&&Array.isArray(EJEMPLOS);
+const guardaLocal=()=>{try{localStorage.setItem(LLAVE,JSON.stringify(e))}catch{}};
+function cambia(c,clave='',panel=true){
+ const t=Date.now();if(clave!==marca||t-cuando>900||!clave){hist.push(JSON.stringify(e));if(hist.length>40)hist.shift()}marca=clave;cuando=t;
+ Object.assign(e,c);pinta();if(panel)pintaPanel();guardaLocal();
+}
+
+/* ---------- Pintar ---------- */
+const marco=$('marco');marco.innerHTML='<div class="escena"><div class="pila">'+CAPAS.map(()=>'<div class="capa"></div>').join('')+'<div class="capa charla"></div></div></div>';
+const escena=marco.firstChild,pila=escena.firstChild,nodos=[...pila.children].slice(0,6),nCharla=pila.lastChild,previo=[];let charlaHtml='';
+const enCharla=()=>pila.classList.contains('hablando');
+const clase=i=>'c-'+CAPAS[i].toLowerCase();
+const fuente=x=>x.duo==='natural'&&x.img.natural||x.img.src;
+function pinta(){
+ const r=poster(e,fuente);pila.style.cssText=r.vars;pila.classList.toggle('habla',r.habla);escena.style.background=r.p.deep;
+ r.capas.forEach((c,i)=>{const n=nodos[i],o=r.orden.indexOf(i);n.className='capa '+clase(i)+' '+(c.c||'')+(CAPAS[i]===capa?' activa':'');n.style.cssText=(c.s||'')+`;z-index:${o};--i:${o}`;if(previo[i]!==c.h)n.innerHTML=previo[i]=c.h});
+ nCharla.style.cssText=r.charla.s;
+ if(charlaHtml!==r.charla.h){const seguia=enCharla();nCharla.innerHTML=charlaHtml=r.charla.h;if(seguia){charla.cierra();charla.abre()}}
+ $('verCharla').setAttribute('aria-pressed',enCharla());
+ for(const k of CLAVES)document.documentElement.style.setProperty('--'+k,r.p[k]);
+ document.documentElement.style.colorScheme=hsl(r.p.fg)[2]>.5?'dark':'light';
+ $('deshacer').disabled=!hist.length;$('ejemplo').value=lista.includes(e.fichero)?'d:'+e.fichero:EJEMPLOS.some(x=>x.id===e.id)?e.id:'';
+ for(const b of document.querySelectorAll('[data-modelo]'))b.setAttribute('aria-pressed',b.dataset.modelo===e.modelo);
+ marco.classList.toggle('abierta',abierta);$('separar').setAttribute('aria-pressed',abierta);
+}
+function encaja(){const m=$('mesa'),s=Math.min((m.clientHeight-20)/750,(m.clientWidth-20)/390,1.15);marco.style.transform=`scale(${s})`;marco.dataset.s=s}
+
+/* ---------- Panel ---------- */
+const charla=mueveCharla(pila);
+const area=(k,t)=>`<div><label for="c-${k}">${t}</label><textarea id="c-${k}" data-k="${k}" rows="4">${esc(e[k])}</textarea></div>`;
+const seg=(k,t,ops)=>`<fieldset><legend>${t}</legend><div class="fila">${ops.map(([v,n])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(e[k])===String(v)}">${n}</button>`).join('')}</div></fieldset>`;
+const barra=(k,t,a,b)=>`<div><label for="c-${k}">${t}</label><input type="range" id="c-${k}" data-k="${k}" min="${a}" max="${b}" value="${e[k]}"></div>`;
+const texto=(k,t,tipo='text',ph='')=>`<div><label for="c-${k}">${t}</label><input type="${tipo}" id="c-${k}" data-k="${k}" value="${esc(e[k])}" placeholder="${ph}" autocomplete="off"></div>`;
+const tintas=(k,extra)=>`<div class="fila">${extra}${Object.entries(FONDOS).map(([i,f])=>`<button type="button" class="tinta" data-k="${k}" data-v="${i}" aria-label="${f.n}" title="${f.n}" aria-pressed="${e[k]===i}" style="background:${k==='duo'?`linear-gradient(135deg,${f.duo.map((c,j)=>`${c} ${j*25}% ${j*25+25}%`).join(',')})`:`radial-gradient(circle at 50% 35%,${f.halo},${f.base} 55%,${f.deep})`}"></button>`).join('')}</div>`;
+const PANEL={
+ Color:()=>{const q=e.propio||{main:paleta(e).base},p=paleta(e);return`<fieldset><legend>Paleta</legend>${tintas('color','')}</fieldset>
+ <fieldset><legend>Tus colores</legend><div class="fila"><label>Principal<input type="color" id="c-main" data-c="main" value="${e.color==='propio'?q.main:p.base}"></label><label>Luz<input type="color" id="c-halo" data-c="halo" value="${p.halo}"></label><label>Segundo<input type="color" id="c-otro" data-c="otro" value="${p.m1}"></label></div></fieldset>`+seg('fondo','Fondo',[['liso','Liso'],['quieto','Degradado'],['mueve','En movimiento'],...(e.img?[['foto','Foto desenfocada']]:[])])+barra('sombra','Sombra de abajo',0,100)},
+ Textura:()=>seg('textura','Textura',[['nada','Ninguna'],['grano','Grano'],['papel','Veta'],['trama','Trama'],['rayas','Rayas']])+(e.textura==='nada'?'':barra('fuerza','Fuerza',5,100)+seg('encima','Dónde',[[false,'Solo en el fondo'],[true,'También sobre la estatua']])),
+ Ondas:()=>seg('ondas','Movimiento',[['nada','Ninguno'],['aros','Aros'],['ondas','Ondas']])+seg('ritmo','Ritmo',[['calma','En calma'],['voz','Como si hablara']]),
+ Nombre:()=>texto('nombre','Nombre grande')+texto('previo','Principio del nombre, en pequeño','text','Ramón y')+texto('habla','Invitación','text','Habla con')+texto('lugar','Lugar')+seg('idioma','Idioma',Object.entries(FIJO).map(([k,v])=>[k,v.n]))+(e.modelo==='retrato'?'':seg('delante','Posición',[['no','Detrás de la estatua'],['si','Delante']])),
+ Estatua:()=>seg('modo','Imagen',e.modelo==='retrato'?[[e.modo==='nada'?'recorte':e.modo,'Con imagen'],['nada','Sin imagen']]:[['recorte','Recortada'],['circulo','En círculo'],['nada','Sin imagen']])+(e.modo==='nada'?(e.modelo==='retrato'?'<p>El círculo se queda con luz y color.</p>':'<p>La frase ocupa el lugar de la estatua.</p>'):`<fieldset><legend>Tono</legend>${tintas('duo',`<button type="button" data-k="duo" data-v="fondo" aria-pressed="${e.duo==='fondo'}">Como el fondo</button><button type="button" data-k="duo" data-v="natural" aria-pressed="${e.duo==='natural'}">Natural</button>`)}</fieldset>`+barra('claro','Luz de la estatua',-60,60)+barra('zoom','Tamaño',50,220)+'<p>Arrastra la estatua en el póster para moverla.</p>')+'<div><label for="c-sube">Subir otra imagen (PNG o WebP con el fondo transparente)</label><input type="file" id="c-sube" accept="image/*"></div>'+(e.dx||e.dy||e.zoom!=100?'<button type="button" id="centra">Volver a colocarla sola</button>':''),
+ Charla:()=>area('dice','Lo primero que dice')+texto('p1','Pregunta sugerida 1')+texto('p2','Pregunta sugerida 2')+texto('p3','Pregunta sugerida 3')+'<p>Es una muestra sin voz ni IA conectada. El color, la textura y la imagen son los de la pantalla de inicio.</p>',
+ Botones:()=>seg('botones','Cuántos',[[1,'Uno'],[2,'Dos']])+texto('b1','Botón principal')+texto('u1','Enlace del principal, si lo tienes','url','https://')+(+e.botones>1?texto('b2','Segundo botón')+texto('u2','Enlace del segundo','url','https://'):'')+texto('frase','Frase de la estatua')+'<p>El aviso «Recreación con IA» sale siempre.</p>'
+};
+function pintaPanel(){
+ const foco=document.activeElement,f=foco&&foco.closest('#panel')&&(foco.id?'#'+foco.id:foco.dataset.k?`[data-k="${foco.dataset.k}"][data-v="${foco.dataset.v}"]`:''),y=$('panel').scrollTop;
+ $('capas').innerHTML=CAPAS.map(c=>`<button role="tab" data-capa="${c}" aria-selected="${c===capa}">${c}</button>`).join('');
+ $('panel').innerHTML=PANEL[capa]();$('panel').scrollTop=y;if(f)$('panel').querySelector(f)?.focus({preventScroll:true});
+}
+const NUM=['fuerza','sombra','claro','zoom','botones'];
+$('panel').addEventListener('click',v=>{
+ if(v.target.id==='centra')return cambia({dx:0,dy:0,zoom:100});
+ const b=v.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;let x=b.dataset.v;
+ if(k==='encima')x=x==='true';if(NUM.includes(k))x=+x;
+ if(k==='modo'&&x!=='nada'&&!e.img)return avisa('Sube primero una imagen.');
+ if(k==='idioma')return ponIdioma(x);
+ cambia({[k]:x});
+});
+$('panel').addEventListener('input',v=>{
+ const t=v.target,k=t.dataset.k;
+ if(t.dataset.c){const c=t.dataset.c,q=e.color==='propio'?{...e.propio}:{main:paleta(e).base};if(c==='main'){delete q.halo;delete q.otro}q[c]=t.value;cambia({color:'propio',propio:q},'color',false);return}
+ if(k)cambia({[k]:NUM.includes(k)?+t.value:t.value},k,false);
+});
+$('panel').addEventListener('change',v=>{if(v.target.id==='c-sube'&&v.target.files[0])sube(v.target.files[0]);else if(!/^text|url/.test(v.target.type))pintaPanel()});
+$('capas').onclick=v=>{const b=v.target.closest('button');if(!b)return;capa=b.dataset.capa;if(['Ondas','Nombre','Botones'].includes(capa))charla.cierra();$('panel').scrollTop=0;pintaPanel();pinta();$('capas').querySelector('[aria-selected=true]').focus({preventScroll:true})};
+const aCharla=si=>{if(si){abierta=false;charla.abre();capa='Charla'}else{charla.cierra();if(capa==='Charla')capa='Color'}$('panel').scrollTop=0;pintaPanel();pinta()};
+$('verCharla').onclick=()=>aCharla(!enCharla());
+pila.addEventListener('cierra',()=>aCharla(false));
+pila.addEventListener('click',v=>{if(v.target.closest('.boton'))aCharla(true)});
+$('capas').onkeydown=v=>{const d={ArrowRight:1,ArrowLeft:-1}[v.key];if(!d)return;charla.cierra();capa=CAPAS[(CAPAS.indexOf(capa)+d+6)%6];pintaPanel();pinta();const b=$('capas').querySelector('[aria-selected=true]');b.focus();b.scrollIntoView({block:'nearest',inline:'nearest'})};
+
+const TX=['habla','lugar','frase','b1','b2','dice','p1','p2','p3'];
+function ponIdioma(x){
+ if(x===e.idioma)return;const de=Object.fromEntries(TX.map(k=>[k,e[k]])),a=e.textos[x]||{},f=FIJO[x];
+ cambia({idioma:x,textos:{...e.textos,[e.idioma]:de},...Object.fromEntries(TX.map(k=>[k,a[k]??f[k]??e[k]]))});
+}
+for(const b of document.querySelectorAll('[data-modelo]'))b.onclick=()=>{const x=b.dataset.modelo;if(x!==e.modelo)cambia({modelo:x,...MODELOS[x],dx:0,dy:0,zoom:100})};
+$('entera').onclick=()=>{const s=$('app').classList.toggle('sola');$('entera').setAttribute('aria-pressed',s);$('entera').textContent=s?'Volver':'Ampliar'};
+
+/* ---------- Subir una imagen: se recorta, se mide y se coloca sola ---------- */
+async function sube(f){
+ try{
+  const url=URL.createObjectURL(f),im=new Image();im.src=url;await im.decode();
+  const s=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.max(1,Math.round(im.naturalWidth*s)),H=Math.max(1,Math.round(im.naturalHeight*s));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);URL.revokeObjectURL(url);
+  const d=g.getImageData(0,0,W,H).data;let x0=W,x1=0,y0=H,y1=0,lleno=0;const L=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]>40){lleno++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if((x+y)%7===0)L.push((.299*d[i]+.587*d[i+1]+.114*d[i+2])/255)}}
+  if(!lleno)return avisa('La imagen está vacía.');
+  const recorte=lleno<W*H*.97,w=x1-x0+1,h=y1-y0+1;L.sort((a,b)=>a-b);
+  const lo=L[L.length*.01|0],hi=Math.max(lo+.05,L[L.length*.99|0]),med=Math.min(.95,Math.max(.05,(L[L.length>>1]-lo)/(hi-lo))),tono=[lo,hi,Math.min(1.6,Math.max(.55,Math.log(.46)/Math.log(med)))].map(v=>+v.toFixed(3));
+  // La cabeza suele estar arriba: se centra lo que hay en la primera sexta parte
+  let foco=[.3,.05,.4,.4];
+  if(recorte){const alto=h>w*1.15?.17:.6,fin=y0+h*alto;let sx=0,n=0;for(let y=y0;y<fin;y++)for(let x=x0;x<=x1;x++)if(d[(y*W+x)*4+3]>40){sx+=x;n++}const cx=(sx/n-x0)/w;foco=[+(cx-.1).toFixed(3),0,.2,alto]}
+  const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,x0,y0,w,h,0,0,w,h);
+  cambia({id:'propia',img:{src:o.toDataURL('image/webp',.84),foco,tono,ar:w/h},modo:recorte?'recorte':'circulo',dx:0,dy:0,zoom:100});
+  avisa(recorte?'Colocada. Si no queda bien, arrástrala o cambia el tamaño.':'Esta foto no tiene el fondo transparente, así que va en un círculo.');
+ }catch{avisa('No se ha podido abrir esa imagen.')}
+}
+
+/* ---------- Mover la estatua con el dedo ---------- */
+let toma=null;
+$('mesa').addEventListener('pointerdown',v=>{if(abierta||enCharla()||e.modo==='nada'||v.target.closest('button,a,.lado'))return;toma={x:v.clientX,y:v.clientY,dx:e.dx,dy:e.dy,n:0};$('mesa').setPointerCapture(v.pointerId)});
+$('mesa').addEventListener('pointermove',v=>{if(!toma)return;const s=+marco.dataset.s,x=v.clientX-toma.x,y=v.clientY-toma.y;if(!toma.n&&Math.hypot(x,y)<6)return;if(!toma.n++){capa='Estatua';pintaPanel()}cambia({dx:Math.round(toma.dx+x/s),dy:Math.round(toma.dy+y/s)},'mueve',false)});
+for(const t of['pointerup','pointercancel'])$('mesa').addEventListener(t,()=>{if(toma?.n){pintaPanel();marca=''}toma=null});
+$('mesa').addEventListener('click',v=>{if(v.target.closest('a.boton'))v.preventDefault()});
+
+/* ---------- Guardar ---------- */
+let av;function avisa(t){const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(av);av=setTimeout(()=>a.hidden=true,5000)}
+const aDatos=async u=>{if(u.startsWith('data:'))return u;const b=await(await fetch(u)).blob();return new Promise((s,n)=>{const r=new FileReader();r.onload=()=>s(r.result);r.onerror=n;r.readAsDataURL(b)})};
+async function pagina(){
+ const u=e.modo!=='nada'&&e.img?await aDatos(fuente(e)):'',r=poster(e,()=>u);
+ return`<!DOCTYPE html>
+<html lang="${e.idioma}"><head><meta charset="utf-8"><title>${esc(e.habla)} ${esc(e.previo)} ${esc(e.nombre)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@500;600&display=swap">
+<style>body{margin:0;background:${r.p.deep}}.escena{height:100vh;height:100svh;min-height:560px;max-width:520px;margin:auto}${$('css-poster').textContent}</style></head>
+<body><main class="escena"><div class="pila${r.habla?' habla':''}" style="${r.vars}">
+${r.orden.map(i=>`<!-- ${CAPAS[i]} -->\n<div class="capa ${clase(i)} ${r.capas[i].c||''}" style="${r.capas[i].s||''}">${r.capas[i].h}</div>`).join('\n')}
+<!-- Charla -->
+<div class="capa charla" style="${r.charla.s}">${r.charla.h}</div>
+</div></main><script>${mueveOndas}\nmueveOndas(document)\n${mueveCharla}\nmueveCharla(document.querySelector('.pila'))<\/script></body></html>`;
+}
+/* ---------- Diseños guardados: urbano-pruebas/piezas/pantalla-<nombre>.json ----------
+   Los escribe el intermediario de Cloudflare, con la contraseña del panel, igual que los otros paneles: aquí no hay ninguna clave.
+   Van en piezas/ porque es una de las carpetas donde el intermediario ya puede escribir. */
+const REPO='alsase10X/neoars',CARPETA='urbano-pruebas/piezas',IA='https://artmedium-ia.alberto-studio76.workers.dev';
+const st={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const llano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase().replace(/^-+|-+$/g,'').slice(0,60)||'estatua';
+// Un archivo de fuera solo entra con los valores que el creador conoce
+function limpia(x){
+ if(!valido(x))throw 0;const d=completa(x),HEX=/^#[0-9a-f]{6}$/i,S={modelo:Object.keys(MODELOS),idioma:Object.keys(FIJO),color:[...Object.keys(FONDOS),'propio'],fondo:['liso','quieto','mueve','foto'],textura:['nada','grano','papel','trama','rayas'],ondas:['nada','aros','ondas'],ritmo:['calma','voz'],delante:['no','si'],modo:['recorte','circulo','nada'],duo:['fondo','natural',...Object.keys(FONDOS)]},r={id:String(d.id||'propia')};
+ for(const k in COMUN){const v=d[k];r[k]=S[k]?(S[k].includes(v)?v:COMUN[k]):typeof COMUN[k]==='number'?(Number.isFinite(+v)?+v:COMUN[k]):typeof COMUN[k]==='string'?String(v??''):COMUN[k]}
+ for(const k of['nombre','lugar','frase'])r[k]=String(d[k]??'');
+ r.encima=d.encima===true;r.botones=r.botones>1?2:1;r.fuerza=Math.min(100,Math.max(0,r.fuerza));r.sombra=Math.min(100,Math.max(0,r.sombra));r.zoom=Math.min(400,Math.max(20,r.zoom));
+ r.textos={};for(const l in FIJO)if(d.textos?.[l])r.textos[l]=Object.fromEntries(TX.filter(k=>typeof d.textos[l][k]==='string').map(k=>[k,d.textos[l][k]]));
+ r.propio=d.propio&&HEX.test(d.propio.main)?Object.fromEntries(['main','halo','otro'].filter(k=>HEX.test(d.propio[k])).map(k=>[k,d.propio[k]])):null;if(r.color==='propio'&&!r.propio)r.color='bronce';
+ const m=d.img,foto=u=>typeof u==='string'&&/^(img\/[\w-]+\.webp|data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+)$/.test(u),nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
+ r.img=m&&foto(m.src)&&nums(m.foco,4)&&nums(m.tono,3)&&m.ar>0?{src:m.src,ar:+m.ar,foco:m.foco,tono:m.tono,...(foto(m.natural)?{natural:m.natural}:{})}:null;
+ if(!r.img&&r.modo!=='nada')r.modo='nada';
+ if(d.fichero)r.fichero=llano(d.fichero);
+ return r;
+}
+function abre(x,nombre){hist.push(JSON.stringify(e));e=limpia(x.diseno||x);if(nombre)e.fichero=llano(nombre);marca='';charla.cierra();if(capa==='Charla')capa='Color';pinta();pintaPanel();guardaLocal()}
+const baja=(n,tipo,dato)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dato],{type:tipo}));a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+let lista=[];
+const API=`https://api.github.com/repos/${REPO}/contents/${CARPETA}`;
+// Primero la API de GitHub, que da lo último guardado; si no contesta, la copia pública y la de esta web
+const leeDiseno=async n=>{const f='pantalla-'+llano(n)+'.json';for(const[u,o]of[[`${API}/${f}`,{headers:{Accept:'application/vnd.github.raw+json'}}],[`https://raw.githubusercontent.com/${REPO}/main/${CARPETA}/${f}`],['../piezas/'+f]]){try{const q=await fetch(u,{cache:'no-cache',...o});if(q.ok)return await q.json()}catch{}}throw 0};
+async function miraDisenos(){
+ try{const q=await fetch(API,{cache:'no-cache'});if(!q.ok)return;lista=[...new Set([...(await q.json()).map(f=>/^pantalla-([\w-]+)\.json$/.exec(f.name)?.[1]).filter(Boolean),...recien])];opciones();pinta()}catch{}
+}
+const recien=new Set();
+function opciones(){
+ const o=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+ $('ejemplo').innerHTML='<option value="" hidden>Imagen propia</option>'+(lista.length?`<optgroup label="Tus diseños">${lista.map(n=>o('d:'+n,n)).join('')}</optgroup>`:'')+`<optgroup label="Ejemplos">${EJEMPLOS.map(x=>o(x.id,ROTULO[x.id])).join('')}</optgroup>`+o('abrir','Abrir un archivo…');
+}
+const nombreFichero=()=>llano($('fichero').value);
+function pintaCaja(){const n=nombreFichero(),esta=lista.includes(n);$('movil').hidden=!esta;$('movil').href='?ver='+encodeURIComponent(n);$('enviar').textContent=esta?`Reemplazar «${n}» en GitHub`:'Guardar en GitHub'}
+const NOTA=$('cuenta').textContent;
+function abreCaja(){$('fichero').value=e.fichero||llano(e.nombre);$('cuenta').textContent=NOTA;$('pideClave').hidden=!!st.get('am.panel.clave');pintaCaja();$('caja').showModal();miraDisenos().then(pintaCaja)}
+const paquete=()=>{const n=nombreFichero();$('fichero').value=e.fichero=n;guardaLocal();return[n,JSON.stringify({formato:'creador-pantallas',version:1,diseno:e},null,1)+'\n']};
+$('subir').onsubmit=async v=>{
+ v.preventDefault();const di=t=>$('cuenta').textContent=t,c=st.get('am.panel.clave')||$('clave').value.trim();
+ if(!c){$('pideClave').hidden=false;$('clave').focus();return di('Escribe la contraseña del panel.')}
+ const[n,dato]=paquete();$('enviar').disabled=true;di('Guardando…');
+ try{
+  const q=await fetch(IA+'/archivo',{method:'PUT',headers:{'Content-Type':'application/json','X-Panel-Clave':c},body:JSON.stringify({ruta:`${CARPETA}/pantalla-${n}.json`,contenido:dato,mensaje:'Creador de pantallas: '+n})});
+  if(q.status===401){st.set('am.panel.clave',null);$('pideClave').hidden=false;$('clave').value='';$('clave').focus();di('Esa contraseña no es correcta.')}
+  else if(q.status===413)di('La imagen pesa demasiado. Prueba con una más pequeña.');
+  else if(!q.ok)di('No se ha guardado: '+(await q.text()).slice(0,140));
+  else{st.set('am.panel.clave',c);$('pideClave').hidden=true;recien.add(n);if(!lista.includes(n))lista.push(n);opciones();pinta();pintaCaja();di(`Guardado. Ya está en «Tus diseños» como «${n}».`)}
+ }catch{di('No hay conexión con GitHub. Descarga el diseño para no perderlo.')}
+ $('enviar').disabled=false;
+};
+$('guardar').onclick=abreCaja;
+$('cerrar').onclick=()=>$('caja').close();
+$('caja').onclick=v=>{if(v.target===$('caja'))$('caja').close()};
+$('fichero').oninput=pintaCaja;
+$('bajar').onclick=()=>{const[n,dato]=paquete();baja(n+'.json','application/json',dato);$('caja').close();avisa('Diseño descargado.')};
+$('html').onclick=async()=>{try{baja(`inicio-${nombreFichero()}.html`,'text/html',await pagina());$('caja').close();avisa('Página descargada.')}catch{$('caja').close();avisa('No se ha podido crear la página.')}};
+$('abrir').onchange=async v=>{const f=v.target.files[0];v.target.value='';if(!f)return;$('caja').close();try{abre(JSON.parse(await f.text()),f.name.replace(/( ?\(\d+\))?\.json$/i,''));avisa('Diseño abierto.')}catch{avisa('Ese archivo no es un diseño del creador.')}};
+$('separar').onclick=()=>{if(enCharla())aCharla(false);abierta=!abierta;pinta()};
+$('deshacer').onclick=()=>{if(!hist.length)return;e=JSON.parse(hist.pop());marca='';pinta();pintaPanel();guardaLocal()};
+opciones();
+$('ejemplo').onchange=async v=>{const q=v.target.value;
+ if(q==='abrir'){pinta();return abreCaja()}
+ if(q.startsWith('d:')){try{abre(await leeDiseno(q.slice(2)),q.slice(2))}catch{pinta();avisa('No se ha podido abrir ese diseño.')}return}
+ hist.push(JSON.stringify(e));{const m=e.modelo,l=e.idioma;e=parte(EJEMPLOS.find(x=>x.id===q));if(m!=='poster')Object.assign(e,{modelo:m},MODELOS[m]);if(l!=='es')ponIdioma(l),hist.pop()}marca='';pinta();pintaPanel();guardaLocal()};
+
+/* ---------- Arranque ---------- */
+// ?ver=nombre enseña un diseño guardado a pantalla completa; ?diseno=nombre lo abre para editarlo
+const pide=new URLSearchParams(location.search),ver=pide.get('ver'),edita=pide.get('diseno');
+const letras=()=>Promise.all(['400 40px "Instrument Serif"','italic 400 40px "Instrument Serif"'].map(f=>document.fonts.load(f))).catch(()=>{});
+if(ver){
+ $('app').hidden=true;
+ Promise.all([leeDiseno(ver),letras()]).then(async([d])=>{e=limpia(d.diseno||d);const h=await pagina();document.open();document.write(h);document.close()}).catch(()=>{$('app').hidden=false;inicia();avisa('No encuentro ese diseño. Mira el nombre en el creador.')});
+}else inicia();
+function inicia(){
+ try{const g=JSON.parse(localStorage.getItem(LLAVE));if(valido(g))e=limpia(g)}catch{}
+ pinta();pintaPanel();encaja();new ResizeObserver(encaja).observe($('mesa'));mueveOndas(marco);miraDisenos();letras().then(pinta);
+ if(edita)leeDiseno(edita).then(d=>abre(d,edita)).catch(()=>avisa('No encuentro ese diseño.'));
+}
+}
+</script>
+</body>
+</html>
