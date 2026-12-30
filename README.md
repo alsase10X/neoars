@@ -70,6 +70,7 @@ El scrollytelling y el recorrido son, en el fondo, lo mismo: una lista ordenada 
 
 ### 3.8 Alojamiento
 - **GitHub Pages**, en este repositorio.
+- **Cloudflare**, en paralelo: <https://neoars.alberto-studio76.workers.dev/neoars/>, con las mismas rutas. Se publica sola con cada cambio en `main` (configuración en `web/`).
 - Las **imágenes básicas** de las obras de las exposiciones se guardan en el propio repositorio.
 
 ---

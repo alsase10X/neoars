@@ -1,0 +1,12 @@
+# Lo que Cloudflare no publica con la web (ver web/wrangler.jsonc). GitHub Pages no usa este archivo
+.git
+.github
+.gitignore
+.nojekyll
+.assetsignore
+.wrangler
+node_modules
+__pycache__
+/web
+/intermediario
+/scripts
