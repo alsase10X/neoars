@@ -1,0 +1,18 @@
+// Configuración para que Cloudflare publique la web desde GitHub (Workers Builds), en paralelo a GitHub Pages.
+// En Cloudflare: neoars › Settings › Builds, rama main, ruta «web». Se publica sola con cada cambio en main.
+// La web queda en https://neoars.alberto-studio76.workers.dev/neoars/, con las mismas rutas que en GitHub Pages.
+{
+  "name": "neoars",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    // Todo el repositorio, menos lo que excluye .assetsignore (en la raíz)
+    "directory": "..",
+    "base_path": "/neoars",
+    "binding": "ASSETS",
+    // Solo el audio y el vídeo pasan por worker.js; el resto se sirve directo, sin gastar peticiones del plan gratuito
+    "run_worker_first": ["/neoars/*.mp3", "/neoars/*.m4a", "/neoars/*.ogg", "/neoars/*.wav", "/neoars/*.mp4", "/neoars/*.webm"]
+  }
+}

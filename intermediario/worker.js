@@ -82,7 +82,8 @@ const MAX_TURNOS_PANEL = 40;
 const MAX_SALIDA_PANEL = 4000;
 const MODELO_VOZ = 'voxtral-mini-tts-3-0';
 const MODELO_VOZ_GEMINI = 'gemini-3.8-flash-tts';
-const ORIGENES = 'https://alsase10x.github.io';
+// La web en GitHub Pages y su copia en Cloudflare (carpeta web/). La primera es la de partida: no cambiar el orden
+const ORIGENES = 'https://alsase10x.github.io,https://neoars.alberto-studio76.workers.dev';
 const MAX_CUERPO = 60000;   // caracteres: la base de una pieza y unos pocos turnos caben de sobra
 const MAX_TURNOS = 12;
 const MAX_SALIDA = 1500;    // tokens de respuesta, contando lo que el modelo razona antes de escribir
