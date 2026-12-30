@@ -55,3 +55,13 @@ La misma para todas las estatuas: la estatua, de cerca, llena la pantalla; debaj
 ## Sin imagen de la estatua
 
 Si la pieza no trae `archivo`, en pantalla solo está el halo, que late con la voz: quien está delante ya ve la estatua. Sirve para montar una ciudad nueva antes de tener una foto con licencia. `?pieza=edith-cowan` (Geraldton, Australia) es la primera; con `&lang=en`, en inglés. Campos que estrena: `habla` (el acento, p. ej. `en-AU`) y `genero: "f"` (busca una voz de mujer en el móvil).
+
+## Estilo póster (prueba)
+
+`?pieza=andersen-poster`: la portada por capas del creador de pantallas de inicio, con la charla real vestida igual. Es otra pieza más: las demás no cambian. Con `&fondo=` se prueba otro color (`bronce`, `aurora`, `atardecer`, `noche`, `oro` o `niebla`, que es claro).
+
+- Lo activa el campo `poster` de la pieza; lo pintan `poster.js` y `poster.css`. El `id` tiene que acabar en `-poster` para que no asome el fondo azul mientras carga.
+  - `nombre`, y `previo` si el nombre es largo («Ramón y»); `color`; `textura` (`grano` o `nada`).
+  - `img`: la estatua recortada. `foco`: lo que tiene que verse, `[x, y, ancho, alto]` en partes de la imagen (la cabeza, normalmente). `tono` (opcional): `[negro, blanco, brillo]` de la foto.
+- La charla hereda el color, el duotono y las ondas, que salen del círculo y se mueven solo con la voz. Arranca en párrafo y con los tres botones, y guarda sus ajustes aparte. Tocar la estatua pausa y sigue.
+- La imagen se hizo con IA a partir de la estatua de Copenhague, no la de Central Park. Por eso el saludo no habla del pato ni del libro abierto. La IA (`andersen-mixto`) sí cree estar en Central Park.

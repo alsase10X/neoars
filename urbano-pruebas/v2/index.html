@@ -11,6 +11,7 @@
 :root{color-scheme:dark;--fondo:#2f434d;--halo:150,190,170;--tinta:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
+html.espera{background:#142d29}html.espera body{visibility:hidden}
 body{background:radial-gradient(120% 80% at 50% 28%,#3d5561 0%,var(--fondo) 45%,#1f2d34 100%);color:var(--tinta);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 #escena{position:relative;flex:0 0 auto;height:min(50dvh,calc(100dvh - 370px));min-height:180px}
 canvas{-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}   /* nada se corta en seco por abajo (sombra incluida) */
@@ -165,6 +166,7 @@ body.regalo #frase{font-size:clamp(34px,10.5vw,46px)}
 </style>
 </head>
 <body data-vista="entrada">
+<script>/* póster: nada en pantalla hasta que esté vestido, para que no asome el fondo azul */ if(/[?&]pieza=[\w-]*-poster\b/.test(location.search)){ document.documentElement.classList.add('espera'); setTimeout(() => document.documentElement.classList.remove('espera'), 8000); }</script>
 <div id="idioma"></div>
 <img id="logo" alt="" hidden>
 <main id="escena">
@@ -396,17 +398,18 @@ function marcaMenu(){
   $('seg-voz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'no') === silenciado)));
   $('seg-ctl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'botones') === conBotones)));
 }
-let conBotones = false; try{ conBotones = localStorage.getItem('v2.controles') === 'botones'; }catch(e){}
+const AJUSTE = P.poster ? 'v2.poster.' : 'v2.';   // el estilo póster arranca con botones y en párrafo, y guarda aparte lo que se elija
+let conBotones = !!P.poster; try{ conBotones = (localStorage.getItem(AJUSTE + 'controles') || (P.poster ? 'botones' : '')) === 'botones'; }catch(e){}
 document.body.classList.toggle('botones', conBotones);
 $('seg-ctl').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
   conBotones = b.dataset.v === 'botones'; document.body.classList.toggle('botones', conBotones); document.body.classList.remove('escribiendo');
-  try{ localStorage.setItem('v2.controles', b.dataset.v); }catch(e){} marcaMenu(); });
-let modoParrafo = false; try{ modoParrafo = localStorage.getItem('v2.texto') === 'parrafo'; }catch(e){}
+  try{ localStorage.setItem(AJUSTE + 'controles', b.dataset.v); }catch(e){} marcaMenu(); });
+let modoParrafo = !!P.poster; try{ modoParrafo = (localStorage.getItem(AJUSTE + 'texto') || (P.poster ? 'parrafo' : '')) === 'parrafo'; }catch(e){}
 document.body.classList.toggle('parrafo', modoParrafo);
 $('menu-btn').addEventListener('click', () => { const m = $('menu'); m.hidden = !m.hidden; $('menu-btn').setAttribute('aria-expanded', String(!m.hidden)); marcaMenu(); });
 document.addEventListener('pointerdown', e => { if(!$('menu').hidden && !e.target.closest('#menu,#menu-btn')){ $('menu').hidden = true; $('menu-btn').setAttribute('aria-expanded', 'false'); } });
 $('seg-texto').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
-  modoParrafo = b.dataset.v === 'parrafo'; document.body.classList.toggle('parrafo', modoParrafo); limpiaTexto(); try{ localStorage.setItem('v2.texto', b.dataset.v); }catch(e){} marcaMenu(); });
+  modoParrafo = b.dataset.v === 'parrafo'; document.body.classList.toggle('parrafo', modoParrafo); limpiaTexto(); try{ localStorage.setItem(AJUSTE + 'texto', b.dataset.v); }catch(e){} marcaMenu(); });
 $('seg-voz').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if((b.dataset.v === 'no') !== silenciado) $('sonido').click(); marcaMenu(); });
 $('sonido').addEventListener('click', () => {
   silenciado = !silenciado; $('sonido').setAttribute('aria-pressed', String(silenciado)); marcaMenu();
@@ -582,6 +585,8 @@ boton.addEventListener('click', () => {
 });
 $('ir-hablar').addEventListener('click', () => irA('hablar', REGALO && CUENTOS.length ? suenaRegalo : null));
 $('volver').addEventListener('click', () => irA('entrada'));
+// Estilo póster (campo «poster» de la pieza): portada por capas y charla con el mismo aspecto
+if(P.poster) import('./poster.js').then(m => m.montaPoster({P, T, L})).catch(e => console.warn('Sin póster:', e)).finally(() => document.documentElement.classList.remove('espera'));
 
 /* ================= PREGUNTAS Y CUENTOS ================= */
 let CUENTOS = [];

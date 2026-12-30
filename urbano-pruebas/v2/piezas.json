@@ -254,6 +254,77 @@
   "despedida": true
  },
  {
+  "id": "andersen-poster",
+  "base": "andersen-hablamos",
+  "archivo": null,
+  "frase": "Perdona que no me levante.",
+  "boton": "Hablar",
+  "poster": {
+   "nombre": "Andersen",
+   "color": "bronce",
+   "textura": "grano",
+   "img": "img/andersen-poster.webp",
+   "foco": [
+    0.385,
+    0,
+    0.24,
+    0.16
+   ]
+  },
+  "monologo": {
+   "texto": "¡Ah, hola! Perdona que no me levante: es lo que tiene ser de bronce. Te cuento algo mío, y córtame cuando quieras.\n\nFui un chico pobre de Odense, torpe y narigudo, y me pasé media vida sintiéndome un patito feo. Hasta que descubrí que contar historias era mi manera de volar.\n\nUn cuento no está completo hasta que alguien lo dice en voz alta.\n\nAhora te toca a ti. ¿Cuál es el primer cuento que recuerdas?",
+   "respuestas": [
+    "El patito feo",
+    "Caperucita Roja",
+    "No me acuerdo de ninguno",
+    "¿Qué pasó cuando visitaste a Dickens?"
+   ],
+   "cuentos": []
+  },
+  "creditos": [
+   {
+    "texto": "Imagen creada con IA a partir de la estatua de Andersen en Copenhague"
+   }
+  ],
+  "idiomas": {
+   "en": {
+    "monologo": {
+     "texto": "Oh, hello! Forgive me for not getting up: that's what being made of bronze does to you. I'll tell you something about myself, and do stop me whenever you like.\n\nI was a poor boy from Odense, clumsy and big-nosed, and I spent half my life feeling like an ugly duckling. Until I found out that telling stories was my way of flying.\n\nA story isn't complete until someone says it out loud.\n\nNow it's your turn. What's the first story you remember?",
+     "respuestas": [
+      "The Ugly Duckling",
+      "Little Red Riding Hood",
+      "I don't remember any",
+      "What happened when you visited Dickens?"
+     ]
+    },
+    "preguntas": [
+     {
+      "n": 1,
+      "q": "Is it true you were afraid of fire?",
+      "r": "Terribly. I always travelled with a rope in my suitcase, to escape through the window if the hotel caught fire. That rope is still kept in my museum in Odense."
+     },
+     {
+      "n": 2,
+      "q": "How did you come up with the naked emperor?",
+      "r": "I changed the ending when the text was already at the printer's. I added a child who shouts that the emperor has nothing on. In the story, nobody else dared to say it."
+     },
+     {
+      "n": 3,
+      "q": "What happened when you visited Dickens?",
+      "r": "I went to his house for a fortnight at most and stayed five weeks. Afterwards he put up a note saying those weeks had felt like ages to his family. He never wrote to me again."
+     }
+    ],
+    "creditos": [
+     {
+      "texto": "Image created with AI from the statue of Andersen in Copenhagen"
+     }
+    ],
+    "frase": "Forgive me for not getting up.",
+    "boton": "Talk"
+   }
+  }
+ },
+ {
   "id": "maman",
   "corto": "Maman",
   "nombre": "Maman",
