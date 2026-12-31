@@ -196,13 +196,14 @@ const paleta=e=>e.color==='propio'&&e.propio?crea(e.propio):FONDOS[e.color]||FON
 /* ---------- Póster: una función que convierte los ajustes en capas ---------- */
 const regla=document.createElement('canvas').getContext('2d');
 const ancho=t=>{regla.font='400 100px "Instrument Serif"';return regla.measureText(t).width/100-.03*t.length};
-const RUIDO=(f,o,a)=>`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='${o}' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 T 0 0 0 0 T 0 0 0 0 T ${a}'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")`;
+// Va dentro de style="…": las comillas dobles, escapadas
+const RUIDO=(f,o,a,c,w=240)=>`url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${w}' height='240'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='${o}' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 ${c} 0 0 0 0 ${c} 0 0 0 0 ${c} ${a}'/%3E%3C/filter%3E%3Crect width='${w}' height='240' filter='url(%23n)'/%3E%3C/svg%3E&quot;)`;
 function textura(e,p){
  const t=e.fuerza/100,cl=hsl(p.fg)[2]>.5;
  if(e.textura==='nada')return'';
  let f,o=t;
- if(e.textura==='grano')f=`background:${RUIDO('.85',2,'1.6 0 0 0 -.62').replaceAll('T',cl?1:0)}`,o=t*.7;
- if(e.textura==='papel')f=`background:${RUIDO('.012 .19',4,'2.4 0 0 0 -.95').replaceAll('T',cl?1:0)}`,o=t*.6;
+ if(e.textura==='grano')f=`background:${RUIDO('.85',2,'1.6 0 0 0 -.62',cl?1:0)}`,o=t*(cl?.7:.45);
+ if(e.textura==='papel')f=`background:${RUIDO('.012 .19',4,'2.4 0 0 0 -.95',cl?1:0,520)}`,o=t*(cl?.4:.2);
  if(e.textura==='trama')f=`background:radial-gradient(circle,${p.fg} 1.3px,transparent 1.7px) 0 0/7px 7px;-webkit-mask:linear-gradient(#0003,#000 75%);mask:linear-gradient(#0003,#000 75%)`,o=t*.5;
  if(e.textura==='rayas')f=`background:repeating-linear-gradient(0deg,${p.fg} 0 1px,transparent 1px 5px)`,o=t*.35;
  return`<div style="position:absolute;inset:0;${f};opacity:${o.toFixed(2)}"></div>`;
