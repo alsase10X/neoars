@@ -2,7 +2,7 @@
 
 [alsase10x.github.io/neoars/urbano-pruebas/creador/](https://alsase10x.github.io/neoars/urbano-pruebas/creador/)
 
-Una herramienta para diseñar la pantalla de inicio de cualquier estatua, por capas: color, textura, ondas, nombre, estatua y botones. Dos modelos con los mismos datos, Póster y Llamada. La charla que enseña es una muestra, sin voz ni IA; su letra se elige entre Instrument Sans (por defecto) e Instrument Serif (campo `letra`).
+Una herramienta para diseñar la pantalla de inicio de cualquier estatua, por capas: color, textura, ondas, nombre, estatua y botones. Dos modelos con los mismos datos, Póster y Llamada. La charla que enseña es una muestra, sin voz ni IA; la letra se elige por separado para la conversación (`letra`) y para las sugerencias (`letra2`), entre Instrument Serif e Instrument Sans.
 
 ## Guardar
 
