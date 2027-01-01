@@ -161,6 +161,7 @@ dialog a{display:flex;align-items:center;justify-content:center;text-decoration:
 </div>
 <dialog id="caja" aria-labelledby="t-caja"><div>
  <div class="cab"><h2 id="t-caja">Guardar el diseño</h2><button type="button" id="cerrar">Cerrar</button></div>
+ <p id="sin3d" hidden>El 3D que has subido es solo de prueba y no va incluido. En su lugar se verá la foto. Para publicarlo, pásale el archivo a Claude.</p>
  <div><label for="fichero">Nombre del diseño</label><input type="text" id="fichero" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
  <form id="subir" autocomplete="on"><input type="text" name="username" value="panel" autocomplete="username" hidden>
   <div id="pideClave" hidden><label for="clave">Contraseña del panel</label><input type="password" id="clave" autocomplete="current-password"><p>La misma de tus otros paneles. Se recuerda en este navegador.</p></div>
@@ -243,8 +244,8 @@ function textura(e,p){
  if(e.textura==='rayas')f=`background:repeating-linear-gradient(0deg,${p.fg} 0 1px,transparent 1px 5px)`,o=t*.35;
  return`<div style="position:absolute;inset:0;${f};opacity:${o.toFixed(2)}"></div>`;
 }
-function poster(e,src,sitio=''){
- const p=paleta(e),con=e.modo!=='nada'&&e.img,entera=!!con&&e.charla!=='sello',tres=entera&&e.charla==='3d'&&TRES[e.img.src],claro=hsl(p.fg)[2]>.5;
+function poster(e,src,sitio='',prueba=null){
+ const p=paleta(e),con=e.modo!=='nada'&&e.img,entera=!!con&&e.charla!=='sello',tres=entera&&e.charla==='3d'&&(prueba||TRES[e.img.src]),claro=hsl(p.fg)[2]>.5;
  const nom=(e.nombre||' ').trim()||' ',dos=nom.includes(' ')&&ancho(nom)>4.3;
  let lin=[nom];if(dos){const w=nom.split(' ');let mejor=1e9;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(ancho(a),ancho(b));if(m<mejor)mejor=m,lin=[a,b]}}
  const k=Math.max(...lin.map(ancho),.5),z=e.modelo==='retrato'?`min(${dos?72:88}px,calc(84cqw/${k.toFixed(3)}))`:dos?`min(112px,calc(88cqw/${k.toFixed(3)}))`:`min(148px,calc(91cqw/${k.toFixed(3)}))`;
@@ -281,10 +282,10 @@ function poster(e,src,sitio=''){
   {s:`background:linear-gradient(to top,${p.deep}${a2(oscuro)} 118px,${p.deep}${a2(oscuro*.82)} 180px,${p.deep}00 ${ret?250:330}px)`,h:`<div class="arriba" style="color:${p.fg}"><span>${esc(e.lugar)}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></div><div class="abajo">${(con||ret)&&e.frase?`<p style="color:${p.fg}">${esc(e.frase)}</p>`:''}${boton(e.b1,e.u1,`background:${p.btn};color:${p.bfg}`,e.forma==='globo')}${e.botones>1?boton(e.b2,e.u2,`background:${p.deep}66;color:${p.fg};border:1px solid ${p.line}`):''}<small style="color:${p.sub}">${FIJO[e.idioma].ia}</small></div>`}
  ];
  const i=d=>`<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,T=FIJO[e.idioma],caja=`background:${p.deep}b0;color:${p.fg};box-shadow:inset 0 0 0 1px ${p.line}55`;
- const L=LETRAS[e.letra],charla={c:'charla',s:`--l-dice:${L[0]};--l-tuya:${L[1]};--l-boton:${LETRAS[e.letra2][1]};--l-cima:${L[2]};color:${p.fg};background:${entera?`linear-gradient(${p.deep}00 calc(var(--zona) - 6cqh),${p.deep}c0 calc(var(--zona) + 7cqh),${p.deep} calc(var(--zona) + 24cqh))`:`linear-gradient(${p.deep}99,${p.deep}cc 60%,${p.deep}f2)`}`,h:`<div class="cima"><button type="button" data-ch="atras" aria-label="${T.atras}">${i('<path d="M19 12H5M11 6l-6 6 6 6"/>')}</button><span>${esc((e.previo+' '+nom).trim())}</span><i>${i('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4"/>')}</i></div>${entera?`<button type="button" class="hueco" data-ch="pausa" aria-label="${T.pausa}"${tres?` data-glb="${sitio+tres.glb}" data-tono="${e.duo==='natural'?'':'si'}"`:''}></button>`:''}
+ const L=LETRAS[e.letra],charla={c:'charla',s:`--l-dice:${L[0]};--l-tuya:${L[1]};--l-boton:${LETRAS[e.letra2][1]};--l-cima:${L[2]};color:${p.fg};background:${entera?`linear-gradient(${p.deep}00 calc(var(--zona) - 6cqh),${p.deep}c0 calc(var(--zona) + 7cqh),${p.deep} calc(var(--zona) + 24cqh))`:`linear-gradient(${p.deep}99,${p.deep}cc 60%,${p.deep}f2)`}`,h:`<div class="cima"><button type="button" data-ch="atras" aria-label="${T.atras}">${i('<path d="M19 12H5M11 6l-6 6 6 6"/>')}</button><span>${esc((e.previo+' '+nom).trim())}</span><i>${i('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4"/>')}</i></div>${entera?`<button type="button" class="hueco" data-ch="pausa" aria-label="${T.pausa}"${tres?` data-glb="${prueba?tres.glb:sitio+tres.glb}" data-tono="${e.duo==='natural'?'':'si'}"`:''}></button>`:''}
 <div class="dice" tabindex="0"><p class="tuya" hidden></p><p class="voz-texto" data-dice="${esc(e.dice||e.frase)}"></p><div class="sugiere${entera&&e.fila==='desliza'?' desliza':''}" hidden>${[e.p1,e.p2,e.p3].filter(Boolean).map(q=>`<button type="button" data-ch="pregunta"${entera?' class="pildora"':''} style="${caja}">${esc(q)}</button>`).join('')}</div></div>
 ${entera?'':`<button type="button" class="sello" data-ch="pausa" aria-label="${T.pausa}"><span class="disco" style="border:3px solid ${p.fg};background:radial-gradient(circle at 50% 40%,${p.halo},${p.base})">${disco}</span></button>`}<small class="estado" style="color:${p.sub}" data-pausa="${T.pausa}" data-sigue="${T.sigue}" data-fin="${T.fin}">${T.pausa}</small>
-<div class="mandos"><button type="button" data-ch="nota" aria-label="${T.tecla}" style="${caja}">${i('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>')}</button><button type="button" data-ch="nota" aria-label="${T.micro}" style="background:${p.btn};color:${p.bfg}">${i('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button><button type="button" data-ch="sonido" aria-pressed="false" aria-label="${T.voz}" style="${caja}">${i('<path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}</button></div><small style="color:${p.sub}" data-nota="${T.nota}">${T.muestra}${tres?'<br>'+tres.credito[e.idioma]:''}</small>`};
+<div class="mandos"><button type="button" data-ch="nota" aria-label="${T.tecla}" style="${caja}">${i('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>')}</button><button type="button" data-ch="nota" aria-label="${T.micro}" style="background:${p.btn};color:${p.bfg}">${i('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button><button type="button" data-ch="sonido" aria-pressed="false" aria-label="${T.voz}" style="${caja}">${i('<path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}</button></div><small style="color:${p.sub}" data-nota="${T.nota}">${T.muestra}${tres&&tres.credito?'<br>'+tres.credito[e.idioma]:''}</small>`};
  // Orden de atrás adelante: la textura y el nombre pueden pasar por encima de la estatua
  const orden=[0,1,2,3,4,5];
  if(e.delante==='si')orden.splice(3,2,4,3);
@@ -310,28 +311,34 @@ function mueveOndas(raiz){
 }
 
 // La estatua en 3D: se descarga al abrir la charla, no antes. Mientras llega, o si falla, se queda la foto
-async function monta3D(pila){
- const h=pila.querySelector('.hueco[data-glb]');if(!h)return;const url=h.dataset.glb,G=window.estatuas3D??={};
- G[url]??=(async()=>{
+function carga3D(url){
+ const G=window.estatuas3D??={};
+ return G[url]??=(async()=>{
   const[T,{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]);
   const m=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene,c=document.createElement('canvas'),R=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true});
   R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.6;
-  const E=new T.Scene(),K=new T.PerspectiveCamera(26,1,.1,50),eje=new T.Group();E.add(eje,new T.HemisphereLight(0xdfe9ff,0x3a3328,1.6));
+  const E=new T.Scene(),K=new T.PerspectiveCamera(26,1,.1,300),eje=new T.Group();E.add(eje,new T.HemisphereLight(0xdfe9ff,0x3a3328,1.6));
   for(const[col,f,x,y,z]of[[0xfff1dc,2.6,2,3,4],[0x9fd0c0,1.8,-3,2,-3]]){const l=new T.DirectionalLight(col,f);l.position.set(x,y,z);E.add(l)}
-  const caja=()=>new T.Box3().setFromObject(m);m.scale.multiplyScalar(2.6/caja().getSize(new T.Vector3()).y);m.updateMatrixWorld(true);m.position.sub(caja().getCenter(new T.Vector3()));eje.add(m);
+  const caja=()=>new T.Box3().setFromObject(m),alto=caja().getSize(new T.Vector3()).y;if(!(alto>0&&alto<1/0))throw Error('vacío');m.scale.multiplyScalar(2.6/alto);m.updateMatrixWorld(true);m.position.sub(caja().getCenter(new T.Vector3()));eje.add(m);
   const ancho=caja().getSize(new T.Vector3()).x,quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
   let giro=0,toma=null,movido=false,t0=0,vivo=false,W=0,H=0;
   c.onpointerdown=v=>{toma={x:v.clientX,g:giro};movido=false;c.setPointerCapture(v.pointerId)};
   c.onpointermove=v=>{if(!toma)return;const d=v.clientX-toma.x;if(Math.abs(d)>6)movido=true;if(movido)giro=toma.g+d*.012};
   c.onpointerup=c.onpointercancel=()=>toma=null;c.onclick=v=>{if(movido)v.stopPropagation()};
+  const mide=(w,h)=>{W=w;H=h;R.setSize(W,H,false);K.aspect=W/H;const tg=2*Math.tan(K.fov*Math.PI/360);K.position.set(0,.1,Math.max(2.75/tg,ancho*1.15/(tg*K.aspect))+.6);K.lookAt(0,0,0);K.updateProjectionMatrix()};
   const paso=t=>{
    const p=c.parentNode;vivo=c.isConnected&&!!c.closest('.hablando');if(!vivo)return;requestAnimationFrame(paso);if(t-t0<33)return;t0=t;
-   if(p.clientWidth!==W||p.clientHeight!==H){W=p.clientWidth;H=p.clientHeight;if(!H)return;R.setSize(W,H,false);K.aspect=W/H;const tg=2*Math.tan(K.fov*Math.PI/360);K.position.set(0,.1,Math.max(2.75/tg,ancho*1.15/(tg*K.aspect))+.6);K.lookAt(0,0,0);K.updateProjectionMatrix()}
+   if(p.clientWidth!==W||p.clientHeight!==H){if(!p.clientHeight)return;mide(p.clientWidth,p.clientHeight)}
    eje.rotation.y=giro+(quieto||toma?0:Math.sin(t/2600)*.3);R.render(E,K);
   };
-  return{c,anda:()=>{if(!vivo){vivo=true;requestAnimationFrame(paso)}}};
- })();
- try{const x=await G[url];if(!h.isConnected||!pila.classList.contains('hablando'))return;h.append(x.c);x.c.style.filter=h.dataset.tono?'url(#duotono)':'';x.anda();pila.classList.add('con3d')}catch{delete G[url]}
+  return{c,anda:()=>{if(!vivo){vivo=true;requestAnimationFrame(paso)}},
+   foto:()=>{const d=R.getPixelRatio();R.setPixelRatio(1);mide(900,1200);eje.rotation.y=giro;R.render(E,K);const f=new Promise(ok=>c.toBlob(ok));R.setPixelRatio(d);W=0;return f},
+   quita:()=>{c.remove();R.dispose();R.forceContextLoss();delete G[url]}};
+ })().catch(x=>{delete G[url];throw x});
+}
+async function monta3D(pila){
+ const h=pila.querySelector('.hueco[data-glb]');if(!h)return;
+ try{const x=await carga3D(h.dataset.glb);if(!h.isConnected||!pila.classList.contains('hablando'))return;h.append(x.c);x.c.style.filter=h.dataset.tono?'url(#duotono)':'';x.anda();pila.classList.add('con3d')}catch{}
 }
 
 // Charla de muestra: resalta lo que se va diciendo y al acabar enseña las preguntas. Viaja también en la pantalla guardada
@@ -368,7 +375,7 @@ function mueveCharla(pila){
 
 /* ---------- Estado ---------- */
 const parte=x=>({...COMUN,...structuredClone(x)});
-let e=parte(EJEMPLOS[1]),capa='Color',abierta=false,hist=[],marca='',cuando=0;
+let modelo3d=null,e=parte(EJEMPLOS[1]),capa='Color',abierta=false,hist=[],marca='',cuando=0;
 const completa=g=>{const x=EJEMPLOS.find(x=>x.id===g.id);// Los diseños de antes de los dos selectores se quedan con la letra que tenían
  const l=g.letra||'sans';let d={...COMUN,letra:l,letra2:l,...(x&&!('dice'in g)?{dice:x.dice,p1:x.p1,p2:x.p2,p3:x.p3}:{}),...g,v:2};
  // Y los de antes del 1 de enero de 2027: cursiva en la charla con la estatua, y fuera las preguntas del ejemplo del que partieron
@@ -389,7 +396,7 @@ const enCharla=()=>pila.classList.contains('hablando');
 const clase=i=>'c-'+CAPAS[i].toLowerCase();
 const fuente=x=>x.duo==='natural'&&x.img.natural||x.img.src;
 function pinta(){
- const r=poster(e,fuente);pila.style.cssText=r.vars;for(const k of['habla','entera','redonda'])pila.classList.toggle(k,r.clase.includes(k));escena.style.background=r.p.deep;
+ const r=poster(e,fuente,'',modelo3d);pila.style.cssText=r.vars;for(const k of['habla','entera','redonda'])pila.classList.toggle(k,r.clase.includes(k));escena.style.background=r.p.deep;
  r.capas.forEach((c,i)=>{const n=nodos[i],o=r.orden.indexOf(i);n.className='capa '+clase(i)+' '+(c.c||'')+(CAPAS[i]===capa?' activa':'');n.style.cssText=(c.s||'')+`;z-index:${o};--i:${o}`;if(previo[i]!==c.h)n.innerHTML=previo[i]=c.h});
  nCharla.style.cssText=r.charla.s;
  if(charlaHtml!==r.charla.h){const seguia=enCharla();nCharla.innerHTML=charlaHtml=r.charla.h;if(seguia){charla.cierra();charla.abre()}}
@@ -405,7 +412,7 @@ function encaja(){const m=$('mesa'),s=Math.min((m.clientHeight-20)/750,(m.client
 /* ---------- Panel ---------- */
 const charla=mueveCharla(pila);
 const area=(k,t)=>`<div><label for="c-${k}">${t}</label><textarea id="c-${k}" data-k="${k}" rows="4">${esc(e[k])}</textarea></div>`;
-const seg=(k,t,ops)=>`<fieldset><legend>${t}</legend><div class="fila">${ops.map(([v,n])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(e[k])===String(v)}">${n}</button>`).join('')}</div></fieldset>`;
+const seg=(k,t,ops,val=e[k])=>`<fieldset><legend>${t}</legend><div class="fila">${ops.map(([v,n])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(val)===String(v)}">${n}</button>`).join('')}</div></fieldset>`;
 const barra=(k,t,a,b)=>`<div><label for="c-${k}">${t}</label><input type="range" id="c-${k}" data-k="${k}" min="${a}" max="${b}" value="${e[k]}"></div>`;
 const texto=(k,t,tipo='text',ph='')=>`<div><label for="c-${k}">${t}</label><input type="${tipo}" id="c-${k}" data-k="${k}" value="${esc(e[k])}" placeholder="${ph}" autocomplete="off"></div>`;
 const tintas=(k,extra)=>`<div class="fila">${extra}${Object.entries(FONDOS).map(([i,f])=>`<button type="button" class="tinta" data-k="${k}" data-v="${i}" aria-label="${f.n}" title="${f.n}" aria-pressed="${e[k]===i}" style="background:${k==='duo'?`linear-gradient(135deg,${f.duo.map((c,j)=>`${c} ${j*25}% ${j*25+25}%`).join(',')})`:`radial-gradient(circle at 50% 35%,${f.halo},${f.base} 55%,${f.deep})`}"></button>`).join('')}</div>`;
@@ -416,7 +423,8 @@ const PANEL={
  Ondas:()=>seg('ondas','Movimiento',[['nada','Ninguno'],['aros','Aros'],['ondas','Ondas']])+seg('ritmo','Ritmo',[['calma','En calma'],['voz','Como si hablara']]),
  Nombre:()=>texto('nombre','Nombre grande')+texto('previo','Principio del nombre, en pequeño','text','Ramón y')+texto('habla','Invitación','text','Habla con')+texto('lugar','Lugar')+seg('idioma','Idioma',Object.entries(FIJO).map(([k,v])=>[k,v.n]))+(e.modelo==='retrato'?'':seg('delante','Posición',[['no','Detrás de la estatua'],['si','Delante']])),
  Estatua:()=>seg('modo','Imagen',e.modelo==='retrato'?[[e.modo==='nada'?'recorte':e.modo,'Con imagen'],['nada','Sin imagen']]:[['recorte','Recortada'],['circulo','En círculo'],['nada','Sin imagen']])+(e.modo==='nada'?(e.modelo==='retrato'?'<p>El círculo se queda con luz y color.</p>':'<p>La frase ocupa el lugar de la estatua.</p>'):`<fieldset><legend>Tono</legend>${tintas('duo',`<button type="button" data-k="duo" data-v="fondo" aria-pressed="${e.duo==='fondo'}">Como el fondo</button><button type="button" data-k="duo" data-v="natural" aria-pressed="${e.duo==='natural'}">Natural</button>`)}</fieldset>`+barra('claro','Luz de la estatua',-60,60)+barra('zoom','Tamaño',50,220)+'<p>Arrastra la estatua en el póster para moverla.</p>')+'<div><label for="c-sube">Subir otra imagen (PNG o WebP con el fondo transparente)</label><input type="file" id="c-sube" accept="image/*"></div>'+(e.dx||e.dy||e.zoom!=100?'<button type="button" id="centra">Volver a colocarla sola</button>':''),
- Charla:()=>(e.modo==='nada'||!e.img?'':seg('charla','Imagen',[['sello','Sello redondo'],['estatua','Estatua con ondas'],...(TRES[e.img.src]?[['3d','Estatua 3D']]:[])])+(e.charla==='3d'&&TRES[e.img.src]?'<p>Se gira con el dedo. Se descarga al pulsar «Hablar», y mientras llega se ve la foto.</p>':''))+seg('letra','Letra de la conversación',[['serif','Instrument Serif'],['sans','Instrument Sans']])+seg('letra2','Letra de las sugerencias',[['cursiva','Serif cursiva'],['serif','Instrument Serif'],['sans','Instrument Sans']])+(e.charla==='sello'||e.modo==='nada'||!e.img?'':seg('fila','Preguntas sugeridas',[['junta','Integradas'],['desliza','Deslizantes']]))+area('dice','Lo primero que dice')+texto('p1','Pregunta sugerida 1')+texto('p2','Pregunta sugerida 2')+texto('p3','Pregunta sugerida 3')+'<p>Es una muestra sin voz ni IA conectada. El color, la textura y la imagen son los de la pantalla de inicio.</p>',
+ Charla:()=>{const con=e.modo!=='nada'&&e.img,hay=con&&(modelo3d||TRES[e.img.src]);return(con?seg('charla','Imagen',[['sello','Sello redondo'],['estatua','Estatua con ondas'],...(hay?[['3d','Estatua 3D']]:[])],e.charla==='3d'&&!hay?'estatua':e.charla):'')+(hay&&e.charla==='3d'&&!modelo3d?'<p>Se gira con el dedo. Se descarga al pulsar «Hablar», y mientras llega se ve la foto.</p>':'')
+  +`<div><label for="c-sube3d">Subir 3D para probarlo (archivo GLB)</label><input type="file" id="c-sube3d"></div>`+(modelo3d?`<p>Probando «${esc(modelo3d.nombre)}» (${modelo3d.mb} MB). Solo se ve aquí: no se guarda ni sale en la página descargada. Para publicarlo, pásale el archivo a Claude.</p><div class="fila"><button type="button" id="foto3d">Usarlo también en la portada</button><button type="button" id="quita3d">Quitar este 3D</button></div>`:'<p>Se queda en tu navegador y no se guarda.</p>')+seg('letra','Letra de la conversación',[['serif','Instrument Serif'],['sans','Instrument Sans']])+seg('letra2','Letra de las sugerencias',[['cursiva','Serif cursiva'],['serif','Instrument Serif'],['sans','Instrument Sans']])+(e.charla==='sello'||e.modo==='nada'||!e.img?'':seg('fila','Preguntas sugeridas',[['junta','Integradas'],['desliza','Deslizantes']]))+area('dice','Lo primero que dice')+texto('p1','Pregunta sugerida 1')+texto('p2','Pregunta sugerida 2')+texto('p3','Pregunta sugerida 3')+'<p>Es una muestra sin voz ni IA conectada. El color, la textura y la imagen son los de la pantalla de inicio.</p>'},
  Botones:()=>seg('botones','Cuántos',[[1,'Uno'],[2,'Dos']])+seg('forma','Forma del principal',[['normal','Redondeado'],['globo','Bocadillo de la placa']])+texto('b1','Botón principal')+texto('u1','Enlace del principal, si lo tienes','url','https://')+(+e.botones>1?texto('b2','Segundo botón')+texto('u2','Enlace del segundo','url','https://'):'')+texto('frase','Frase de la estatua')+'<p>El aviso «Recreación con IA» sale siempre.</p>'
 };
 function pintaPanel(){
@@ -426,6 +434,8 @@ function pintaPanel(){
 }
 const NUM=['fuerza','sombra','claro','zoom','botones'];
 $('panel').addEventListener('click',v=>{
+ if(v.target.id==='foto3d')return portada3D();
+ if(v.target.id==='quita3d'){olvida3D();return cambia({charla:'estatua'})}
  if(v.target.id==='centra')return cambia({dx:0,dy:0,zoom:100});
  const b=v.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;let x=b.dataset.v;
  if(k==='encima')x=x==='true';if(NUM.includes(k))x=+x;
@@ -440,7 +450,7 @@ $('panel').addEventListener('input',v=>{
  if(t.dataset.c){const c=t.dataset.c,q=e.color==='propio'?{...e.propio}:{main:paleta(e).base};if(c==='main'){delete q.halo;delete q.otro}q[c]=t.value;cambia({color:'propio',propio:q},'color',false);return}
  if(k)cambia({[k]:NUM.includes(k)?+t.value:t.value},k,false);
 });
-$('panel').addEventListener('change',v=>{if(v.target.id==='c-sube'&&v.target.files[0])sube(v.target.files[0]);else if(!/^text|url/.test(v.target.type))pintaPanel()});
+$('panel').addEventListener('change',v=>{if(v.target.id==='c-sube'&&v.target.files[0])sube(v.target.files[0]);else if(v.target.id==='c-sube3d'){if(v.target.files[0])sube3D(v.target.files[0])}else if(!/^text|url/.test(v.target.type))pintaPanel()});
 $('capas').onclick=v=>{const b=v.target.closest('button');if(!b)return;capa=b.dataset.capa;if(['Ondas','Nombre','Botones'].includes(capa))charla.cierra();$('panel').scrollTop=0;pintaPanel();pinta();$('capas').querySelector('[aria-selected=true]').focus({preventScroll:true})};
 const aCharla=si=>{if(si){abierta=false;charla.abre();capa='Charla'}else{charla.cierra();if(capa==='Charla')capa='Color'}$('panel').scrollTop=0;pintaPanel();pinta()};
 $('verCharla').onclick=()=>aCharla(!enCharla());
@@ -477,6 +487,23 @@ async function sube(f){
  }catch{avisa('No se ha podido abrir esa imagen.')}
 }
 
+/* ---------- Probar un 3D propio: se ve al momento, pero ni se guarda ni se publica ---------- */
+function olvida3D(){if(!modelo3d)return;const u=modelo3d.glb;modelo3d=null;window.estatuas3D?.[u]?.then(x=>x.quita()).catch(()=>{});URL.revokeObjectURL(u)}
+// El 3D, visto desde donde se haya dejado girado, pasa a ser la imagen de la portada
+async function portada3D(){if(modelo3d)await sube(await(await carga3D(modelo3d.glb)).foto())}
+async function sube3D(f){
+ const mal=t=>{avisa(t);pintaPanel()},mb=f.size/1048576;
+ if(mb>150)return mal(`Pesa ${Math.round(mb)} MB, demasiado para probarlo aquí. Pásaselo a Claude para aligerarlo.`);
+ try{
+  const b=await f.slice(0,20).arrayBuffer(),d=new DataView(b);if(b.byteLength<20||d.getUint32(0,true)!==0x46546C67)return mal('Ese archivo no es un GLB. Si tienes un OBJ, FBX o GLTF, expórtalo como GLB.');
+  const pide=JSON.parse(await f.slice(20,20+d.getUint32(12,true)).text()).extensionsRequired||[];if(pide.some(x=>/draco|basisu/i.test(x)))return mal('Ese GLB lleva una compresión que aquí no se abre. Pásaselo a Claude para convertirlo.');
+ }catch{return mal('No se ha podido leer ese archivo.')}
+ avisa('Abriendo el 3D…');const nuevo={glb:URL.createObjectURL(f),nombre:f.name,mb:mb<1?mb.toFixed(1).replace('.',','):Math.round(mb)};
+ try{await carga3D(nuevo.glb)}catch{URL.revokeObjectURL(nuevo.glb);return mal('No se ha podido abrir ese 3D.')}
+ olvida3D();modelo3d=nuevo;if(!e.img||e.modo==='nada')await portada3D();
+ cambia({charla:'3d',...(e.charla==='sello'?{letra2:'cursiva'}:{})});aCharla(true);avisa('Ya está. Gíralo con el dedo.');
+}
+
 /* ---------- Mover la estatua con el dedo ---------- */
 let toma=null;
 $('mesa').addEventListener('pointerdown',v=>{if(abierta||enCharla()||e.modo==='nada'||v.target.closest('button,a,.lado'))return;toma={x:v.clientX,y:v.clientY,dx:e.dx,dy:e.dy,n:0};$('mesa').setPointerCapture(v.pointerId)});
@@ -497,7 +524,7 @@ async function pagina(sitio='https://alsase10x.github.io/neoars/urbano-pruebas/c
 ${r.orden.map(i=>`<!-- ${CAPAS[i]} -->\n<div class="capa ${clase(i)} ${r.capas[i].c||''}" style="${r.capas[i].s||''}">${r.capas[i].h}</div>`).join('\n')}
 <!-- Charla -->
 <div class="capa charla" style="${r.charla.s}">${r.charla.h}</div>
-</div></main><script>${mueveOndas}\nmueveOndas(document)\n${monta3D}\n${mueveCharla}\nmueveCharla(document.querySelector('.pila'))<\/script></body></html>`;
+</div></main><script>${mueveOndas}\nmueveOndas(document)\n${carga3D}\n${monta3D}\n${mueveCharla}\nmueveCharla(document.querySelector('.pila'))<\/script></body></html>`;
 }
 /* ---------- Diseños guardados: urbano-pruebas/piezas/pantalla-<nombre>.json ----------
    Los escribe el intermediario de Cloudflare, con la contraseña del panel, igual que los otros paneles: aquí no hay ninguna clave.
@@ -519,7 +546,7 @@ function limpia(x){
  if(d.fichero)r.fichero=llano(d.fichero);
  return r;
 }
-function abre(x,nombre){hist.push(JSON.stringify(e));e=limpia(x.diseno||x);if(nombre)e.fichero=llano(nombre);marca='';charla.cierra();if(capa==='Charla')capa='Color';pinta();pintaPanel();guardaLocal()}
+function abre(x,nombre){olvida3D();hist.push(JSON.stringify(e));e=limpia(x.diseno||x);if(nombre)e.fichero=llano(nombre);marca='';charla.cierra();if(capa==='Charla')capa='Color';pinta();pintaPanel();guardaLocal()}
 const baja=(n,tipo,dato)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dato],{type:tipo}));a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 let lista=[];
 const API=`https://api.github.com/repos/${REPO}/contents/${CARPETA}`;
@@ -536,7 +563,8 @@ function opciones(){
 const nombreFichero=()=>llano($('fichero').value);
 function pintaCaja(){const n=nombreFichero(),esta=lista.includes(n);$('movil').hidden=!esta;$('movil').href='?ver='+encodeURIComponent(n);$('enviar').textContent=esta?`Reemplazar «${n}» en GitHub`:'Guardar en GitHub'}
 const NOTA=$('cuenta').textContent;
-function abreCaja(){$('fichero').value=e.fichero||llano(e.nombre);$('cuenta').textContent=NOTA;$('pideClave').hidden=!!st.get('am.panel.clave');pintaCaja();$('caja').showModal();miraDisenos().then(pintaCaja)}
+const prueba3D=()=>modelo3d&&e.charla==='3d';
+function abreCaja(){$('sin3d').hidden=!prueba3D();$('fichero').value=e.fichero||llano(e.nombre);$('cuenta').textContent=NOTA;$('pideClave').hidden=!!st.get('am.panel.clave');pintaCaja();$('caja').showModal();miraDisenos().then(pintaCaja)}
 const paquete=()=>{const n=nombreFichero();$('fichero').value=e.fichero=n;guardaLocal();return[n,JSON.stringify({formato:'creador-pantallas',version:1,diseno:e},null,1)+'\n']};
 $('subir').onsubmit=async v=>{
  v.preventDefault();const di=t=>$('cuenta').textContent=t,c=st.get('am.panel.clave')||$('clave').value.trim();
@@ -555,8 +583,8 @@ $('guardar').onclick=abreCaja;
 $('cerrar').onclick=()=>$('caja').close();
 $('caja').onclick=v=>{if(v.target===$('caja'))$('caja').close()};
 $('fichero').oninput=pintaCaja;
-$('bajar').onclick=()=>{const[n,dato]=paquete();baja(n+'.json','application/json',dato);$('caja').close();avisa('Diseño descargado.')};
-$('html').onclick=async()=>{try{baja(`inicio-${nombreFichero()}.html`,'text/html',await pagina());$('caja').close();avisa('Página descargada.')}catch{$('caja').close();avisa('No se ha podido crear la página.')}};
+$('bajar').onclick=()=>{const[n,dato]=paquete();baja(n+'.json','application/json',dato);$('caja').close();avisa(prueba3D()?'Diseño descargado, sin el 3D de prueba.':'Diseño descargado.')};
+$('html').onclick=async()=>{try{baja(`inicio-${nombreFichero()}.html`,'text/html',await pagina());$('caja').close();avisa(prueba3D()?'Página descargada, sin el 3D de prueba.':'Página descargada.')}catch{$('caja').close();avisa('No se ha podido crear la página.')}};
 $('abrir').onchange=async v=>{const f=v.target.files[0];v.target.value='';if(!f)return;$('caja').close();try{abre(JSON.parse(await f.text()),f.name.replace(/( ?\(\d+\))?\.json$/i,''));avisa('Diseño abierto.')}catch{avisa('Ese archivo no es un diseño del creador.')}};
 $('separar').onclick=()=>{if(enCharla())aCharla(false);abierta=!abierta;pinta()};
 $('deshacer').onclick=()=>{if(!hist.length)return;e=JSON.parse(hist.pop());marca='';pinta();pintaPanel();guardaLocal()};
@@ -564,7 +592,7 @@ opciones();
 $('ejemplo').onchange=async v=>{const q=v.target.value;
  if(q==='abrir'){pinta();return abreCaja()}
  if(q.startsWith('d:')){try{abre(await leeDiseno(q.slice(2)),q.slice(2))}catch{pinta();avisa('No se ha podido abrir ese diseño.')}return}
- hist.push(JSON.stringify(e));{const m=e.modelo,l=e.idioma;e=parte(EJEMPLOS.find(x=>x.id===q));if(m!=='poster')Object.assign(e,{modelo:m},MODELOS[m]);if(l!=='es')ponIdioma(l),hist.pop()}marca='';pinta();pintaPanel();guardaLocal()};
+ olvida3D();hist.push(JSON.stringify(e));{const m=e.modelo,l=e.idioma;e=parte(EJEMPLOS.find(x=>x.id===q));if(m!=='poster')Object.assign(e,{modelo:m},MODELOS[m]);if(l!=='es')ponIdioma(l),hist.pop()}marca='';pinta();pintaPanel();guardaLocal()};
 
 /* ---------- Arranque ---------- */
 // ?ver=nombre enseña un diseño guardado a pantalla completa; ?diseno=nombre lo abre para editarlo

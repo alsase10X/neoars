@@ -36,3 +36,5 @@ Un archivo solo entra con los valores que el creador conoce: lo filtra `limpia()
 Cajal y Sarasate, que estaban en la primera versión, se quedaron fuera: sus fotos son del Ayuntamiento de Pamplona.
 
 Al subir una foto propia, los textos que venían del ejemplo se cambian por unos neutros (`NEUTRO`) y los escritos a mano se quedan. Una pregunta ya hecha no se vuelve a ofrecer en la misma charla.
+
+«Subir 3D», en Charla, abre un GLB propio para probarlo con el diseño (hasta 150 MB, sin Draco ni KTX2). Se queda en el navegador: no se guarda, ni sale en la página descargada, que lleva la foto. Si el diseño no tiene foto, la portada se hace con una vista del 3D. Para publicar un modelo hay que revisar su licencia, aligerarlo, ponerlo en `3d/` y añadir su línea en `TRES`.
