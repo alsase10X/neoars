@@ -299,13 +299,13 @@ function mueveOndas(raiz){
    // En la charla con la estatua, las ondas se agitan mientras habla y se calman al callar. Así se sabe de quién es la voz
    const q=c.closest('.pila')?.classList,en=q?.contains('entera')&&q.contains('hablando'),v=en?q.contains('suena'):c.dataset.ritmo==='voz';
    c.v=(c.v??+v)+(v-(c.v??+v))*Math.min(1,dt*4);c.f=quieto.matches?.3:(c.f||0)+dt*(.035+.125*c.v);c.k=(c.k||0)+dt*(.8+2.6*c.v);
-   const g=c.getContext('2d'),s=t/1000,V=c.v,fu=en?V:0;if(c.width!==1350)c.width=c.height=1350;
-   g.setTransform(1.5,0,0,1.5,0,0);g.clearRect(0,0,900,900);g.strokeStyle=c.dataset.color;g.lineWidth=1.2+.5*fu;
+   const g=c.getContext('2d'),s=t/1000,V=c.v;if(c.width!==1350)c.width=c.height=1350;
+   g.setTransform(1.5,0,0,1.5,0,0);g.clearRect(0,0,900,900);g.strokeStyle=c.dataset.color;g.lineWidth=1.2;
    const voz=.35+V*(.25+.4*Math.abs(Math.sin(s*5.1)*Math.sin(s*3.3+1)));
    // Con la estatua: cuatro aros finos y cercanos, que se desvanecen al alejarse
-   if(en&&c.dataset.tipo==='aros')for(let i=0;i<4;i++){const f=(i/4+c.f)%1;g.globalAlpha=Math.sin(Math.PI*f)*(.24+.2*V*voz);g.beginPath();g.arc(450,450,130+f*140+voz*V*3*Math.sin(s*7+i),0,7);g.stroke()}
+   if(en&&c.dataset.tipo==='aros')for(let i=0;i<4;i++){const f=(i/4+c.f)%1;g.globalAlpha=Math.sin(Math.PI*f)*(.2+.1*V*voz);g.beginPath();g.arc(450,450,125+f*110+voz*V*3*Math.sin(s*7+i),0,7);g.stroke()}
    else if(c.dataset.tipo==='aros')for(let i=0;i<9;i++){const f=(i/9+c.f)%1,r=120+f*300;g.globalAlpha=Math.sin(Math.PI*Math.min(1,f*1.02))*(.45+.2*V);g.beginPath();g.arc(450,450,r+voz*4*Math.sin(s*7+i),0,7);g.stroke()}
-   else for(let i=0;i<15;i++){const y=230+i*31,d=1-Math.abs(i-7)/8;g.globalAlpha=en?d*(i%3?V*.22*voz:.24+.2*V*voz):.12+.4*d;g.beginPath();for(let x=200;x<=700;x+=6){const q=y+Math.sin(x*.016+c.k+i*.55)*(7+34*voz)*d+Math.sin(x*.041-c.k*1.2)*10*voz*d;x===200?g.moveTo(x,q):g.lineTo(x,q)}g.stroke()}
+   else for(let i=0;i<15;i++){const y=230+i*31,d=1-Math.abs(i-7)/8;g.globalAlpha=en?d*(i%3?V*.14*voz:.22+.12*V*voz):.12+.4*d;g.beginPath();for(let x=200;x<=700;x+=6){const q=y+Math.sin(x*.016+c.k+i*.55)*(7+34*voz)*d+Math.sin(x*.041-c.k*1.2)*10*voz*d;x===200?g.moveTo(x,q):g.lineTo(x,q)}g.stroke()}
   }};requestAnimationFrame(paso);
 }
 
