@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Creador de rutas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.16.0/dist/maplibre-gl.css" integrity="sha384-mnM9NG1099tBMNxdDQNDKIxYcn/fmqQXFJvbT5l1MsrWvzfxBEffceBsw75/cW2R" crossorigin="anonymous">
+<link rel="stylesheet" href="ruta.css">
+<style>
+:root{--deep:#142D29;--fg:#F1FBF5;--sub:#C4DDD1;--line:#9CC4B3;--btn:#E8F7EE;--bfg:#142D29;--halo:#A3CDB9}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--fg);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;color-scheme:dark}
+[hidden]{display:none!important}
+#app{height:100svh;display:grid;grid-template:auto minmax(0,1fr) auto minmax(0,40svh)/minmax(0,1fr)}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px}
+header h1{font:400 26px/1 'Instrument Serif',serif;margin:0 auto 0 0;display:none}
+header select{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}
+#app button:not(.ruta *),select,textarea,input:not([type=range],[type=color],[type=checkbox]){min-height:44px;border:1px solid color-mix(in srgb,var(--fg) 34%,transparent);border-radius:12px;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:0 14px}
+option{color:#111;background:#fff}button{cursor:pointer}
+#app button[aria-pressed=true]:not(.ruta *),#app button[aria-selected=true],#app button.lleno:not(.ruta *),dialog .lleno{background:var(--btn);color:var(--bfg);border-color:var(--btn);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--halo);outline-offset:2px}
+#mesa{position:relative;overflow:hidden}
+#movil{position:absolute;left:50%;top:50%;width:390px;height:780px;margin:-390px 0 0 -195px;border-radius:28px;box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 26%,transparent)}
+#ver{position:absolute;left:12px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:2}#ver button{padding:0 11px;font-size:15px;background-color:var(--deep)}#ver button[aria-pressed=true]{background:var(--btn)}
+nav{display:flex;gap:4px;padding:8px 10px;overflow-x:auto;scrollbar-width:none}nav button{flex:1 0 auto;padding:0 7px!important;font-size:14px}
+#panel{overflow-y:auto;padding:6px 16px 28px;display:flex;flex-direction:column;gap:18px}
+#panel fieldset{border:0;margin:0;padding:0}
+#panel legend,#panel label,dialog label{padding:0;font-weight:500;font-size:15px;display:block;margin-bottom:7px}
+#panel p,dialog p{margin:0;color:var(--sub);font-size:14px;max-width:62ch}#panel a,dialog a{color:var(--fg)}
+#panel h2{font:400 27px/1 'Instrument Serif',serif;margin:6px 0 0}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+.tinta{width:48px;height:48px;min-height:0!important;padding:0!important;border-radius:50%!important;border:2px solid color-mix(in srgb,var(--fg) 40%,transparent)!important}
+.tinta[aria-pressed=true]{outline:3px solid var(--fg);outline-offset:3px}
+input.tinta{appearance:none;overflow:hidden;background:conic-gradient(#e66,#ea6,#ee6,#6c6,#6ce,#66e,#c6e,#e66);cursor:pointer}input.tinta::-webkit-color-swatch-wrapper{padding:0}input.tinta::-webkit-color-swatch{border:0;opacity:0}input.tinta.puesto::-webkit-color-swatch{opacity:1}
+textarea{padding:10px 14px!important;resize:vertical;line-height:1.4}textarea,input:not([type=range],[type=color],[type=checkbox]),select{width:100%}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--btn)}
+.si{display:flex!important;align-items:center;gap:12px;min-height:44px;margin:0!important;cursor:pointer}.si input{width:22px;height:22px;accent-color:var(--halo);flex:none;margin:0}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol li{display:flex;gap:6px}ol li button{flex:none;width:44px;padding:0!important}ol li .pon{flex:1;width:auto;text-align:left;padding:0 12px!important;display:flex;align-items:center;gap:10px;overflow:hidden;white-space:nowrap}
+.pon i{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px var(--fg)}.pon span{overflow:hidden;text-overflow:ellipsis}
+.busca{display:flex;gap:8px}.busca button{flex:none}
+#hallados{display:grid;gap:6px}#hallados button{text-align:left;padding:8px 14px!important;font-size:14px;line-height:1.35}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--fg);color:var(--deep);padding:12px 18px;border-radius:12px;font-weight:500;z-index:30}
+#app.sola{display:block}#app.sola>:not(#mesa){display:none}#app.sola #mesa{height:100%}#app.sola #movil{position:relative;left:0;top:0;margin:auto;width:100%;max-width:520px;height:100%;border-radius:0;box-shadow:none}.sola #ver{display:none}
+dialog{border:0;border-radius:20px;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--deep);color:var(--fg);box-shadow:0 0 0 1px var(--line)}
+dialog::backdrop{background:#000a}dialog h2{margin:0;font-size:19px}dialog .cab{display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog>div,#subir{display:grid;gap:14px}dialog button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;padding:0 14px}
+dialog .bt{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;border-radius:12px;border:1px solid var(--line);font-weight:500;font-size:15px}
+@media(max-width:859px){#movil{left:calc(50% + 52px)}#app.sola #movil{left:0}}
+@media(min-width:860px){
+ #app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 440px}
+ header{grid-column:1/-1;padding:14px 24px}header h1{display:block}header select{flex:0 1 260px}
+ #mesa{grid-row:2/4}#ver{left:24px;top:14px}nav{grid-column:2;padding:8px 24px}#panel{grid-column:2;padding:12px 24px 32px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Creador de rutas</h1>
+  <select id="lista" aria-label="Abrir una ruta"></select>
+  <button id="deshacer" aria-label="Deshacer" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h10a6 6 0 0 1 0 12h-3M8 5L4 9l4 4"/></svg></button>
+  <button id="guardar" class="lleno">Guardar</button>
+ </header>
+ <div id="mesa"><div id="movil"></div><div id="ver" role="group" aria-label="Qué pantalla ver"><button data-ver="mapa" aria-pressed="true">Mapa</button><button data-ver="adios" aria-pressed="false">Despedida</button></div></div>
+ <nav role="tablist" aria-label="Ajustes"></nav>
+ <section id="panel" role="tabpanel" aria-label="Ajustes"></section>
+</div>
+<dialog id="caja" aria-labelledby="t-caja"><div>
+ <div class="cab"><h2 id="t-caja">Guardar la ruta</h2><button type="button" id="cerrar">Cerrar</button></div>
+ <div><label for="fichero">Nombre de la ruta</label><input type="text" id="fichero" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+ <form id="subir" autocomplete="on"><input type="text" name="username" value="panel" autocomplete="username" hidden>
+  <div id="pideClave" hidden><label for="clave">Contraseña del panel</label><input type="password" id="clave" autocomplete="current-password"><p>La misma de tus otros paneles. Se recuerda en este navegador.</p></div>
+  <button class="lleno" id="enviar">Guardar en GitHub</button><p id="cuenta" role="status"></p></form>
+ <a class="bt" id="completa" target="_blank" rel="noopener" hidden>Ver a pantalla completa</a>
+ <button type="button" id="bajar">Descargar la ruta</button>
+ <div><label for="abrir">Abrir una ruta descargada</label><input type="file" id="abrir" accept=".json,application/json"></div>
+</div></dialog>
+<div id="aviso" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.16.0/dist/maplibre-gl.js" integrity="sha384-5uuCMpJARJvc0qchRj0Pde4DdOKngxlNuLm0fOVAnr3Pa7WpHN9/fnrwZVXomOGe" crossorigin="anonymous"></script>
+<script src="ruta.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=Ruta.esc,{FONDOS,TEXTURAS,VACIA}=Ruta;
+const st={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const llano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase().replace(/^-+|-+$/g,'').slice(0,60)||'ruta';
+const LLAVE='creador-rutas-1',IA='https://artmedium-ia.alberto-studio76.workers.dev';
+let d=Ruta.limpia(VACIA),sel='',tab='Ruta',vista='mapa',R=null,hist=[],marca='',cuando=0,fichero='',rutas=[],disenos=null,poniendo=false,hallados=[],camino='';
+let av;const avisa=t=>{const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(av);av=setTimeout(()=>a.hidden=true,5000)};
+const guardaLocal=()=>st.set(LLAVE,JSON.stringify({d,fichero}));
+const una=id=>d.paradas.find(x=>x.id===id);
+
+/* ---------- Cambios ---------- */
+function recuerda(c=''){const t=Date.now();if(!c||c!==marca||t-cuando>900){hist.push(JSON.stringify(d));if(hist.length>40)hist.shift()}marca=c;cuando=t}
+let cola=0;
+function pinta(enc=false){cancelAnimationFrame(cola);cola=requestAnimationFrame(()=>{R.pinta(d,enc);if(sel)R.elige(sel,false)});$('deshacer').disabled=!hist.length;guardaLocal();anda()}
+function cambia(f,c='',{panel=true,enc=false}={}){recuerda(c);f();if(panel)pintaPanel();pinta(enc)}
+// El camino a pie se pide una vez, cuando las paradas dejan de moverse, y se guarda con la ruta
+let espera=0,pidiendo='';
+function anda(){const c=Ruta.clave(d);if(d.paradas.length<2||d.pasos?.clave===c||pidiendo===c)return;clearTimeout(espera);camino='Calculando el camino a pie…';pintaCamino();
+ espera=setTimeout(async()=>{pidiendo=c;try{const p=await Ruta.camina(d);if(Ruta.clave(d)===p.clave){d.pasos=p;camino='';R.pinta(d);guardaLocal()}}catch{camino='No se ha podido calcular el camino a pie. Se volverá a intentar al mover una parada.'}pidiendo='';pintaCamino();if(Ruta.clave(d)!==c)anda()},1500)}
+const resumen=()=>{const p=d.pasos;if(camino)return camino;if(d.paradas.length<2)return'Con dos paradas ya se calcula el camino.';if(p?.clave!==Ruta.clave(d))return'';let m=0,t=0;for(let i=1;i<d.paradas.length;i++){m+=p.m[i-1][i]||0;t+=p.min[i-1][i]||0}return`En este orden: ${Ruta.metros(m)} y unos ${t} minutos andando.`};
+const pintaCamino=()=>{const e=$('camino');if(e)e.textContent=resumen()};
+
+/* ---------- Panel ---------- */
+const TABS=['Ruta','Paradas','Color','Mapa','Tarjetas','Recorrido'];
+// Cada control lleva su camino dentro de los datos: «mapa.color», o «@frase» para la parada elegida
+const de=r=>r[0]==='@'?[una(sel),r.slice(1)]:r.includes('.')?[d[r.split('.')[0]],r.split('.')[1]]:[d,r];
+const val=r=>{const[o,k]=de(r);return o?.[k]};
+const texto=(r,t,ph='',dis='')=>`<div><label for="c-${r}">${t}</label><input type="text" id="c-${r}" data-t="${r}" value="${esc(val(r))}" placeholder="${esc(ph)}" autocomplete="off" ${dis}></div>`;
+const area=(r,t,n=3,ph='')=>`<div><label for="c-${r}">${t}</label><textarea id="c-${r}" data-t="${r}" rows="${n}" placeholder="${esc(ph)}">${esc(val(r))}</textarea></div>`;
+const seg=(r,t,ops,nota='')=>`<fieldset><legend>${t}</legend><div class="fila">${ops.map(([v,n])=>`<button type="button" data-v="${v}" data-k="${r}" aria-pressed="${String(val(r))===String(v)}">${n}</button>`).join('')}</div>${nota?`<p style="margin-top:7px">${nota}</p>`:''}</fieldset>`;
+const barra=(r,t,a,b)=>`<div><label for="c-${r}">${t}</label><input type="range" id="c-${r}" data-n="${r}" min="${a}" max="${b}" value="${val(r)}"></div>`;
+const si=(r,t)=>`<label class="si"><input type="checkbox" data-c="${r}" ${val(r)?'checked':''}>${t}</label>`;
+const tintas=(r,t)=>{const v=val(r),pr=/^#/.test(v);return`<fieldset><legend>${t}</legend><div class="fila">${Object.entries(FONDOS).map(([i,f])=>`<button type="button" class="tinta" data-k="${r}" data-v="${i}" aria-label="${f.n}" title="${f.n}" aria-pressed="${v===i}" style="background:radial-gradient(circle at 50% 35%,${f.halo},${f.base} 55%,${f.deep})"></button>`).join('')}<input type="color" class="tinta${pr?' puesto':''}" data-n="${r}" aria-label="Color propio" title="Color propio" value="${pr?v:'#8a4b6b'}"></div></fieldset>`};
+const trama=(r,f)=>seg(r,'Textura',Object.entries(TEXTURAS))+(val(r)==='nada'?'':barra(f,'Fuerza de la textura',0,100));
+const quien=()=>d.paradas.length?`<div><label for="quien">Parada</label><select id="quien">${d.paradas.map((x,i)=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${i+1}. ${esc(x.nombre||'Sin nombre')}</option>`).join('')}</select></div>`:'';
+const PANEL={
+ Ruta:()=>texto('nombre','Nombre','Viena que suena')+texto('frase','Frase debajo del nombre','Cinco músicos a un paseo')
+  +area('proposito','Propósito de la ruta',3,'Que quien pase llegue hasta un barrio al que no suele ir.')+'<p>Qué quieres que le pase a quien la recorre. No se enseña al visitante: es para ti y para escribir las despedidas.</p>'
+  +area('sobre','Texto de los tres puntos',3)
+  +'<h2>Otra ruta</h2>'+texto('otra.nombre','Nombre de la otra ruta','Viena que piensa')+(d.otra.nombre?area('otra.texto','Qué se cuenta al tocarla',3):'<p>Si lo dejas vacío, el botón no sale en el mapa.</p>'),
+ Paradas:()=>{const x=una(sel),p=x?.pantalla;return`<ol>${d.paradas.map((y,i)=>`<li><button type="button" class="pon" data-sel="${esc(y.id)}" aria-pressed="${y.id===sel}"><i style="background:${Ruta.paleta({color:d.mapa.unico?d.mapa.color:y.color}).base}"></i><span>${i+1}. ${esc(y.nombre||'Sin nombre')}</span></button><button type="button" data-sube="${i}" aria-label="Subir ${esc(y.nombre)}" ${i?'':'disabled'}>↑</button><button type="button" data-baja="${i}" aria-label="Bajar ${esc(y.nombre)}" ${i<d.paradas.length-1?'':'disabled'}>↓</button></li>`).join('')}</ol><p id="camino" role="status">${esc(resumen())}</p>
+  <form class="busca" id="busca"><input type="search" id="q" aria-label="Buscar un sitio o una estatua" placeholder="Gayarre, Pamplona" autocomplete="off"><button>Buscar</button></form><div id="hallados">${hallados.map((h,i)=>`<button type="button" data-pon="${i}">${esc(h.display_name)}</button>`).join('')}</div>
+  <div class="fila"><button type="button" id="tocar" aria-pressed="${poniendo}">${poniendo?'Toca el mapa…':'Añadir tocando el mapa'}</button>${x?'<button type="button" id="quita">Quitar esta parada</button>':''}</div>
+  ${x?`<h2>${esc(x.nombre||'Parada')}</h2><p>Arrastra su disco en el mapa para colocarla bien.</p>
+  <div><label for="pantalla">Diseño del creador de pantallas</label><select id="pantalla"><option value="">Ninguno, lo escribo aquí</option>${[...new Set([...(disenos||[]),...(p?[p]:[])])].map(n=>`<option ${n===p?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+  ${p?`<p>El nombre, la frase, el color y la imagen vienen de <a href="../creador/?diseno=${encodeURIComponent(p)}" target="_blank" rel="noopener">su pantalla</a>. Se cambian allí, y «Hablar» la abre.</p>`:`<p>${disenos&&!disenos.length?'Aún no hay ninguno guardado. ':''}Si lo eliges, la parada toma de allí su nombre, su color y su imagen. <a href="../creador/" target="_blank" rel="noopener">Abrir el creador de pantallas</a>.</p>`
+   +texto('@nombre','Nombre')+texto('@lugar','Lugar','Stadtpark')+texto('@frase','Lo que dice en la tarjeta','Perdona, estaba apuntando una melodía.')
+   +`<div><label for="foto">Imagen recortada, sin fondo</label><input type="file" id="foto" accept="image/png,image/webp,image/jpeg"></div>`+(x.img?`${caras(x)}<div class="fila"><button type="button" id="sinfoto">Quitar la imagen</button></div>`:'<p>Mejor solo la figura, sin el pedestal: en un disco pequeño, un monumento entero no se reconoce.</p>')}`:''}`},
+ Color:()=>si('mapa.unico','Un solo color para toda la ruta')+(d.mapa.unico?tintas('mapa.color','Color de la ruta'):quien()+(una(sel)?una(sel).pantalla?'<p>El color y la textura de esta parada vienen de su pantalla.</p>':tintas('@color','Su color'):''))
+  +si('mapa.textunica','Una sola textura para toda la ruta')+(d.mapa.textunica?trama('mapa.textura','mapa.fuerza'):una(sel)&&!una(sel).pantalla?trama('@textura','@fuerza'):''),
+ Mapa:()=>(d.mapa.unico?'':seg('mapa.sigue','Color del mapa',[[true,'El de la tarjeta'],[false,'Siempre el mismo']])+(d.mapa.sigue?'':tintas('mapa.color','Color fijo')))
+  +barra('mapa.fuerte','Cuánto se ven las calles',0,100)+seg('mapa.calles','Calles',[['todas','Todas'],['medias','Sin las peatonales'],['pocas','Solo las grandes']])
+  +si('mapa.casas','Edificios')+si('mapa.nombres','Nombres de las calles, al acercar el mapa')
+  +(d.orden==='fijo'?seg('mapa.camino','Camino entre paradas',[['puntos','Puntos'],['linea','Línea'],['nada','No se ve']]):'')
+  +seg('mapa.encuadre','Encuadre',[['toda','Toda la ruta'],['sigue','Va a cada parada']])+barra('mapa.inclina','Inclinación',0,60),
+ Tarjetas:()=>seg('tarjeta.tiempo','Cuánto falta',[['ambos','Minutos y metros'],['min','Solo minutos'],['m','Solo metros'],['nada','Nada']],'Es el camino real a pie desde la parada anterior, no en línea recta.')
+  +si('tarjeta.figura','La figura en la tarjeta')+seg('tarjeta.disco','En el disco del mapa',[['foto','La cara'],['inicial','La inicial'],['numero','El número']])+barra('tarjeta.tam','Tamaño del disco',32,72),
+ Recorrido:()=>{const x=una(sel);return seg('orden','Orden',[['fijo','Uno detrás de otro'],['libre','Cada cual el suyo']],d.orden==='fijo'?'El mapa dibuja el camino y cada tarjeta mide desde la parada anterior.':'El mapa no dibuja el camino y cada tarjeta mide desde la última estatua escuchada.')
+  +(d.paradas.length>1?`<div><label for="empieza">Al abrir el mapa, la primera tarjeta es</label><select id="empieza">${d.paradas.map(y=>`<option value="${esc(y.id)}" ${y.id===d.empieza?'selected':''}>${esc(y.nombre)}</option>`).join('')}</select></div><h2>La despedida</h2>${quien()}${x?`<div><label for="sigue">Al despedirse, manda a</label><select id="sigue"><option value="">La siguiente sin escuchar</option>${d.paradas.filter(y=>y!==x).map(y=>`<option value="${esc(y.id)}" ${y.id===x.sigue?'selected':''}>${esc(y.nombre)}</option>`).join('')}</select></div>${area('@adios','Lo que dice',4,'Antes de irte, un favor…')}<p>Funciona mejor si sale de algo que de verdad unió a los dos personajes. Compruébalo antes de escribirlo.</p>`:''}`:'<p>Añade al menos dos paradas.</p>')}
+};
+const caras=x=>['La cara, de lado','La cara, de alto','Cuánto se acerca'].map((t,i)=>`<div><label for="cara${i}">${t}</label><input type="range" id="cara${i}" data-cara="${i}" min="${i<2?0:.5}" max="${i<2?1:6}" step=".01" value="${x.img.cara[i]}"></div>`).join('');
+function pintaPanel(){
+ const p=$('panel'),a=document.activeElement?.id,y=p.scrollTop;
+ document.querySelector('nav').innerHTML=TABS.map(t=>`<button type="button" role="tab" aria-selected="${t===tab}" data-tab="${t}">${t}</button>`).join('');
+ p.innerHTML=PANEL[tab]();p.scrollTop=y;if(a&&p.contains($(a)))$(a).focus({preventScroll:true});
+ for(const b of document.querySelectorAll('[data-ver]'))b.setAttribute('aria-pressed',b.dataset.ver===vista);
+}
+const nuevoId=()=>{let i=1;while(una('p'+i))i++;return'p'+i};
+function pon(lat,lon,nombre='',lugar=''){const c=Object.keys(FONDOS),id=nuevoId(),u=d.paradas.at(-1);poniendo=false;hallados=[];
+ cambia(()=>{d.paradas.push({...Ruta.limpia({paradas:[{id,lat,lon,nombre:nombre||'Parada '+(d.paradas.length+1),lugar,color:c[d.paradas.length%5],textura:u?.textura||'grano',fuerza:u?.fuerza??40}]}).paradas[0]});d.empieza=d.empieza||id;sel=id},'',{enc:true});if(d.paradas.length>24)avisa('Ya son 25 paradas, el máximo.')}
+const ver=k=>{vista=k;if(k!=='mapa'&&!R.muestra(k,sel)){vista='mapa';avisa('Hacen falta dos paradas para ver la despedida.')}if(vista==='mapa')R.va('mapa');pintaPanel()};
+
+document.querySelector('nav').onclick=v=>{const b=v.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;marca='';$('panel').scrollTop=0;pintaPanel();if(tab==='Paradas')miraDisenos();if(vista==='adios'&&tab!=='Recorrido'&&tab!=='Color')ver('mapa')};
+$('ver').onclick=v=>{const b=v.target.closest('[data-ver]');if(b)ver(b.dataset.ver)};
+$('panel').addEventListener('click',v=>{
+ const b=v.target.closest('button');if(!b)return;const q=b.dataset;
+ if(q.k){const w=q.v==='true'?true:q.v==='false'?false:q.v;return cambia(()=>{const[o,k]=de(q.k);o[k]=w},'',{enc:q.k==='mapa.encuadre'})}
+ if(q.sel){sel=q.sel;R.elige(sel,false);return pintaPanel()}
+ if(q.sube||q.baja){const i=+(q.sube??q.baja),j=q.sube?i-1:i+1;return cambia(()=>{const p=d.paradas;[p[i],p[j]]=[p[j],p[i]]})}
+ if(q.pon){const h=hallados[q.pon],a=h.address||{};return pon(+h.lat,+h.lon,h.name||h.display_name.split(',')[0],a.park||a.square||a.road||a.pedestrian||a.city||'')}
+ if(b.id==='tocar'){if(vista!=='mapa')ver('mapa');poniendo=!poniendo;return pintaPanel()}
+ if(b.id==='quita')return cambia(()=>{const i=d.paradas.findIndex(x=>x.id===sel);d.paradas.splice(i,1);for(const x of d.paradas)if(x.sigue===sel)x.sigue='';if(d.empieza===sel)d.empieza=d.paradas[0]?.id||'';sel=d.paradas[Math.min(i,d.paradas.length-1)]?.id||''},'',{enc:true});
+ if(b.id==='sinfoto')return cambia(()=>una(sel).img=null);
+});
+$('panel').addEventListener('input',v=>{const q=v.target.dataset,t=v.target;
+ const r=q.t||q.n;if(r){const[o,k]=de(r);if(!o)return;cambia(()=>o[k]=q.t||t.type==='color'?t.value:+t.value,r,{panel:false,enc:r==='mapa.inclina'||r==='tarjeta.tam'});if(t.type==='color')t.classList.add('puesto')}
+ if(q.cara)cambia(()=>una(sel).img.cara[q.cara]=+t.value,'cara'+q.cara,{panel:false});
+});
+$('panel').addEventListener('change',async v=>{const t=v.target,x=una(sel);
+ if(t.dataset.c)return cambia(()=>{const[o,k]=de(t.dataset.c);o[k]=t.checked});
+ if(t.type==='color')return pintaPanel();
+ if(t.id==='quien'){sel=t.value;R.elige(sel,false);if(vista==='adios')R.muestra('adios',sel);return pintaPanel()}
+ if(t.id==='empieza')return cambia(()=>d.empieza=t.value);
+ if(t.id==='sigue')return cambia(()=>x.sigue=t.value);
+ if(t.id==='pantalla'){const n=t.value;if(!n)return cambia(()=>x.pantalla='');t.disabled=true;try{const g=await Ruta.lee('pantalla-'+n);cambia(()=>{x.pantalla=n;Ruta.viste(x,g)})}catch{avisa('No se ha podido abrir ese diseño.');pintaPanel()}return}
+ if(t.id==='foto'&&t.files[0]){try{const m=await reduce(t.files[0]);cambia(()=>x.img=m)}catch{avisa('No se ha podido abrir esa imagen.')}}
+});
+$('panel').addEventListener('submit',async v=>{if(v.target.id!=='busca')return;v.preventDefault();const q=$('q').value.trim();if(!q)return;const b=v.target.querySelector('button');b.disabled=true;
+ const c=d.paradas.length?d.paradas.at(-1):null,cerca=c?`&viewbox=${c.lon-.08},${c.lat+.05},${c.lon+.08},${c.lat-.05}`:'';
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=es&q=${encodeURIComponent(q)}${cerca}`);if(!r.ok)throw 0;hallados=await r.json();pintaPanel();$('q').value=q;if(!hallados.length)avisa('No aparece. Prueba con el personaje y la ciudad, sin «estatua», o con la plaza.');else if(!c)R.vuela(+hallados[0].lon,+hallados[0].lat,14)}catch{avisa('El buscador no contesta. Puedes añadirla tocando el mapa.')}b.disabled=false});
+
+/* ---------- Imagen: se recorta lo vacío, se reduce y se busca dónde cae la cabeza ---------- */
+async function reduce(f){
+ const b=await createImageBitmap(f),k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,c.width,c.height);
+ const{data:D}=g.getImageData(0,0,c.width,c.height),W=c.width,H=c.height;let x0=W,x1=0,y0=H,y1=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(D[(y*W+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<=x0||y1<=y0)throw 0;const w=x1-x0+1,h=y1-y0+1,entera=w*h>W*H*.97;let sx=0,n=0;const top=Math.round(h*.13);for(let y=y0;y<y0+top;y++)for(let x=x0;x<=x1;x++)if(D[(y*W+x)*4+3]>60)sx+=x-x0,n++;
+ const s=document.createElement('canvas'),e=Math.min(1,760/h);s.width=Math.round(w*e);s.height=Math.round(h*e);s.getContext('2d').drawImage(c,x0,y0,w,h,0,0,s.width,s.height);let u=s.toDataURL('image/webp',.85);if(!u.startsWith('data:image/webp'))u=s.toDataURL('image/png');
+ return{src:u,cara:entera?[.5,.35,1.3]:[+(n?sx/n/w:.5).toFixed(3),.1,+Math.min(6,Math.max(.6,.56*w/(h*.2))).toFixed(2)]}}
+
+/* ---------- Guardar: urbano-pruebas/piezas/ruta-<nombre>.json, con el mismo intermediario y la misma contraseña que el creador de pantallas ---------- */
+const paquete=()=>{const n=llano($('fichero').value);$('fichero').value=fichero=n;guardaLocal();return[n,JSON.stringify({formato:'creador-rutas',version:1,ruta:d},null,1)+'\n']};
+function opciones(){$('lista').innerHTML=`<option value="" hidden>${esc(d.nombre||'Ruta sin nombre')}</option>`+(rutas.length?`<optgroup label="Tus rutas">${rutas.map(n=>`<option value="d:${n}">${n}</option>`).join('')}</optgroup>`:'')+'<optgroup label="Empezar"><option value="viena">Viena, de ejemplo</option><option value="nueva">Ruta nueva, en blanco</option><option value="abrir">Abrir un archivo…</option></optgroup>';$('lista').value=''}
+async function miraDisenos(){if(disenos)return;try{const q=await fetch(Ruta.API,{cache:'no-cache'});if(!q.ok)return;const f=(await q.json()).map(x=>x.name),saca=r=>f.map(x=>r.exec(x)?.[1]).filter(Boolean);disenos=saca(/^pantalla-([\w-]+)\.json$/);rutas=[...new Set([...saca(/^ruta-([\w-]+)\.json$/),...rutas])];opciones();if(tab==='Paradas'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))pintaPanel()}catch{}}
+function abre(x,n=''){const q=Ruta.limpia(x.ruta||x);recuerda();d=q;fichero=n;sel=d.empieza;marca='';hallados=[];poniendo=false;vista='mapa';R.va('mapa');pintaPanel();pinta(true);opciones();Ruta.completa(d).then(()=>{if(d===q&&d.paradas.some(p=>p.pantalla)){pintaPanel();pinta()}})}
+const pintaCaja=()=>{const n=llano($('fichero').value),esta=rutas.includes(n);$('completa').hidden=!esta;$('completa').href='?ver='+encodeURIComponent(n);$('enviar').textContent=esta?`Reemplazar «${n}» en GitHub`:'Guardar en GitHub'};
+const NOTA='Queda en «Tus rutas». El repositorio es público: también el propósito y las imágenes que subas.';
+const abreCaja=()=>{$('fichero').value=fichero||llano(d.nombre);$('cuenta').textContent=NOTA;$('pideClave').hidden=!!st.get('am.panel.clave');pintaCaja();$('caja').showModal();miraDisenos().then(pintaCaja)};
+$('guardar').onclick=abreCaja;$('cerrar').onclick=()=>$('caja').close();$('fichero').oninput=pintaCaja;$('caja').onclick=v=>{if(v.target===$('caja'))$('caja').close()};
+$('subir').onsubmit=async v=>{v.preventDefault();const di=t=>$('cuenta').textContent=t,c=st.get('am.panel.clave')||$('clave').value.trim();
+ if(!c){$('pideClave').hidden=false;$('clave').focus();return di('Escribe la contraseña del panel.')}
+ if(!d.paradas.length)return di('Añade al menos una parada antes de guardar.');
+ const[n,dato]=paquete();$('enviar').disabled=true;di('Guardando…');
+ try{const q=await fetch(IA+'/archivo',{method:'PUT',headers:{'Content-Type':'application/json','X-Panel-Clave':c},body:JSON.stringify({ruta:`${Ruta.CARPETA}/ruta-${n}.json`,contenido:dato,mensaje:'Creador de rutas: '+n})});
+  if(q.status===401){st.set('am.panel.clave',null);$('pideClave').hidden=false;$('clave').value='';$('clave').focus();di('Esa contraseña no es correcta.')}
+  else if(q.status===413)di('Las imágenes pesan demasiado. Prueba con alguna más pequeña.');
+  else if(!q.ok)di('No se ha guardado: '+(await q.text()).slice(0,140));
+  else{st.set('am.panel.clave',c);$('pideClave').hidden=true;if(!rutas.includes(n))rutas.push(n);opciones();pintaCaja();di(`Guardada. Ya está en «Tus rutas» como «${n}».`)}
+ }catch{di('No hay conexión con GitHub. Descarga la ruta para no perderla.')}
+ $('enviar').disabled=false};
+$('bajar').onclick=()=>{const[n,dato]=paquete(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dato],{type:'application/json'}));a.download='ruta-'+n+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('caja').close();avisa('Ruta descargada.')};
+$('abrir').onchange=async v=>{const f=v.target.files[0];v.target.value='';if(!f)return;$('caja').close();try{abre(JSON.parse(await f.text()),llano(f.name.replace(/^ruta-|( ?\(\d+\))?\.json$/gi,'')));avisa('Ruta abierta.')}catch{avisa('Ese archivo no es una ruta del creador.')}};
+$('lista').onchange=async v=>{const q=v.target.value;$('lista').value='';if(q==='abrir')return abreCaja();try{if(q==='nueva')abre(VACIA);else if(q==='viena')abre(await ejemplo());else if(q)abre(await Ruta.lee('ruta-'+q.slice(2)),q.slice(2))}catch{avisa('No se ha podido abrir esa ruta.')}};
+$('deshacer').onclick=()=>{if(!hist.length)return;d=JSON.parse(hist.pop());marca='';if(!una(sel))sel=d.paradas[0]?.id||'';pintaPanel();pinta()};
+const ejemplo=async()=>(await fetch('viena.json')).json();
+
+/* ---------- Arranque ---------- */
+// ?ver=nombre enseña una ruta guardada a pantalla completa (?ver=viena, el ejemplo); ?ruta=nombre la abre para editarla
+const pide=new URLSearchParams(location.search),soloVer=pide.get('ver'),edita=pide.get('ruta');
+const encaja=()=>{const m=$('mesa'),s=Math.min((m.clientHeight-20)/780,(m.clientWidth-20)/390,1.15);$('movil').style.transform=`scale(${s})`};
+const trae=async n=>{n=llano(n);try{return await Ruta.lee('ruta-'+n)}catch(x){if(n==='viena')return ejemplo();throw x}};
+const editor=()=>{new ResizeObserver(encaja).observe($('mesa'));encaja();
+ R=Ruta.monta($('movil'),d,{elige(id){if(id===sel)return;sel=id;if(['Paradas','Color','Recorrido'].includes(tab)&&document.activeElement?.tagName!=='TEXTAREA')pintaPanel()},va(k){if(k!=='charla'&&k!==vista){vista=k;pintaPanel()}},
+  mueve(id,lat,lon){cambia(()=>Object.assign(una(id),{lat,lon}))},toca(lat,lon){if(poniendo)pon(lat,lon)},abre:x=>window.open('../creador/?ver='+encodeURIComponent(x.pantalla),'_blank','noopener')});
+ pintaPanel();pinta(true);opciones();miraDisenos()};
+(async()=>{
+ if(soloVer)try{d=await Ruta.completa(Ruta.limpia((x=>x.ruta||x)(await trae(soloVer))));$('app').classList.add('sola');document.title=d.nombre||'Ruta';R=Ruta.monta($('movil'),d);return}catch{avisa('No encuentro esa ruta. Mira el nombre en el creador.')}
+ try{if(edita){d=Ruta.limpia((x=>x.ruta||x)(await trae(edita)));fichero=llano(edita)}else{const g=JSON.parse(st.get(LLAVE));d=Ruta.limpia(g.d);fichero=g.fichero||''}}catch{if(edita)avisa('No encuentro esa ruta.');d=Ruta.limpia(await ejemplo())}
+ sel=d.empieza;await Ruta.completa(d);editor();
+})();
+}
+</script>
+</body>
+</html>
