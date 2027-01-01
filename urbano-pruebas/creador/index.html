@@ -62,7 +62,7 @@ img{color:transparent}.arriba svg{margin:0 10px}
 .charla .mandos button{width:54px;height:54px;border-radius:50%}.charla .mandos button:nth-child(2){width:68px;height:68px}
 .mandos [aria-pressed=true]{opacity:.5}
 /* Otro modo de charla: la estatua de la portada sube, más pequeña, con las ondas detrás. Si el texto no cabe, cede sitio */
-.entera{--t:1;--zona:calc(20cqh + 14cqh*var(--t));--esc:calc(.38 + .22*var(--t))}.entera.redonda{--esc:calc(.42 + .28*var(--t))}
+.entera{--t:1;--zona:calc(20cqh + 18cqh*var(--t));--esc:calc(.38 + .27*var(--t))}.entera.redonda{--esc:calc(.42 + .32*var(--t))}
 .hueco{position:relative;width:100%;transition:flex-basis .7s cubic-bezier(.2,.8,.2,1)}.charla .hueco{flex:0 0 var(--zona)}
 .entera .c-estatua{transform-origin:50% 0}
 .entera.hablando .c-estatua{opacity:1;visibility:visible;transform:translateY(calc(66px - var(--tope)*var(--esc))) scale(var(--esc))}
@@ -72,12 +72,18 @@ img{color:transparent}.arriba svg{margin:0 10px}
 .entera .c-color::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .6s;background:radial-gradient(58cqw 27cqh at 50% calc(66px + var(--zona)*.5),var(--luz) 0,#0000 100%),linear-gradient(var(--so1),var(--so2) calc(var(--zona)*.9),var(--so3) calc(var(--zona) + 24cqh))}
 .entera.hablando .c-color::after{opacity:1}
 .entera .dice{-webkit-mask:linear-gradient(#0000,#000 30px calc(100% - 26px),#0000);mask:linear-gradient(#0000,#000 30px calc(100% - 26px),#0000);padding-top:22px}
-.entera .sugiere{align-items:flex-start;margin-top:18px}
-.charla.charla .pildora{min-height:44px;padding:6px 18px 8px;border-radius:22px}
+.entera.hablando .c-estatua{filter:drop-shadow(0 22px 22px var(--bajo))}
+.entera .dice .tuya{padding:0 0 0 15%;border:0;text-align:right;text-wrap:balance;color:var(--tuya);opacity:1}
+/* Sugerencias: integradas (todas a la vista, las cortas comparten línea) o deslizantes (una fila que se mueve con el dedo) */
+.entera .sugiere{flex-flow:row wrap;gap:8px 6px;margin:18px -11px 0}
+.entera .sugiere.desliza{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;margin:18px -24px 0;padding:0 24px;-webkit-mask:linear-gradient(90deg,#0000,#000 24px calc(100% - 30px),#0000);mask:linear-gradient(90deg,#0000,#000 24px calc(100% - 30px),#0000)}
+.desliza::-webkit-scrollbar{display:none}.charla .desliza button{white-space:nowrap}
+.entera .mandos button:nth-child(2){width:84px;height:84px;box-shadow:0 0 0 8px var(--aro)}.entera .mandos button:nth-child(2) svg{width:34px;height:34px}
+.charla.charla .pildora{min-height:40px;padding:5px 13px 7px;border-radius:20px}
 .ondas.solo{opacity:0;transition:opacity .5s}.hablando .ondas.solo{opacity:1}
 .hueco canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;touch-action:pan-y;cursor:grab}
 .con3d .hueco canvas{opacity:1}.entera.con3d.hablando .c-estatua{opacity:0}
-@media(max-height:640px){.charla .sello{width:80px;height:80px}.charla small{margin:12px 0 8px}}
+@media(max-height:640px){.entera .mandos button:nth-child(2){width:68px;height:68px}.charla .sello{width:80px;height:80px}.charla small{margin:12px 0 8px}}
 @media(prefers-reduced-motion:reduce){.escena *{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap" id="mapa">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -183,7 +189,7 @@ const FIJO={es:{n:'Español',ia:'Recreación con IA',habla:'Habla con',b1:'Habla
 // Los datos de la estatua son los mismos en los dos modelos. El modelo solo cambia cómo se colocan
 const MODELOS={poster:{fondo:'mueve',duo:'fondo',ondas:'aros'},retrato:{fondo:'foto',duo:'natural',ondas:'nada'}};
 // Letra de la charla. La Serif es más fina y estrecha: va más grande para leerse igual. Los avisos pequeños van siempre en Sans
-const LETRAS={cursiva:['',"italic 400 21px/1.15 'Instrument Serif',Georgia,serif",''],sans:["500 22px/1.42 'Instrument Sans',system-ui,sans-serif","500 16px/1.25 'Instrument Sans',system-ui,sans-serif","600 17px/1.2 'Instrument Sans',system-ui,sans-serif"],serif:["400 28px/1.24 'Instrument Serif',Georgia,serif","400 21px/1.15 'Instrument Serif',Georgia,serif","400 24px/1.1 'Instrument Serif',Georgia,serif"]};
+const LETRAS={cursiva:['',"italic 400 18px/1.15 'Instrument Serif',Georgia,serif",''],sans:["500 22px/1.42 'Instrument Sans',system-ui,sans-serif","500 16px/1.25 'Instrument Sans',system-ui,sans-serif","600 17px/1.2 'Instrument Sans',system-ui,sans-serif"],serif:["400 28px/1.24 'Instrument Serif',Georgia,serif","400 21px/1.15 'Instrument Serif',Georgia,serif","400 24px/1.1 'Instrument Serif',Georgia,serif"]};
 // Modelos 3D que existen, por la imagen a la que sustituyen en la charla. Para otra estatua: el GLB aligerado en 3d/ y una línea aquí
 const TRES={'img/andersen.webp':{glb:'3d/andersen.glb',credito:{es:'Modelo 3D: Rigsters, CC BY 4.0',en:'3D model: Rigsters, CC BY 4.0'}}};
 // Con lo que empieza una estatua nueva: vale para cualquiera
@@ -193,7 +199,7 @@ const sinEjemplo=(g,x,campos)=>{
  const de=(t,i)=>{const r={...t},o=i==='es'?x:x.textos?.[i]||{};for(const k of campos)if(k in r&&r[k]===(o[k]??x[k]))r[k]=NEUTRO[i]?.[k]??'';return r};
  return{...de(g,g.idioma||'es'),textos:Object.fromEntries(Object.entries({...x.textos,...g.textos}).map(([i,t])=>[i,de(t,i)]))};
 };
-const COMUN={v:2,charla:'sello',letra:'serif',letra2:'sans',modelo:'poster',idioma:'es',textos:{},habla:'Habla con',previo:'',color:'bronce',propio:null,fondo:'mueve',sombra:100,textura:'grano',fuerza:50,encima:false,ondas:'aros',ritmo:'calma',delante:'no',modo:'recorte',duo:'fondo',claro:0,zoom:100,dx:0,dy:0,botones:1,forma:'normal',b1:'Hablar',u1:'',b2:'Cuéntame un cuento',u2:'',dice:'',p1:'',p2:'',p3:''};
+const COMUN={v:2,fila:'junta',charla:'sello',letra:'serif',letra2:'sans',modelo:'poster',idioma:'es',textos:{},habla:'Habla con',previo:'',color:'bronce',propio:null,fondo:'mueve',sombra:100,textura:'grano',fuerza:50,encima:false,ondas:'aros',ritmo:'calma',delante:'no',modo:'recorte',duo:'fondo',claro:0,zoom:100,dx:0,dy:0,botones:1,forma:'normal',b1:'Hablar',u1:'',b2:'Cuéntame un cuento',u2:'',dice:'',p1:'',p2:'',p3:''};
 // foco: lo que tiene que verse (x, y, ancho, alto en partes de la imagen). tono: negro, blanco y brillo medio de la foto
 const EJEMPLOS=[
  {id:'nueva',...NEUTRO.es,textos:{en:NEUTRO.en},nombre:'Nombre',lugar:'',frase:'',modo:'nada',img:null},
@@ -238,7 +244,7 @@ function textura(e,p){
  return`<div style="position:absolute;inset:0;${f};opacity:${o.toFixed(2)}"></div>`;
 }
 function poster(e,src,sitio=''){
- const p=paleta(e),con=e.modo!=='nada'&&e.img,entera=!!con&&e.charla!=='sello',tres=entera&&e.charla==='3d'&&TRES[e.img.src];
+ const p=paleta(e),con=e.modo!=='nada'&&e.img,entera=!!con&&e.charla!=='sello',tres=entera&&e.charla==='3d'&&TRES[e.img.src],claro=hsl(p.fg)[2]>.5;
  const nom=(e.nombre||' ').trim()||' ',dos=nom.includes(' ')&&ancho(nom)>4.3;
  let lin=[nom];if(dos){const w=nom.split(' ');let mejor=1e9;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(ancho(a),ancho(b));if(m<mejor)mejor=m,lin=[a,b]}}
  const k=Math.max(...lin.map(ancho),.5),z=e.modelo==='retrato'?`min(${dos?72:88}px,calc(84cqw/${k.toFixed(3)}))`:dos?`min(112px,calc(88cqw/${k.toFixed(3)}))`:`min(148px,calc(91cqw/${k.toFixed(3)}))`;
@@ -276,14 +282,14 @@ function poster(e,src,sitio=''){
  ];
  const i=d=>`<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,T=FIJO[e.idioma],caja=`background:${p.deep}b0;color:${p.fg};box-shadow:inset 0 0 0 1px ${p.line}55`;
  const L=LETRAS[e.letra],charla={c:'charla',s:`--l-dice:${L[0]};--l-tuya:${L[1]};--l-boton:${LETRAS[e.letra2][1]};--l-cima:${L[2]};color:${p.fg};background:${entera?`linear-gradient(${p.deep}00 calc(var(--zona) - 2cqh),${p.deep}b0 calc(var(--zona) + 9cqh),${p.deep} calc(var(--zona) + 24cqh))`:`linear-gradient(${p.deep}99,${p.deep}cc 60%,${p.deep}f2)`}`,h:`<div class="cima"><button type="button" data-ch="atras" aria-label="${T.atras}">${i('<path d="M19 12H5M11 6l-6 6 6 6"/>')}</button><span>${esc((e.previo+' '+nom).trim())}</span><i>${i('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4"/>')}</i></div>${entera?`<button type="button" class="hueco" data-ch="pausa" aria-label="${T.pausa}"${tres?` data-glb="${sitio+tres.glb}" data-tono="${e.duo==='natural'?'':'si'}"`:''}></button>`:''}
-<div class="dice" tabindex="0"><p class="tuya" hidden></p><p class="voz-texto" data-dice="${esc(e.dice||e.frase)}"></p><div class="sugiere" hidden>${[e.p1,e.p2,e.p3].filter(Boolean).map(q=>`<button type="button" data-ch="pregunta"${entera?' class="pildora"':''} style="${caja}">${esc(q)}</button>`).join('')}</div></div>
+<div class="dice" tabindex="0"><p class="tuya" hidden></p><p class="voz-texto" data-dice="${esc(e.dice||e.frase)}"></p><div class="sugiere${entera&&e.fila==='desliza'?' desliza':''}" hidden>${[e.p1,e.p2,e.p3].filter(Boolean).map(q=>`<button type="button" data-ch="pregunta"${entera?' class="pildora"':''} style="${caja}">${esc(q)}</button>`).join('')}</div></div>
 ${entera?'':`<button type="button" class="sello" data-ch="pausa" aria-label="${T.pausa}"><span class="disco" style="border:3px solid ${p.fg};background:radial-gradient(circle at 50% 40%,${p.halo},${p.base})">${disco}</span></button>`}<small class="estado" style="color:${p.sub}" data-pausa="${T.pausa}" data-sigue="${T.sigue}" data-fin="${T.fin}">${T.pausa}</small>
 <div class="mandos"><button type="button" data-ch="nota" aria-label="${T.tecla}" style="${caja}">${i('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>')}</button><button type="button" data-ch="nota" aria-label="${T.micro}" style="background:${p.btn};color:${p.bfg}">${i('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button><button type="button" data-ch="sonido" aria-pressed="false" aria-label="${T.voz}" style="${caja}">${i('<path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}</button></div><small style="color:${p.sub}" data-nota="${T.nota}">${T.muestra}${tres?'<br>'+tres.credito[e.idioma]:''}</small>`};
  // Orden de atrás adelante: la textura y el nombre pueden pasar por encima de la estatua
  const orden=[0,1,2,3,4,5];
  if(e.delante==='si')orden.splice(3,2,4,3);
  if(e.encima){orden.splice(orden.indexOf(1),1);orden.splice(4,0,1)}
- return{vars:vars+(entera?`;--tope:${tope};--luz:${p.halo}${hsl(p.fg)[2]>.5?'66':'cc'};--so1:${p.deep}80;--so2:${p.deep}b8;--so3:${p.deep}`:''),capas,orden,p,charla,tres,clase:(e.ritmo==='voz'?' habla':'')+(entera?' entera':'')+(entera&&(e.modo==='circulo'||ret)?' redonda':'')};
+ return{vars:vars+(entera?`;--tope:${tope};--luz:${p.halo}${claro?'66':'cc'};--so1:${p.deep}80;--so2:${p.deep}b8;--so3:${p.deep};--bajo:${claro?'#0000008c':p.fg+'40'};--aro:${p.fg}1f;--tuya:${claro&&hsl(p.halo)[2]>.6?p.halo:p.sub}`:''),capas,orden,p,charla,tres,clase:(e.ritmo==='voz'?' habla':'')+(entera?' entera':'')+(entera&&(e.modo==='circulo'||ret)?' redonda':'')};
 }
 // Capa de ondas. Viaja también en la pantalla guardada
 function mueveOndas(raiz){
@@ -294,11 +300,12 @@ function mueveOndas(raiz){
    const q=c.closest('.pila')?.classList,en=q?.contains('entera')&&q.contains('hablando'),v=en?q.contains('suena'):c.dataset.ritmo==='voz';
    c.v=(c.v??+v)+(v-(c.v??+v))*Math.min(1,dt*4);c.f=quieto.matches?.3:(c.f||0)+dt*(.035+.125*c.v);c.k=(c.k||0)+dt*(.8+2.6*c.v);
    const g=c.getContext('2d'),s=t/1000,V=c.v,fu=en?V:0;if(c.width!==1350)c.width=c.height=1350;
-   g.setTransform(1.5,0,0,1.5,0,0);g.clearRect(0,0,900,900);g.strokeStyle=c.dataset.color;g.lineWidth=1.2+1.6*fu;
+   g.setTransform(1.5,0,0,1.5,0,0);g.clearRect(0,0,900,900);g.strokeStyle=c.dataset.color;g.lineWidth=1.2+.5*fu;
    const voz=.35+V*(.25+.4*Math.abs(Math.sin(s*5.1)*Math.sin(s*3.3+1)));
-   if(en&&c.dataset.tipo==='aros')for(let i=0;i<8;i++){const f=(i/8+c.f)%1;g.globalAlpha=Math.sin(Math.PI*f)*(i%2?V*(.15+.5*voz):.2+V*(.1+.45*voz));g.beginPath();g.arc(450,450,130+f*(190+35*V)+voz*V*5*Math.sin(s*7+i),0,7);g.stroke()}
+   // Con la estatua: cuatro aros finos y cercanos, que se desvanecen al alejarse
+   if(en&&c.dataset.tipo==='aros')for(let i=0;i<4;i++){const f=(i/4+c.f)%1;g.globalAlpha=Math.sin(Math.PI*f)*(.24+.2*V*voz);g.beginPath();g.arc(450,450,130+f*140+voz*V*3*Math.sin(s*7+i),0,7);g.stroke()}
    else if(c.dataset.tipo==='aros')for(let i=0;i<9;i++){const f=(i/9+c.f)%1,r=120+f*300;g.globalAlpha=Math.sin(Math.PI*Math.min(1,f*1.02))*(.45+.2*V);g.beginPath();g.arc(450,450,r+voz*4*Math.sin(s*7+i),0,7);g.stroke()}
-   else for(let i=0;i<15;i++){const y=230+i*31,d=1-Math.abs(i-7)/8;g.globalAlpha=en?d*(i%3?V*(.1+.4*voz):.22+V*(.1+.4*voz)):.12+.4*d;g.beginPath();for(let x=200;x<=700;x+=6){const q=y+Math.sin(x*.016+c.k+i*.55)*(7+34*voz)*d+Math.sin(x*.041-c.k*1.2)*10*voz*d;x===200?g.moveTo(x,q):g.lineTo(x,q)}g.stroke()}
+   else for(let i=0;i<15;i++){const y=230+i*31,d=1-Math.abs(i-7)/8;g.globalAlpha=en?d*(i%3?V*.22*voz:.24+.2*V*voz):.12+.4*d;g.beginPath();for(let x=200;x<=700;x+=6){const q=y+Math.sin(x*.016+c.k+i*.55)*(7+34*voz)*d+Math.sin(x*.041-c.k*1.2)*10*voz*d;x===200?g.moveTo(x,q):g.lineTo(x,q)}g.stroke()}
   }};requestAnimationFrame(paso);
 }
 
@@ -332,7 +339,7 @@ function mueveCharla(pila){
  const $=s=>pila.querySelector('.charla '+s);let n=0,pausa=false,reloj=0;const hechas=new Set();
  const estado=k=>{$('.estado').textContent=$('.estado').dataset[k];pila.classList.toggle('suena',k==='pausa')};
  // Con la estatua entera: cede solo el sitio que necesita el texto (--t: 1, grande; 0, pequeña)
- const cabe=()=>{const h=$('.hueco'),c=$('.dice');if(!h)return;const H=pila.clientHeight,hijos=[...c.children].filter(x=>!x.hidden),u=hijos.at(-1),pide=u.offsetTop+u.offsetHeight-hijos[0].offsetTop+46;pila.style.setProperty('--t',Math.min(1,Math.max(0,((h.offsetHeight+c.clientHeight-pide)/H-.2)/.14)).toFixed(3))};
+ const cabe=()=>{const h=$('.hueco'),c=$('.dice');if(!h)return;const H=pila.clientHeight,hijos=[...c.children].filter(x=>!x.hidden),u=hijos.at(-1),pide=u.offsetTop+u.offsetHeight-hijos[0].offsetTop+46;pila.style.setProperty('--t',Math.min(1,Math.max(0,((h.offsetHeight+c.clientHeight-pide)/H-.2)/.18)).toFixed(3))};
  const di=(texto,pregunta)=>{
   const p=$('.voz-texto');n=0;pausa=false;p.replaceChildren(...texto.split(/\s+/).map(w=>{const s=document.createElement('span');s.textContent=w+' ';return s}));
   $('.tuya').hidden=!pregunta;$('.tuya').textContent=pregunta||'';$('.sugiere').hidden=true;$('.dice').scrollTop=0;cabe();estado('pausa');clearInterval(reloj);reloj=setInterval(paso,210);
@@ -341,7 +348,7 @@ function mueveCharla(pila){
   if(pausa||!pila.classList.contains('hablando'))return;const s=$('.voz-texto').children,c=$('.dice');if(!s.length)return;
   if(n<s.length){const w=s[n++];w.className='ya';c.scrollTop=Math.max(c.scrollTop,w.offsetTop-c.offsetTop-c.clientHeight*.55);return}
   clearInterval(reloj);reloj=0;// La pregunta ya hecha no se vuelve a ofrecer
-  let q=0;for(const b of $('.sugiere').children)if(!(b.hidden=hechas.has(b.textContent)))q++;$('.sugiere').hidden=!q;cabe();estado('fin');const baja=()=>c.scrollTo({top:c.scrollHeight,behavior:'smooth'});baja();if($('.hueco'))setTimeout(baja,720);
+  let q=0;for(const b of $('.sugiere').children)if(!(b.hidden=hechas.has(b.textContent)))q++;$('.sugiere').hidden=!q;$('.sugiere').scrollLeft=0;cabe();estado('fin');const baja=()=>c.scrollTo({top:c.scrollHeight,behavior:'smooth'});baja();if($('.hueco'))setTimeout(baja,720);
  };
  const abre=()=>{if(!pila.classList.contains('hablando')){pila.classList.add('hablando');hechas.clear();di($('.voz-texto').dataset.dice);monta3D(pila)}};
  const cierra=()=>{pila.classList.remove('hablando','suena','con3d');pila.style.removeProperty('--t');clearInterval(reloj);reloj=0};
@@ -407,7 +414,7 @@ const PANEL={
  Ondas:()=>seg('ondas','Movimiento',[['nada','Ninguno'],['aros','Aros'],['ondas','Ondas']])+seg('ritmo','Ritmo',[['calma','En calma'],['voz','Como si hablara']]),
  Nombre:()=>texto('nombre','Nombre grande')+texto('previo','Principio del nombre, en pequeño','text','Ramón y')+texto('habla','Invitación','text','Habla con')+texto('lugar','Lugar')+seg('idioma','Idioma',Object.entries(FIJO).map(([k,v])=>[k,v.n]))+(e.modelo==='retrato'?'':seg('delante','Posición',[['no','Detrás de la estatua'],['si','Delante']])),
  Estatua:()=>seg('modo','Imagen',e.modelo==='retrato'?[[e.modo==='nada'?'recorte':e.modo,'Con imagen'],['nada','Sin imagen']]:[['recorte','Recortada'],['circulo','En círculo'],['nada','Sin imagen']])+(e.modo==='nada'?(e.modelo==='retrato'?'<p>El círculo se queda con luz y color.</p>':'<p>La frase ocupa el lugar de la estatua.</p>'):`<fieldset><legend>Tono</legend>${tintas('duo',`<button type="button" data-k="duo" data-v="fondo" aria-pressed="${e.duo==='fondo'}">Como el fondo</button><button type="button" data-k="duo" data-v="natural" aria-pressed="${e.duo==='natural'}">Natural</button>`)}</fieldset>`+barra('claro','Luz de la estatua',-60,60)+barra('zoom','Tamaño',50,220)+'<p>Arrastra la estatua en el póster para moverla.</p>')+'<div><label for="c-sube">Subir otra imagen (PNG o WebP con el fondo transparente)</label><input type="file" id="c-sube" accept="image/*"></div>'+(e.dx||e.dy||e.zoom!=100?'<button type="button" id="centra">Volver a colocarla sola</button>':''),
- Charla:()=>(e.modo==='nada'||!e.img?'':seg('charla','Imagen',[['sello','Sello redondo'],['estatua','Estatua con ondas'],...(TRES[e.img.src]?[['3d','Estatua 3D']]:[])])+(e.charla==='3d'&&TRES[e.img.src]?'<p>Se gira con el dedo. Se descarga al pulsar «Hablar», y mientras llega se ve la foto.</p>':''))+seg('letra','Letra de la conversación',[['serif','Instrument Serif'],['sans','Instrument Sans']])+seg('letra2','Letra de las sugerencias',[['cursiva','Serif cursiva'],['serif','Instrument Serif'],['sans','Instrument Sans']])+area('dice','Lo primero que dice')+texto('p1','Pregunta sugerida 1')+texto('p2','Pregunta sugerida 2')+texto('p3','Pregunta sugerida 3')+'<p>Es una muestra sin voz ni IA conectada. El color, la textura y la imagen son los de la pantalla de inicio.</p>',
+ Charla:()=>(e.modo==='nada'||!e.img?'':seg('charla','Imagen',[['sello','Sello redondo'],['estatua','Estatua con ondas'],...(TRES[e.img.src]?[['3d','Estatua 3D']]:[])])+(e.charla==='3d'&&TRES[e.img.src]?'<p>Se gira con el dedo. Se descarga al pulsar «Hablar», y mientras llega se ve la foto.</p>':''))+seg('letra','Letra de la conversación',[['serif','Instrument Serif'],['sans','Instrument Sans']])+seg('letra2','Letra de las sugerencias',[['cursiva','Serif cursiva'],['serif','Instrument Serif'],['sans','Instrument Sans']])+(e.charla==='sello'||e.modo==='nada'||!e.img?'':seg('fila','Preguntas sugeridas',[['junta','Integradas'],['desliza','Deslizantes']]))+area('dice','Lo primero que dice')+texto('p1','Pregunta sugerida 1')+texto('p2','Pregunta sugerida 2')+texto('p3','Pregunta sugerida 3')+'<p>Es una muestra sin voz ni IA conectada. El color, la textura y la imagen son los de la pantalla de inicio.</p>',
  Botones:()=>seg('botones','Cuántos',[[1,'Uno'],[2,'Dos']])+seg('forma','Forma del principal',[['normal','Redondeado'],['globo','Bocadillo de la placa']])+texto('b1','Botón principal')+texto('u1','Enlace del principal, si lo tienes','url','https://')+(+e.botones>1?texto('b2','Segundo botón')+texto('u2','Enlace del segundo','url','https://'):'')+texto('frase','Frase de la estatua')+'<p>El aviso «Recreación con IA» sale siempre.</p>'
 };
 function pintaPanel(){
@@ -498,7 +505,7 @@ const st={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v)
 const llano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase().replace(/^-+|-+$/g,'').slice(0,60)||'estatua';
 // Un archivo de fuera solo entra con los valores que el creador conoce
 function limpia(x){
- if(!valido(x))throw 0;const d=completa(x),HEX=/^#[0-9a-f]{6}$/i,S={charla:['sello','estatua','3d'],forma:['normal','globo'],letra:['serif','sans'],letra2:Object.keys(LETRAS),modelo:Object.keys(MODELOS),idioma:Object.keys(FIJO),color:[...Object.keys(FONDOS),'propio'],fondo:['liso','quieto','mueve','foto'],textura:['nada','grano','papel','trama','rayas'],ondas:['nada','aros','ondas'],ritmo:['calma','voz'],delante:['no','si'],modo:['recorte','circulo','nada'],duo:['fondo','natural',...Object.keys(FONDOS)]},r={id:String(d.id||'propia')};
+ if(!valido(x))throw 0;const d=completa(x),HEX=/^#[0-9a-f]{6}$/i,S={fila:['junta','desliza'],charla:['sello','estatua','3d'],forma:['normal','globo'],letra:['serif','sans'],letra2:Object.keys(LETRAS),modelo:Object.keys(MODELOS),idioma:Object.keys(FIJO),color:[...Object.keys(FONDOS),'propio'],fondo:['liso','quieto','mueve','foto'],textura:['nada','grano','papel','trama','rayas'],ondas:['nada','aros','ondas'],ritmo:['calma','voz'],delante:['no','si'],modo:['recorte','circulo','nada'],duo:['fondo','natural',...Object.keys(FONDOS)]},r={id:String(d.id||'propia')};
  for(const k in COMUN){const v=d[k];r[k]=S[k]?(S[k].includes(v)?v:COMUN[k]):typeof COMUN[k]==='number'?(Number.isFinite(+v)?+v:COMUN[k]):typeof COMUN[k]==='string'?String(v??''):COMUN[k]}
  for(const k of['nombre','lugar','frase'])r[k]=String(d[k]??'');
  r.encima=d.encima===true;r.botones=r.botones>1?2:1;r.fuerza=Math.min(100,Math.max(0,r.fuerza));r.sombra=Math.min(100,Math.max(0,r.sombra));r.zoom=Math.min(400,Math.max(20,r.zoom));
