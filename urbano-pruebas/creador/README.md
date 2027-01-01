@@ -4,6 +4,10 @@
 
 Una herramienta para diseñar la pantalla de inicio de cualquier estatua, por capas: color, textura, ondas, nombre, estatua y botones. Dos modelos con los mismos datos, Póster y Llamada. La charla que enseña es una muestra, sin voz ni IA; la letra se elige por separado para la conversación (`letra`) y para las sugerencias (`letra2`), entre Instrument Serif e Instrument Sans.
 
+La imagen que acompaña la charla también se elige (`charla`): `sello` (el círculo, por defecto), `estatua` (la estatua de la portada arriba, con las ondas detrás, que se agitan mientras habla) o `3d` (lo mismo con el modelo 3D, que se gira con el dedo). El 3D solo se ofrece si la imagen tiene modelo en `TRES`, dentro de `index.html`; se descarga al abrir la charla y, si no llega, se queda la foto. Un diseño descargado en HTML lo pide a la web, así que necesita conexión.
+
+`3d/andersen.glb` es la versión aligerada (1 MB, 36.000 triángulos, texturas WebP de 1024 px) de `visor-3d/modelos/andersen.glb`: [«Hans Christian Andersen»](https://sketchfab.com/3d-models/hans-christian-andersen-74f1cba24216401b9d843111ebae3737), de Rigsters, CC BY 4.0, modificada para reducir su peso.
+
 ## Guardar
 
 - **Guardar en GitHub** escribe `urbano-pruebas/piezas/pantalla-<nombre>.json` a través del intermediario de Cloudflare, con la contraseña del panel (la misma de los otros paneles, en `am.panel.clave`). La página no lleva ninguna clave. Van en `piezas/` porque el intermediario ya puede escribir ahí; no están en `pruebas.json`, así que la app no los ve.
