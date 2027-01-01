@@ -2,9 +2,9 @@
 
 [alsase10x.github.io/neoars/urbano-pruebas/creador/](https://alsase10x.github.io/neoars/urbano-pruebas/creador/)
 
-Una herramienta para diseñar la pantalla de inicio de cualquier estatua, por capas: color, textura, ondas, nombre, estatua y botones. Dos modelos con los mismos datos, Póster y Llamada. La charla que enseña es una muestra, sin voz ni IA; la letra se elige por separado para la conversación (`letra`) y para las sugerencias (`letra2`), entre Instrument Serif e Instrument Sans.
+Una herramienta para diseñar la pantalla de inicio de cualquier estatua, por capas: color, textura, ondas, nombre, estatua y botones. Dos modelos con los mismos datos, Póster y Llamada. La charla que enseña es una muestra, sin voz ni IA; la letra se elige por separado para la conversación (`letra`) y para las sugerencias (`letra2`), entre Instrument Serif e Instrument Sans (las sugerencias, también en `cursiva`, que es lo que sale al elegir la estatua con ondas).
 
-La imagen que acompaña la charla también se elige (`charla`): `sello` (el círculo, por defecto), `estatua` (la estatua de la portada arriba, con las ondas detrás, que se agitan mientras habla) o `3d` (lo mismo con el modelo 3D, que se gira con el dedo). El 3D solo se ofrece si la imagen tiene modelo en `TRES`, dentro de `index.html`; se descarga al abrir la charla y, si no llega, se queda la foto. Un diseño descargado en HTML lo pide a la web, así que necesita conexión.
+La imagen que acompaña la charla también se elige (`charla`): `sello` (el círculo, por defecto), `estatua` (la estatua de la portada arriba, con las ondas detrás, que se agitan mientras habla) o `3d` (lo mismo con el modelo 3D, que se gira con el dedo). El 3D solo se ofrece si la imagen tiene modelo en `TRES`, dentro de `index.html`; se descarga al abrir la charla y, si no llega, se queda la foto. Con la estatua, el fondo se oscurece sin corte, y ella cede solo el sitio que pide el texto. Un diseño descargado en HTML lo pide a la web, así que necesita conexión.
 
 `3d/andersen.glb` es la versión aligerada (1 MB, 36.000 triángulos, texturas WebP de 1024 px) de `visor-3d/modelos/andersen.glb`: [«Hans Christian Andersen»](https://sketchfab.com/3d-models/hans-christian-andersen-74f1cba24216401b9d843111ebae3737), de Rigsters, CC BY 4.0, modificada para reducir su peso.
 
@@ -34,3 +34,5 @@ Un archivo solo entra con los valores que el creador conoce: lo filtra `limpia()
 - `manneken.webp`: Myrabella, 2011, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bruxelles_Manneken_Pis.jpg), CC BY-SA 3.0; reducida.
 
 Cajal y Sarasate, que estaban en la primera versión, se quedaron fuera: sus fotos son del Ayuntamiento de Pamplona.
+
+Al subir una foto propia, los textos que venían del ejemplo se cambian por unos neutros (`NEUTRO`) y los escritos a mano se quedan. Una pregunta ya hecha no se vuelve a ofrecer en la misma charla.
